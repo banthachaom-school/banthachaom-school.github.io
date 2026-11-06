@@ -3,7 +3,14 @@
 // =====================================================================
 function renderYearSel(){
   const sel = document.getElementById('yearSel');
-  sel.innerHTML = YEARS.map(y=>`<option value="${y.id}" ${y.id===CY?'selected':''}>${y.year_be}</option>`).join('');
+  sel.replaceChildren();
+  YEARS.forEach(function(y){
+    const option = document.createElement('option');
+    option.value = y.id;
+    option.textContent = y.year_be;
+    option.selected = y.id===CY;
+    sel.appendChild(option);
+  });
 }
 function switchYear(){
   const sel = document.getElementById('yearSel');
@@ -22,10 +29,16 @@ function renderYearList(){
   if(!YEARS.length){ el.innerHTML=''; return; }
   el.innerHTML = YEARS.map(y=>`
     <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:10px;background:${y.id===CY?'rgba(20,20,19,.06)':'transparent'}">
-      <span style="font-size:15px;font-weight:${y.id===CY?'700':'400'};color:var(--ink)">${y.year_be}${y.id===CY?' <span style="font-size:11px;color:var(--slate)">(ปัจจุบัน)</span>':''}</span>
+      <span style="font-size:15px;font-weight:${y.id===CY?'700':'400'};color:var(--ink)">${escHtml(y.year_be)}${y.id===CY?' <span style="font-size:11px;color:var(--slate)">(ปัจจุบัน)</span>':''}</span>
       ${y.id===CY?'<span style="font-size:11px;color:var(--muted)">ใช้งานอยู่</span>':
-        `<button onclick="deleteYear(${y.id},${y.year_be})" style="background:transparent;border:none;cursor:pointer;font-size:13px;color:var(--signal);padding:4px 8px;border-radius:8px" title="ลบปีนี้">ลบ</button>`}
+        `<button type="button" data-year-delete="${escHtml(y.id)}" style="background:transparent;border:none;cursor:pointer;font-size:13px;color:var(--signal);padding:4px 8px;border-radius:8px" title="ลบปีนี้">ลบ</button>`}
     </div>`).join('');
+  el.querySelectorAll('[data-year-delete]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const year = YEARS.find(function(y){ return String(y.id)===btn.dataset.yearDelete; });
+      if(year) deleteYear(year.id, year.year_be);
+    });
+  });
 }
 function openYearModal(){ renderYearList(); document.getElementById('yearOverlay').classList.add('open'); setTimeout(()=>document.getElementById('newYear').focus(),100); }
 function closeYearModal(){ document.getElementById('yearOverlay').classList.remove('open'); }

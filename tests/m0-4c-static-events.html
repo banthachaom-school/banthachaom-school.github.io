@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>M0.4c static-event regression</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:20px}.pass{color:#067647}.fail{color:#b42318}#fixtures{display:none}
+  </style>
+</head>
+<body>
+  <h1>M0.4c static-event regression</h1>
+  <p id="summary">กำลังทดสอบ…</p>
+  <ol id="results"></ol>
+
+  <div id="fixtures">
+    <button data-ui-click="connectSupabase"><span id="nested-click">เชื่อมต่อ</span></button>
+    <button data-ui-click="goPage" data-ui-arg="dashboard">หน้าแรก</button>
+    <button data-ui-click="setFinType" data-ui-arg="จ่าย">จ่าย</button>
+    <button data-ui-click="saveFinanceTransaction" data-ui-arg="true">บันทึกต่อ</button>
+    <button data-ui-click="saveFinanceTransaction" data-ui-arg="false">บันทึก</button>
+    <button data-ui-click="downloadDoc" data-ui-arg="16">เอกสาร 16</button>
+    <select data-ui-change="switchYear"><option>2569</option></select>
+    <input id="file-proxy" data-ui-change="onExcelFileChange">
+    <input id="vendor-proxy" data-ui-input="filterVendors">
+  </div>
+
+  <script>
+    var actions = {};
+    function connectSupabase(){ actions.connect = (actions.connect||0)+1; }
+    function goPage(value){ actions.page = value; }
+    function setFinType(value){ actions.finType = value; }
+    function saveFinanceTransaction(value){ (actions.saveFin||(actions.saveFin=[])).push(value); }
+    function downloadDoc(value){ actions.doc = value; }
+    function switchYear(){ actions.year = true; }
+    function onExcelFileChange(el){ actions.fileEl = el; }
+    function filterVendors(){ actions.vendorFilter = true; }
+  </script>
+  <script src="../ระบบบริหารงาน/js/events.js?m04-test=m04c"></script>
+  <script>
+  (async function(){
+    var results = [];
+    function test(name, fn){
+      try{ fn(); results.push({name:name,ok:true}); }
+      catch(error){ results.push({name:name,ok:false,error:error.message}); }
+    }
+    function assert(condition, message){ if(!condition) throw new Error(message); }
+
+    var source = await fetch('../ระบบบริหารงาน/index.html?m04-test=m04c').then(function(response){ return response.text(); });
+    var parsed = new DOMParser().parseFromString(source,'text/html');
+    var clickEls = Array.from(parsed.querySelectorAll('[data-ui-click]'));
+    var changeEls = Array.from(parsed.querySelectorAll('[data-ui-change]'));
+    var inputEls = Array.from(parsed.querySelectorAll('[data-ui-input]'));
+
+    test('index.html ไม่มี inline event attribute', function(){
+      assert(!parsed.querySelector('[onclick],[onchange],[oninput],[onblur],[onload],[onerror],[onmouseover]'), 'ยังพบ inline event attribute');
+      assert(clickEls.length===85 && changeEls.length===11 && inputEls.length===1, 'จำนวน event binding ไม่ครบ 97 จุด');
+    });
+
+    test('ทุก action ใน HTML มี whitelist handler', function(){
+      clickEls.forEach(function(el){ assert(typeof UI_CLICK_HANDLERS[el.dataset.uiClick]==='function','ไม่มี click handler: '+el.dataset.uiClick); });
+      changeEls.forEach(function(el){ assert(typeof UI_CHANGE_HANDLERS[el.dataset.uiChange]==='function','ไม่มี change handler: '+el.dataset.uiChange); });
+      inputEls.forEach(function(el){ assert(typeof UI_INPUT_HANDLERS[el.dataset.uiInput]==='function','ไม่มี input handler: '+el.dataset.uiInput); });
+    });
+
+    test('click routing ส่ง string/boolean/number ถูกชนิด', function(){
+      document.getElementById('nested-click').click();
+      document.querySelector('[data-ui-click="goPage"]').click();
+      document.querySelector('[data-ui-click="setFinType"]').click();
+      document.querySelectorAll('[data-ui-click="saveFinanceTransaction"]').forEach(function(el){ el.click(); });
+      document.querySelector('[data-ui-click="downloadDoc"]').click();
+      assert(actions.connect===1, 'click จาก element ลูกไม่ถึง handler');
+      assert(actions.page==='dashboard' && actions.finType==='จ่าย', 'string argument ไม่ถูกต้อง');
+      assert(actions.saveFin.length===2 && actions.saveFin[0]===true && actions.saveFin[1]===false, 'boolean argument ไม่ถูกต้อง');
+      assert(actions.doc===16, 'เลขเอกสารไม่ใช่ number');
+    });
+
+    test('change routing ส่ง element ต้นทางให้ file handler', function(){
+      document.querySelector('[data-ui-change="switchYear"]').dispatchEvent(new Event('change',{bubbles:true}));
+      var input = document.getElementById('file-proxy');
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      assert(actions.year===true && actions.fileEl===input, 'change handler รับข้อมูลไม่ถูกต้อง');
+    });
+
+    test('input routing ยังเรียกตัวกรองผู้ขาย', function(){
+      document.getElementById('vendor-proxy').dispatchEvent(new Event('input',{bubbles:true}));
+      assert(actions.vendorFilter===true, 'input handler ไม่ทำงาน');
+    });
+
+    var list = document.getElementById('results');
+    results.forEach(function(result){
+      var li = document.createElement('li');
+      li.className = result.ok?'pass':'fail';
+      li.textContent = (result.ok?'✅ ':'❌ ')+result.name+(result.error?' — '+result.error:'');
+      list.appendChild(li);
+    });
+    var passed = results.filter(function(result){ return result.ok; }).length;
+    var summary = document.getElementById('summary');
+    summary.textContent = passed+'/'+results.length+' tests passed';
+    summary.className = passed===results.length?'pass':'fail';
+    document.body.dataset.testResult = passed===results.length?'pass':'fail';
+  })().catch(function(error){
+    var summary = document.getElementById('summary');
+    summary.textContent = '0/5 tests passed — '+error.message;
+    summary.className = 'fail';
+    document.body.dataset.testResult = 'fail';
+  });
+  </script>
+</body>
+</html>

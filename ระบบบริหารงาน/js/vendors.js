@@ -35,9 +35,15 @@ function renderVendorsTable(){
       '<td class="ink">'+escHtml(v.name)+'</td>'+
       '<td>'+escHtml(v.type)+'</td>'+
       '<td>'+escHtml(v.province)+'</td>'+
-      '<td><button class="act-btn admin-only" onclick="editVendor(\''+v.id+'\')" title="แก้ไข">✏️</button></td>'+
+      '<td><button type="button" class="act-btn admin-only" data-vendor-edit="'+escHtml(v.id)+'" title="แก้ไข">✏️</button></td>'+
     '</tr>';
   }).join('');
+  tbody.querySelectorAll('[data-vendor-edit]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const vendor = VENDORS_LIST.find(function(v){ return String(v.id)===btn.dataset.vendorEdit; });
+      if(vendor) editVendor(vendor.id);
+    });
+  });
 }
 
 function filterVendors(){

@@ -46,8 +46,8 @@ function renderDashboard(){
     const pct = p.budget_amount>0?Math.min(spent/p.budget_amount*100,100):0;
     const over = remain<0;
     return `<tr>
-      <td class="ink">${p.name}</td>
-      <td>${p.teacher_name||'—'}</td>
+      <td class="ink">${escHtml(p.name)}</td>
+      <td>${escHtml(p.teacher_name||'—')}</td>
       <td class="r">${fmt(p.budget_amount)}</td>
       <td class="r">${fmt(spent)}</td>
       <td class="r" style="color:${over?'var(--signal)':'var(--up)'}">${fmt(remain)}</td>

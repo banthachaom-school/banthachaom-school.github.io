@@ -17,12 +17,20 @@ function renderStaffTable(){
       '<td>'+escHtml(s.prefix)+'</td>'+
       '<td class="ink">'+escHtml(s.name)+'</td>'+
       '<td>'+escHtml(s.position)+'</td>'+
-      '<td><button class="st-btn '+(active?'st-done':'st-pend')+' admin-only" onclick="toggleStaffActive(\''+s.id+'\','+active+')">'+
+      '<td><button type="button" class="st-btn '+(active?'st-done':'st-pend')+' admin-only" data-staff-action="toggle" data-id="'+escHtml(s.id)+'">'+
         '<span class="st-dot '+(active?'sd-done':'sd-pend')+'"></span>'+(active?'✓ ใช้งาน':'ปิดใช้งาน')+
       '</button></td>'+
-      '<td><button class="act-btn admin-only" onclick="editStaff(\''+s.id+'\')" title="แก้ไข">✏️</button></td>'+
+      '<td><button type="button" class="act-btn admin-only" data-staff-action="edit" data-id="'+escHtml(s.id)+'" title="แก้ไข">✏️</button></td>'+
     '</tr>';
   }).join('');
+  tbody.querySelectorAll('[data-staff-action]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const staff = STAFF_LIST.find(function(s){ return String(s.id)===btn.dataset.id; });
+      if(!staff) return;
+      if(btn.dataset.staffAction==='toggle') toggleStaffActive(staff.id, staff.is_active !== false);
+      if(btn.dataset.staffAction==='edit') editStaff(staff.id);
+    });
+  });
 }
 
 function openStaffForm(){

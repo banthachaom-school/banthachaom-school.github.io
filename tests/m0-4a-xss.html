@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>M0.4a XSS regression</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:20px} .pass{color:#067647}.fail{color:#b42318}
+    #fixtures{display:none}
+  </style>
+</head>
+<body>
+  <h1>M0.4a XSS regression</h1>
+  <p id="summary">กำลังทดสอบ…</p>
+  <ol id="results"></ol>
+
+  <div id="fixtures">
+    <span id="dbYear"></span><span id="db-projects"></span><span id="db-projects-sub"></span>
+    <span id="db-budget"></span><span id="db-items"></span><span id="db-items-sub"></span>
+    <span id="db-done"></span><span id="db-done-sub"></span><span id="db-pend"></span><span id="db-pend-sub"></span>
+    <span id="db-fin-in"></span><span id="db-fin-out"></span><span id="db-fin-balance"></span>
+    <div id="db-finance-sep"></div><div id="db-finance-row"></div><div id="db-proj-table"></div>
+
+    <span id="proj-stat-count"></span><span id="proj-stat-budget"></span><span id="proj-stat-spent"></span><span id="proj-stat-remain"></span>
+    <div id="proj-grid"></div><div id="proj-detail"></div><span id="proj-detail-name"></span><div id="proj-detail-content"></div>
+
+    <input id="proc-search"><select id="proc-ftype"><option value=""></option></select>
+    <select id="proc-fstatus"><option value=""></option></select><select id="proc-fproject"></select><select id="pProject"></select>
+    <span id="proc-stat-count"></span><span id="proc-stat-count-sub"></span><span id="proc-stat-total"></span>
+    <span id="proc-stat-done"></span><span id="proc-stat-pend"></span><span id="proc-stat-buy-total"></span><span id="proc-stat-hire-total"></span>
+    <span id="proc-info"></span><span id="proc-mg"></span><span id="proc-ma"></span>
+    <table><tbody id="proc-tbody"></tbody><tfoot id="proc-tfoot"></tfoot></table><div id="proc-pagination"></div>
+
+    <span id="fin-in"></span><span id="fin-out"></span><span id="fin-balance"></span><span id="fin-funds"></span><span id="fin-info"></span>
+    <table><tbody id="fin-balance-tbody"></tbody><tfoot id="fin-balance-tfoot"></tfoot></table>
+    <span id="fin-tx-info"></span><table><tbody id="fin-tx-tbody"></tbody><tfoot id="fin-tx-tfoot"></tfoot></table>
+    <span id="fin-daily-info"></span><table><tbody id="fin-daily-tbody"></tbody><tfoot id="fin-daily-tfoot"></tfoot></table>
+
+    <select id="ext-fyear"></select><select id="ext-fcat"></select><select id="extCat"></select><span id="ext-info"></span>
+    <table><tbody id="ext-tbody"></tbody><tfoot id="ext-tfoot"></tfoot></table><div id="ext-pagination"></div>
+    <div id="ext-cat-breakdown"></div><ul id="ext-cat-list"></ul>
+
+    <div id="importPreview"></div><div id="importExcelPreview"></div>
+  </div>
+
+  <script src="../ระบบบริหารงาน/js/state.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/helpers.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/dashboard.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/projects.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/procurement.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/finance.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/external.js?m04-test=m04a"></script>
+  <script src="../ระบบบริหารงาน/js/import.js?m04-test=m04a"></script>
+  <script>
+  (function(){
+    var results = [];
+    function test(name, fn){
+      try{ fn(); results.push({name:name, ok:true}); }
+      catch(error){ results.push({name:name, ok:false, error:error.message}); }
+    }
+    function assert(condition, message){ if(!condition) throw new Error(message); }
+    function assertNoExecutableMarkup(root, label){
+      assert(!root.querySelector('img,svg,script,iframe,object,embed'), label+': พบ element ที่ payload สร้างขึ้น');
+      assert(!root.querySelector('[onerror],[onload],[onmouseover]'), label+': พบ event attribute จาก payload');
+    }
+
+    var payload = '<img src=x onerror="document.body.dataset.xss=1">\'\");alert(1);//${alert(1)}';
+    var projectId = '11111111-1111-4111-8111-111111111111';
+    var procId = '22222222-2222-4222-8222-222222222222';
+    var txId = '33333333-3333-4333-8333-333333333333';
+    var catId = '44444444-4444-4444-8444-444444444444';
+    var actions = {};
+
+    canViewProject = function(){ return true; };
+    canEdit = function(){ return true; };
+    canEditModule = function(){ return true; };
+    adminGuard = function(){ return true; };
+    editProj = function(id){ actions.projectEdit = id; };
+    editProc = function(id){ actions.procEdit = id; };
+    openDetailForm = function(){};
+    toggleStatus = function(){};
+    askDel = function(type,id,name){ actions.askDel = {type:type,id:id,name:name}; };
+    deleteFinanceTransaction = function(id){ actions.financeDelete = id; };
+    deleteExtTransaction = function(id){ actions.extDelete = id; };
+    deleteExtCategory = function(id){ actions.extCategoryDelete = id; };
+    openFinanceForm = function(id){ actions.financeEdit = id; };
+    openExtForm = function(id){ actions.extEdit = id; };
+
+    CY = 1; CYbe = 2569; PROC_PAGE = 1; EXT_PAGE = 1; PROC_YEAR_TYPE = ''; PROC_YEAR_VAL = 0;
+    PROJECTS = [{id:projectId,name:payload,teacher_name:payload,budget_amount:1000}];
+    PROC = [{
+      id:procId, project_id:projectId, seq:1, type:'จัดซื้อ', title:payload, person:payload,
+      budget_source:payload, report_date:'2026-11-01', amount:100, withdraw_status:'ยังไม่เบิก',
+      withdraw_no:payload, projects:{name:payload,teacher_name:payload}
+    }];
+    FUND_CATEGORIES = [{id:catId,name:payload,code:'test'}];
+    FINANCE_BALANCES = [{fund_name:payload,holding_type:payload,total_in:100,total_out:20,balance:80}];
+    FINANCE_TRANSACTIONS = [{
+      id:txId,transaction_date:'2026-11-01',transaction_type:payload,amount:20,
+      document_no:payload,holding_type:payload,description:payload,
+      fund_categories:{name:payload},projects:{name:payload}
+    }];
+    EXT_CATEGORIES = [{id:catId,name:payload,type:payload}];
+    EXT_TRANSACTIONS = [{
+      id:txId,transaction_date:'2026-11-01',type:payload,amount:30,note:payload,
+      external_categories:{name:payload}
+    }];
+
+    test('Dashboard แสดง payload เป็นข้อความ', function(){
+      renderDashboard();
+      assertNoExecutableMarkup(document.getElementById('db-proj-table'), 'dashboard');
+      assert(document.getElementById('db-proj-table').textContent.includes(payload), 'ข้อความโครงการไม่ครบ');
+    });
+    test('Project cards/detail ปลอดภัยและไม่มี inline handler', function(){
+      renderProjGrid();
+      renderProjDetailItems(PROC);
+      var root = document.getElementById('proj-grid');
+      assertNoExecutableMarkup(root, 'projects');
+      assert(!root.querySelector('[onclick]'), 'project card ยังมี inline onclick');
+      assert(root.textContent.includes(payload), 'ชื่อโครงการไม่ถูกแสดง');
+      assertNoExecutableMarkup(document.getElementById('proj-detail-content'), 'project detail');
+      root.querySelector('[data-project-delete]').click();
+      assert(actions.askDel && actions.askDel.name===payload, 'ปุ่มลบโครงการส่งข้อมูลไม่ครบ');
+    });
+    test('Procurement table/select ปลอดภัยและใช้ data action', function(){
+      fillProjSelects();
+      renderProc();
+      var root = document.getElementById('proc-tbody');
+      assertNoExecutableMarkup(root, 'procurement');
+      assert(!root.querySelector('[onclick]'), 'ตารางพัสดุยังมี inline onclick');
+      assert(root.querySelector('[data-proc-action="delete"]'), 'ไม่พบปุ่ม data action');
+      assert(document.getElementById('pProject').options[1].textContent===payload, 'ชื่อโครงการใน select ไม่ครบ');
+      root.querySelector('[data-proc-action="delete"]').click();
+      assert(actions.askDel && actions.askDel.id===procId && actions.askDel.name===payload, 'ปุ่มลบพัสดุ lookup ข้อมูลไม่ถูกต้อง');
+    });
+    test('Finance views ปลอดภัยและใช้ data action', function(){
+      renderFinance(); renderTransactions(); renderDailyReport();
+      ['fin-balance-tbody','fin-tx-tbody','fin-daily-tbody'].forEach(function(id){ assertNoExecutableMarkup(document.getElementById(id), id); });
+      assert(!document.getElementById('fin-tx-tbody').querySelector('[onclick]'), 'ตารางการเงินยังมี inline onclick');
+      assert(document.getElementById('fin-tx-tbody').querySelector('[data-fin-action="edit"]'), 'ไม่พบปุ่มการเงิน data action');
+      document.getElementById('fin-tx-tbody').querySelector('[data-fin-action="edit"]').click();
+      assert(actions.financeEdit===txId, 'ปุ่มแก้ไขการเงินส่ง id ไม่ถูกต้อง');
+    });
+    test('External views/select/category ปลอดภัย', function(){
+      fillExtYearSel(); fillExtCatFilterSel(); renderExtTable(EXT_TRANSACTIONS); renderExtCatBreakdown(EXT_TRANSACTIONS); renderExtCatList();
+      ['ext-tbody','ext-cat-breakdown','ext-cat-list'].forEach(function(id){ assertNoExecutableMarkup(document.getElementById(id), id); });
+      assert(!document.getElementById('ext-tbody').querySelector('[onclick]'), 'ตารางเงินนอกยังมี inline onclick');
+      assert(document.getElementById('ext-fcat').options[1].textContent===payload, 'ชื่อหมวดใน select ไม่ครบ');
+      document.getElementById('ext-tbody').querySelector('[data-ext-action="delete"]').click();
+      document.getElementById('ext-cat-list').querySelector('[data-ext-category-delete]').click();
+      assert(actions.extDelete===txId && actions.extCategoryDelete===catId, 'ปุ่มเงินนอกส่ง id ไม่ถูกต้อง');
+    });
+    test('CSV preview ใช้ textContent กับ payload', function(){
+      _renderImportPreview([{seq:1,type:'จัดซื้อ',title:payload,project_name:payload,project_id:null,amount:10,withdraw_status:payload}]);
+      var root = document.getElementById('importPreview');
+      assertNoExecutableMarkup(root, 'CSV preview');
+      assert(root.textContent.includes(payload), 'CSV payload ไม่ถูกแสดงเป็นข้อความ');
+    });
+    test('Excel preview ใช้ textContent กับชื่อ sheet/หมวด', function(){
+      _renderExcelPreview([{fund_name:payload,fund_id:catId,holding_type:payload,amount:10,matched:true}], payload);
+      var root = document.getElementById('importExcelPreview');
+      assertNoExecutableMarkup(root, 'Excel preview');
+      assert(root.textContent.includes(payload), 'Excel payload ไม่ถูกแสดงเป็นข้อความ');
+    });
+    test('ไม่มี payload ถูก execute', function(){ assert(!document.body.dataset.xss, 'payload onerror ทำงาน'); });
+
+    var list = document.getElementById('results');
+    results.forEach(function(result){
+      var li = document.createElement('li');
+      li.className = result.ok ? 'pass' : 'fail';
+      li.textContent = (result.ok?'✅ ':'❌ ')+result.name+(result.error?' — '+result.error:'');
+      list.appendChild(li);
+    });
+    var passed = results.filter(function(result){ return result.ok; }).length;
+    var summary = document.getElementById('summary');
+    summary.textContent = passed+'/'+results.length+' tests passed';
+    summary.className = passed===results.length ? 'pass' : 'fail';
+    document.body.dataset.testResult = passed===results.length ? 'pass' : 'fail';
+  })();
+  </script>
+</body>
+</html>

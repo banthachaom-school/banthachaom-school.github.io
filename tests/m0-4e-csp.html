@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>M0.4e CSP regression</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:20px}.pass{color:#067647}.fail{color:#b42318}iframe{display:none}
+  </style>
+</head>
+<body>
+  <h1>M0.4e CSP regression</h1>
+  <p id="summary">กำลังทดสอบ…</p>
+  <ol id="results"></ol>
+  <iframe id="app-frame"></iframe>
+
+  <script>
+  (async function(){
+    var results = [];
+    function test(name, fn){
+      try{ fn(); results.push({name:name,ok:true}); }
+      catch(error){ results.push({name:name,ok:false,error:error.message}); }
+    }
+    function assert(condition, message){ if(!condition) throw new Error(message); }
+
+    var cacheBuster = Date.now();
+    var source = await fetch('../ระบบบริหารงาน/index.html?m04-test=m04e-source&v='+cacheBuster).then(function(response){ return response.text(); });
+    var parsed = new DOMParser().parseFromString(source,'text/html');
+    var csp = parsed.querySelector('meta[http-equiv="Content-Security-Policy"]');
+    var policy = csp ? csp.getAttribute('content') : '';
+
+    test('มี CSP และปิด inline script/event', function(){
+      assert(csp, 'ไม่พบ CSP meta');
+      assert(policy.includes("script-src 'self'"), 'ไม่มี script-src self');
+      assert(policy.includes("script-src-attr 'none'"), 'ไม่ได้ปิด inline event');
+      assert(!policy.includes("'unsafe-inline'"), 'ยังอนุญาต unsafe-inline script');
+    });
+
+    test('ไลบรารีทุกตัวเป็น same-origin ตรึง version และมี Subresource Integrity', function(){
+      var vendorScripts = Array.from(parsed.querySelectorAll('script[src^="./vendor/"]'));
+      assert(parsed.querySelectorAll('script[src^="https://"]').length===0, 'ยังมี external script');
+      assert(vendorScripts.length===3, 'จำนวน vendor script ไม่ใช่ 3');
+      vendorScripts.forEach(function(script){
+        assert(/^sha384-[A-Za-z0-9+/=]+$/.test(script.integrity), 'ไม่มี SHA-384: '+script.src);
+      });
+      assert(vendorScripts.some(function(script){ return script.src.includes('/xlsx-0.18.5.min.js'); }), 'XLSX version ไม่ตรง');
+      assert(vendorScripts.some(function(script){ return script.src.includes('/chart-4.4.0.min.js'); }), 'Chart.js version ไม่ตรง');
+      assert(vendorScripts.some(function(script){ return script.src.includes('/docx-9.7.1.min.js'); }), 'docx version ไม่ตรง');
+    });
+
+    test('มี worker/object/base safeguards', function(){
+      assert(policy.includes("worker-src 'self'"), 'worker-src ไม่ใช่ self');
+      assert(policy.includes("object-src 'none'"), 'object-src ไม่ได้ปิด');
+      assert(policy.includes("base-uri 'self'"), 'base-uri ไม่ใช่ self');
+    });
+
+    var frame = document.getElementById('app-frame');
+    await new Promise(function(resolve, reject){
+      frame.addEventListener('load', resolve, {once:true});
+      frame.src = '../ระบบบริหารงาน/index.html?m04-test=m04e-frame&v='+cacheBuster;
+      setTimeout(function(){ reject(new Error('หน้าระบบโหลดเกินเวลา')); }, 15000);
+    });
+
+    test('XLSX, Chart.js และ docx ผ่าน CSP', function(){
+      var app = frame.contentWindow;
+      assert(typeof app.XLSX!=='undefined', 'XLSX ถูกบล็อก');
+      assert(typeof app.Chart!=='undefined', 'Chart.js ถูกบล็อก');
+      assert(typeof app.docx!=='undefined', 'docx ถูกบล็อก');
+    });
+
+    test('หน้าแอปไม่มี inline script/event', function(){
+      var doc = frame.contentDocument;
+      var inlineScripts = Array.from(doc.querySelectorAll('script')).filter(function(script){
+        return !script.hasAttribute('src') && script.textContent.trim();
+      });
+      assert(inlineScripts.length===0, 'พบ inline script');
+      assert(!doc.querySelector('[onclick],[onchange],[oninput],[onblur],[onload],[onerror],[onmouseover]'), 'พบ inline event');
+    });
+
+    var list = document.getElementById('results');
+    results.forEach(function(result){
+      var li = document.createElement('li');
+      li.className = result.ok?'pass':'fail';
+      li.textContent = (result.ok?'✅ ':'❌ ')+result.name+(result.error?' — '+result.error:'');
+      list.appendChild(li);
+    });
+    var passed = results.filter(function(result){ return result.ok; }).length;
+    var summary = document.getElementById('summary');
+    summary.textContent = passed+'/'+results.length+' tests passed';
+    summary.className = passed===results.length?'pass':'fail';
+    document.body.dataset.testResult = passed===results.length?'pass':'fail';
+  })().catch(function(error){
+    var summary = document.getElementById('summary');
+    summary.textContent = '0/5 tests passed — '+error.message;
+    summary.className = 'fail';
+    document.body.dataset.testResult = 'fail';
+  });
+  </script>
+</body>
+</html>

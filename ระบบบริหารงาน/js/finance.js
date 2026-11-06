@@ -36,7 +36,7 @@ async function loadTransactions(){
     FINANCE_TRANSACTIONS = await GET('finance_transactions', q) || [];
     renderTransactions();
   }catch(e){
-    tbody.innerHTML = '<tr><td colspan="8" class="no-data">โหลดรายการไม่ได้: '+e.message+'</td></tr>';
+    renderTableMessage(tbody, 8, 'โหลดรายการไม่ได้: '+e.message);
   }
 }
 
@@ -60,7 +60,7 @@ function renderFinance(){
   }
   tbody.innerHTML = FINANCE_BALANCES.map(function(i){
     return '<tr><td class="ink">'+
-      (i.fund_name||'ไม่ระบุหมวด')+'</td><td>'+(i.holding_type||'—')+'</td>'+
+      escHtml(i.fund_name||'ไม่ระบุหมวด')+'</td><td>'+escHtml(i.holding_type||'—')+'</td>'+
       '<td class="r">'+fmt(i.total_in)+'</td>'+
       '<td class="r">'+fmt(i.total_out)+'</td>'+
       '<td class="r" style="color:'+(Number(i.balance||0)<0?'var(--signal)':'var(--up)')+'">'+fmt(i.balance)+'</td></tr>';
@@ -111,19 +111,25 @@ function renderTransactions(){
     var projName  = (i.projects && i.projects.name) ? i.projects.name : '';
     var descCell  = escHtml(i.description||'—')+(projName?'<br><span style="font-size:11px;color:var(--slate)">'+escHtml(projName)+'</span>':'');
     return '<tr>'+
-      '<td style="white-space:nowrap">'+fmtDate(i.transaction_date)+'</td>'+
+      '<td style="white-space:nowrap">'+escHtml(fmtDate(i.transaction_date))+'</td>'+
       '<td><span style="font-size:11px;font-weight:700;color:'+typeColor+'">'+
-        (i.transaction_type||'—')+'</span></td>'+
-      '<td class="ink">'+fundName+'</td>'+
+        escHtml(i.transaction_type||'—')+'</span></td>'+
+      '<td class="ink">'+escHtml(fundName)+'</td>'+
       '<td>'+descCell+'</td>'+
-      '<td><span style="font-family:var(--mono);font-size:12px">'+(i.document_no||'—')+'</span></td>'+
-      '<td>'+(i.holding_type||'—')+'</td>'+
+      '<td><span style="font-family:var(--mono);font-size:12px">'+escHtml(i.document_no||'—')+'</span></td>'+
+      '<td>'+escHtml(i.holding_type||'—')+'</td>'+
       '<td class="r" style="color:'+typeColor+'">'+fmt(i.amount)+'</td>'+
       '<td><div class="act-group">'+
-        '<button class="act-btn admin-only" onclick="openFinanceForm(\''+i.id+'\')" title="แก้ไข">✏️</button>'+
-        '<button class="act-btn del admin-only" onclick="deleteFinanceTransaction(\''+i.id+'\')" title="ลบ">🗑️</button>'+
+        '<button type="button" class="act-btn admin-only" data-fin-action="edit" data-id="'+escHtml(i.id)+'" title="แก้ไข">✏️</button>'+
+        '<button type="button" class="act-btn del admin-only" data-fin-action="delete" data-id="'+escHtml(i.id)+'" title="ลบ">🗑️</button>'+
       '</div></td></tr>';
   }).join('');
+  tbody.querySelectorAll('[data-fin-action]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(btn.dataset.finAction==='edit') openFinanceForm(btn.dataset.id);
+      if(btn.dataset.finAction==='delete') deleteFinanceTransaction(btn.dataset.id);
+    });
+  });
 
   tfoot.innerHTML = '<tr class="sum-row">'+
     '<td colspan="6"><strong>รวม</strong></td>'+
@@ -194,7 +200,7 @@ function renderDailyReport(){
     }).join('');
     var totalColor = rowTotal < 0 ? 'color:var(--signal)' : 'color:var(--up)';
     return '<tr>'+
-      '<td class="ink">'+fname+'</td>'+
+      '<td class="ink">'+escHtml(fname)+'</td>'+
       cells+
       '<td class="r" style="font-family:var(--mono);font-size:13px;font-weight:600;background:var(--canvas-dim,#f5f5f3);'+totalColor+'">'+fmt(rowTotal)+'</td>'+
       '</tr>';

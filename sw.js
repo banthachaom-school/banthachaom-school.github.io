@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v39'; // v39: สลับออมทรัพย์และค่ารถไป school-owned Apps Script (2026-10-30)
+const CACHE_NAME = 'banthacha-om-v41'; // v41: M0.4a-e ใช้ vendor script ในระบบเอง + test cache bypass (2026-11-06)
 // ⚠️ พบว่า sw.js ใช้ stale-while-revalidate ทุกไฟล์ same-origin (ยกเว้น NO_CACHE_PATHS/HOSTS) รวมถึง
 // js/pdf-templates.js ด้วย — คืน cache เก่าทันทีเสมอ ค่อย update cache ใน background ไว้ใช้รอบถัดไป
 // ทำให้ push โค้ดใหม่ขึ้น GitHub Pages ไม่พอ ต้อง hard refresh ก็ยังไม่เห็นของใหม่ในรอบเดียว (Pam เจอจริง
@@ -70,6 +70,9 @@ self.addEventListener('activate', e => {
 // ─── FETCH ───────────────────────────────────────────────────────────
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
+
+  // Regression tests ต้องอ่านไฟล์ปัจจุบันเสมอ ไม่เช่นนั้น stale-while-revalidate อาจคืน JS เก่าแล้วผ่านลวง
+  if (url.searchParams.has('m04-test')) return;
 
   // API calls → network only (ห้าม cache ข้อมูลสด)
   if (isApiCall(url)) return;

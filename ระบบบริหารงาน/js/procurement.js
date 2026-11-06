@@ -52,9 +52,23 @@ function populateProcYears() {
 }
 
 function fillProjSelects(){
-  const opts = '<option value="">— ไม่ระบุ —</option>'+PROJECTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
-  document.getElementById('pProject').innerHTML = opts;
-  document.getElementById('proc-fproject').innerHTML = '<option value="">โครงการทั้งหมด</option>'+PROJECTS.map(p=>`<option value="${p.id}">${p.name}</option>`).join('');
+  const formSel = document.getElementById('pProject');
+  const filterSel = document.getElementById('proc-fproject');
+  function resetSelect(sel, firstLabel){
+    sel.replaceChildren();
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = firstLabel;
+    sel.appendChild(first);
+    PROJECTS.forEach(function(p){
+      const option = document.createElement('option');
+      option.value = p.id;
+      option.textContent = p.name;
+      sel.appendChild(option);
+    });
+  }
+  resetSelect(formSel, '— ไม่ระบุ —');
+  resetSelect(filterSel, 'โครงการทั้งหมด');
 }
 
 function getFilteredProc(){
@@ -116,23 +130,33 @@ function renderProc(){
   tbody.innerHTML=pageRows.map(i=>{
     const isDone=i.withdraw_status==='เบิกแล้ว';
     return`<tr>
-      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">จ.${i.seq}</td>
-      <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${i.type}</span></td>
+      <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">จ.${escHtml(i.seq)}</td>
+      <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${escHtml(i.type)}</span></td>
       <td class="ink" style="max-width:220px">${escHtml(i.title)}</td>
       <td style="font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(i.projects?.name||'—')}</td>
       <td>${escHtml(i.person||'—')}</td>
       <td style="font-size:12px;color:var(--muted)">${escHtml(i.budget_source||'—')}</td>
-      <td style="font-family:var(--mono);font-size:11px">${fmtDate(i.report_date)}</td>
+      <td style="font-family:var(--mono);font-size:11px">${escHtml(fmtDate(i.report_date))}</td>
       <td class="r">${fmt(i.amount)}</td>
-      <td><button class="st-btn ${isDone?'st-done':'st-pend'} admin-only" onclick="toggleStatus('${i.id}','${i.withdraw_status}')"><span class="st-dot ${isDone?'sd-done':'sd-pend'}"></span>${isDone?'เบิกแล้ว':'รอเบิก'}</button></td>
-      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${i.withdraw_no||'—'}</td>
+      <td><button type="button" class="st-btn ${isDone?'st-done':'st-pend'} admin-only" data-proc-action="toggle" data-id="${escHtml(i.id)}"><span class="st-dot ${isDone?'sd-done':'sd-pend'}"></span>${isDone?'เบิกแล้ว':'รอเบิก'}</button></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">${escHtml(i.withdraw_no||'—')}</td>
       <td><div class="act-group">
-        <button class="act-btn admin-only" onclick="editProc('${i.id}')">✏️</button>
-        <button class="act-btn del admin-only" onclick="askDel('proc','${i.id}','${escHtml(i.title)}')">🗑️</button>
-        ${(canEdit(i.projects?.teacher_name) || canEditModule('procurement')) ? `<button class="act-btn admin-only" onclick="openDetailForm('${i.id}')" title="กรอกเอกสาร">📄</button>` : ''}
+        <button type="button" class="act-btn admin-only" data-proc-action="edit" data-id="${escHtml(i.id)}">✏️</button>
+        <button type="button" class="act-btn del admin-only" data-proc-action="delete" data-id="${escHtml(i.id)}">🗑️</button>
+        ${(canEdit(i.projects?.teacher_name) || canEditModule('procurement')) ? `<button type="button" class="act-btn admin-only" data-proc-action="detail" data-id="${escHtml(i.id)}" title="กรอกเอกสาร">📄</button>` : ''}
       </div></td>
     </tr>`;
   }).join('');
+  tbody.querySelectorAll('[data-proc-action]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const item = PROC.find(function(i){ return String(i.id)===btn.dataset.id; });
+      if(!item) return;
+      if(btn.dataset.procAction==='toggle') toggleStatus(item.id, item.withdraw_status);
+      if(btn.dataset.procAction==='edit') editProc(item.id);
+      if(btn.dataset.procAction==='delete') askDel('proc', item.id, item.title);
+      if(btn.dataset.procAction==='detail') openDetailForm(item.id);
+    });
+  });
 
   const ta=sum(rows), da=sum(rows.filter(i=>i.withdraw_status==='เบิกแล้ว')), pa=sum(rows.filter(i=>i.withdraw_status==='ยังไม่เบิก'));
   tfoot.innerHTML=`<tr class="sum-row">
@@ -148,7 +172,10 @@ function renderProcPagination(page, total){
   const el = document.getElementById('proc-pagination');
   if(!el) return;
   if(total <= 1){ el.innerHTML=''; return; }
-  el.innerHTML = paginationHTML(page, total, 'goProcPage');
+  el.innerHTML = paginationHTML(page, total);
+  el.querySelectorAll('[data-page]').forEach(function(btn){
+    btn.addEventListener('click', function(){ goProcPage(Number(btn.dataset.page)); });
+  });
 }
 
 function goProcPage(n){

@@ -114,12 +114,21 @@ function fillExtYearSel(){
   var thisYear = new Date().getFullYear();
   years.add(String(thisYear));
   EXT_TRANSACTIONS.forEach(function(t){
-    if(t.transaction_date) years.add(t.transaction_date.substring(0,4));
+    var y = String(t.transaction_date||'').substring(0,4);
+    if(/^\d{4}$/.test(y)) years.add(y);
   });
   var sorted = Array.from(years).sort().reverse();
-  sel.innerHTML = '<option value="">ทุกปี</option>'+sorted.map(function(y){
-    return '<option value="'+y+'">'+(Number(y)+543)+'</option>';
-  }).join('');
+  sel.replaceChildren();
+  var allYears = document.createElement('option');
+  allYears.value = '';
+  allYears.textContent = 'ทุกปี';
+  sel.appendChild(allYears);
+  sorted.forEach(function(y){
+    var option = document.createElement('option');
+    option.value = y;
+    option.textContent = String(Number(y)+543);
+    sel.appendChild(option);
+  });
   if(cur) sel.value = cur;
   else if(sorted.includes(String(thisYear))) sel.value = String(thisYear);
 }
@@ -128,9 +137,16 @@ function fillExtCatFilterSel(){
   var sel = document.getElementById('ext-fcat');
   if(!sel) return;
   var cur = sel.value;
-  sel.innerHTML = '<option value="">หมวดทั้งหมด</option>';
+  sel.replaceChildren();
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = 'หมวดทั้งหมด';
+  sel.appendChild(first);
   EXT_CATEGORIES.forEach(function(c){
-    sel.innerHTML += '<option value="'+c.id+'">'+c.name+'</option>';
+    var option = document.createElement('option');
+    option.value = c.id;
+    option.textContent = c.name;
+    sel.appendChild(option);
   });
   if(cur) sel.value = cur;
 }
@@ -191,16 +207,22 @@ function renderExtTable(list){
     var tc    = isIn ? 'var(--up)' : 'var(--signal)';
     var cname = (t.external_categories && t.external_categories.name) ? t.external_categories.name : '—';
     return '<tr>'+
-      '<td style="white-space:nowrap">'+fmtDate(t.transaction_date)+'</td>'+
-      '<td><span style="font-size:11px;font-weight:700;color:'+tc+'">'+t.type+'</span></td>'+
-      '<td class="ink">'+cname+'</td>'+
-      '<td style="color:var(--slate);font-size:13px">'+(t.note||'—')+'</td>'+
+      '<td style="white-space:nowrap">'+escHtml(fmtDate(t.transaction_date))+'</td>'+
+      '<td><span style="font-size:11px;font-weight:700;color:'+tc+'">'+escHtml(t.type)+'</span></td>'+
+      '<td class="ink">'+escHtml(cname)+'</td>'+
+      '<td style="color:var(--slate);font-size:13px">'+escHtml(t.note||'—')+'</td>'+
       '<td class="r" style="color:'+tc+';font-family:var(--mono)">'+fmt(t.amount)+'</td>'+
       '<td><div class="act-group">'+
-        '<button class="act-btn admin-only" onclick="openExtForm(\''+t.id+'\')" title="แก้ไข">✏️</button>'+
-        '<button class="act-btn del admin-only" onclick="deleteExtTransaction(\''+t.id+'\')" title="ลบ">🗑️</button>'+
+        '<button type="button" class="act-btn admin-only" data-ext-action="edit" data-id="'+escHtml(t.id)+'" title="แก้ไข">✏️</button>'+
+        '<button type="button" class="act-btn del admin-only" data-ext-action="delete" data-id="'+escHtml(t.id)+'" title="ลบ">🗑️</button>'+
       '</div></td></tr>';
   }).join('');
+  tbody.querySelectorAll('[data-ext-action]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if(btn.dataset.extAction==='edit') openExtForm(btn.dataset.id);
+      if(btn.dataset.extAction==='delete') deleteExtTransaction(btn.dataset.id);
+    });
+  });
 
   if(tfoot){
     tfoot.innerHTML = '<tr class="sum-row">'+
@@ -217,7 +239,10 @@ function renderExtPagination(page, total){
   var el = document.getElementById('ext-pagination');
   if(!el) return;
   if(total <= 1){ el.innerHTML=''; return; }
-  el.innerHTML = paginationHTML(page, total, 'goExtPage');
+  el.innerHTML = paginationHTML(page, total);
+  el.querySelectorAll('[data-page]').forEach(function(btn){
+    btn.addEventListener('click', function(){ goExtPage(Number(btn.dataset.page)); });
+  });
 }
 
 function goExtPage(n){
@@ -314,7 +339,7 @@ function renderExtCatBreakdown(list){
       '<div style="width:10px;height:10px;border-radius:50%;background:'+color+';flex-shrink:0"></div>'+
       '<div style="flex:1;min-width:0">'+
         '<div style="display:flex;justify-content:space-between;margin-bottom:3px">'+
-          '<span style="font-size:13px;color:var(--ink)">'+e[0]+'</span>'+
+          '<span style="font-size:13px;color:var(--ink)">'+escHtml(e[0])+'</span>'+
           '<span style="font-size:13px;font-family:var(--mono);color:var(--signal)">'+fmt(e[1])+' <span style="color:var(--muted);font-size:11px">('+pct+'%)</span></span>'+
         '</div>'+
         '<div style="height:4px;background:var(--dust);border-radius:2px">'+
@@ -481,9 +506,16 @@ function openExtForm(id){
 
   // เติม category dropdown
   var sel = document.getElementById('extCat');
-  sel.innerHTML = '<option value="">— เลือกหมวด —</option>';
+  sel.replaceChildren();
+  var first = document.createElement('option');
+  first.value = '';
+  first.textContent = '— เลือกหมวด —';
+  sel.appendChild(first);
   EXT_CATEGORIES.forEach(function(c){
-    sel.innerHTML += '<option value="'+c.id+'">'+c.name+'</option>';
+    var option = document.createElement('option');
+    option.value = c.id;
+    option.textContent = c.name;
+    sel.appendChild(option);
   });
 
   document.getElementById('extEditId').value = '';
@@ -627,12 +659,15 @@ function renderExtCatList(){
     var tc = c.type === 'รายรับ' ? 'var(--up)' : c.type === 'รายจ่าย' ? 'var(--signal)' : 'var(--slate)';
     return '<li style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--dust)">'+
       '<div>'+
-        '<span style="font-size:14px;color:var(--ink)">'+c.name+'</span>'+
-        '<span style="font-size:11px;color:'+tc+';margin-left:8px;font-weight:600">'+c.type+'</span>'+
+        '<span style="font-size:14px;color:var(--ink)">'+escHtml(c.name)+'</span>'+
+        '<span style="font-size:11px;color:'+tc+';margin-left:8px;font-weight:600">'+escHtml(c.type)+'</span>'+
       '</div>'+
-      '<button class="act-btn del admin-only" onclick="deleteExtCategory(\''+c.id+'\')">🗑️</button>'+
+      '<button type="button" class="act-btn del admin-only" data-ext-category-delete="'+escHtml(c.id)+'">🗑️</button>'+
     '</li>';
   }).join('');
+  ul.querySelectorAll('[data-ext-category-delete]').forEach(function(btn){
+    btn.addEventListener('click', function(){ deleteExtCategory(btn.dataset.extCategoryDelete); });
+  });
 }
 
 async function saveExtCategory(){

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>M0.4b inline-handler regression</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:20px}.pass{color:#067647}.fail{color:#b42318}#fixtures{display:none}
+  </style>
+</head>
+<body>
+  <h1>M0.4b inline-handler regression</h1>
+  <p id="summary">กำลังทดสอบ…</p>
+  <ol id="results"></ol>
+
+  <div id="fixtures">
+    <table><tbody id="staff-tbody"></tbody></table>
+    <input id="vendorSearch"><table><tbody id="vendors-tbody"></tbody></table>
+    <select id="yearSel"></select><div id="yearList"></div>
+
+    <select id="pd-vendor"></select>
+    <select id="pd-tor-0"></select><select id="pd-tor-1"></select><select id="pd-tor-2"></select>
+    <select id="pd-insp-0"></select><select id="pd-insp-1"></select><select id="pd-insp-2"></select>
+    <table><tbody id="pd-subitems-tbody"></tbody><tfoot id="pd-subitems-tfoot"></tfoot></table>
+    <div id="pd-subitems-warning"></div>
+
+    <div id="proc-pagination"></div><div id="ext-pagination"></div><div id="page-external"></div>
+  </div>
+
+  <script src="../ระบบบริหารงาน/js/state.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/helpers.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/staff.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/vendors.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/years.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/procurement-detail.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/procurement.js?m04-test=m04b"></script>
+  <script src="../ระบบบริหารงาน/js/external.js?m04-test=m04b"></script>
+  <script>
+  (function(){
+    var results = [];
+    function test(name, fn){
+      try{ fn(); results.push({name:name,ok:true}); }
+      catch(error){ results.push({name:name,ok:false,error:error.message}); }
+    }
+    function assert(condition, message){ if(!condition) throw new Error(message); }
+    function assertSafe(root, label){
+      assert(!root.querySelector('img,svg,script,iframe,object,embed'), label+': payload สร้าง element ได้');
+      assert(!root.querySelector('[onclick],[oninput],[onblur],[onerror],[onload],[onmouseover]'), label+': ยังมี inline event attribute');
+    }
+
+    var payload = '<img src=x onerror="document.body.dataset.xss=1">\'\");alert(1);//${alert(1)}';
+    var staffId = 'staff-'+payload;
+    var vendorId = 'vendor-'+payload;
+    var yearId = 'year-'+payload;
+    var actions = {};
+
+    editStaff = function(id){ actions.staffEdit=id; };
+    toggleStaffActive = function(id, active){ actions.staffToggle={id:id,active:active}; };
+    editVendor = function(id){ actions.vendorEdit=id; };
+    deleteYear = function(id, yearBe){ actions.yearDelete={id:id,yearBe:yearBe}; };
+    canEdit = function(){ return true; };
+    canEditModule = function(){ return true; };
+    goProcPage = function(page){ actions.procPage=page; };
+    goExtPage = function(page){ actions.extPage=page; };
+
+    STAFF_LIST = [{id:staffId,prefix:payload,name:payload,position:payload,is_active:true}];
+    VENDORS_LIST = [{id:vendorId,name:payload,type:payload,province:payload}];
+    YEARS = [{id:yearId,year_be:payload}];
+    CY = 'current-year';
+
+    test('บุคลากรใช้ data action และรักษา id เดิม', function(){
+      renderStaffTable();
+      var root = document.getElementById('staff-tbody');
+      assertSafe(root,'staff');
+      root.querySelector('[data-staff-action="toggle"]').click();
+      root.querySelector('[data-staff-action="edit"]').click();
+      assert(actions.staffToggle.id===staffId && actions.staffToggle.active===true, 'ปุ่มสถานะส่งข้อมูลผิด');
+      assert(actions.staffEdit===staffId, 'ปุ่มแก้ไขส่ง id ผิด');
+    });
+
+    test('ผู้ขายใช้ data action และรักษา id เดิม', function(){
+      renderVendorsTable();
+      var root = document.getElementById('vendors-tbody');
+      assertSafe(root,'vendors');
+      root.querySelector('[data-vendor-edit]').click();
+      assert(actions.vendorEdit===vendorId, 'ปุ่มแก้ไขผู้ขายส่ง id ผิด');
+    });
+
+    test('ปีงบประมาณสร้าง option ปลอดภัยและปุ่มลบทำงาน', function(){
+      renderYearSel(); renderYearList();
+      var root = document.getElementById('yearList');
+      assertSafe(root,'years');
+      assert(document.getElementById('yearSel').options[0].textContent===payload, 'ข้อความปีใน select ไม่ครบ');
+      root.querySelector('[data-year-delete]').click();
+      assert(actions.yearDelete.id===yearId && actions.yearDelete.yearBe===payload, 'ปุ่มลบปีส่งข้อมูลผิด');
+    });
+
+    test('dropdown ร้านค้าและกรรมการไม่ประกอบ HTML จากข้อมูล', function(){
+      populateVendorSelect(vendorId);
+      populateStaffSelects([{staff_id:staffId,role:'ประธาน'}],[]);
+      assert(document.getElementById('pd-vendor').options[1].textContent===payload, 'ชื่อผู้ขายใน select ไม่ครบ');
+      assert(document.getElementById('pd-tor-0').options[1].textContent===payload+payload, 'ชื่อบุคลากรใน select ไม่ครบ');
+      assertSafe(document.getElementById('fixtures'),'detail selects');
+    });
+
+    test('รายการย่อยไม่มี inline handler และ input ยังอัปเดต state', function(){
+      CURRENT_PROC_ITEM = {amount:10,projects:{teacher_name:'ผู้ทดสอบ'}};
+      CURRENT_SUB_ITEMS = [{seq:1,description:payload,unit:payload,quantity:2,unit_price:5,amount:10}];
+      SUBITEMS_LOAD_ERROR = null;
+      renderSubItemsTable();
+      var root = document.getElementById('pd-subitems-tbody');
+      assertSafe(root,'sub-items');
+      var textInput = root.querySelector('[data-sub-text="description"]');
+      textInput.value = 'รายละเอียดใหม่';
+      textInput.dispatchEvent(new Event('input',{bubbles:true}));
+      assert(CURRENT_SUB_ITEMS[0].description==='รายละเอียดใหม่', 'ช่องข้อความไม่อัปเดต state');
+      var numberInput = root.querySelector('[data-sub-number="quantity"]');
+      numberInput.value = '3';
+      numberInput.dispatchEvent(new Event('input',{bubbles:true}));
+      assert(CURRENT_SUB_ITEMS[0].quantity===3 && CURRENT_SUB_ITEMS[0].amount===15, 'ช่องตัวเลขคำนวณยอดผิด');
+      numberInput.value = '-2';
+      numberInput.dispatchEvent(new Event('input',{bubbles:true}));
+      numberInput.dispatchEvent(new Event('blur'));
+      assert(CURRENT_SUB_ITEMS[0].quantity===0 && numberInput.value==='0', 'ค่าเลขติดลบไม่ถูก clamp ตอน blur');
+      root.querySelector('[data-sub-delete]').click();
+      assert(CURRENT_SUB_ITEMS.length===0, 'ปุ่มลบรายการย่อยไม่ทำงาน');
+    });
+
+    test('pagination ไม่มี inline handler และส่งเลขหน้าถูกต้อง', function(){
+      renderProcPagination(2,5); renderExtPagination(2,5);
+      var procRoot = document.getElementById('proc-pagination');
+      var extRoot = document.getElementById('ext-pagination');
+      assertSafe(procRoot,'proc pagination'); assertSafe(extRoot,'external pagination');
+      procRoot.querySelector('[data-page="3"]').click();
+      extRoot.querySelector('[data-page="3"]').click();
+      assert(actions.procPage===3 && actions.extPage===3, 'pagination ส่งเลขหน้าผิด');
+    });
+
+    test('ไม่มี payload ถูก execute', function(){ assert(!document.body.dataset.xss, 'payload onerror ทำงาน'); });
+
+    var list = document.getElementById('results');
+    results.forEach(function(result){
+      var li = document.createElement('li');
+      li.className = result.ok?'pass':'fail';
+      li.textContent = (result.ok?'✅ ':'❌ ')+result.name+(result.error?' — '+result.error:'');
+      list.appendChild(li);
+    });
+    var passed = results.filter(function(result){ return result.ok; }).length;
+    var summary = document.getElementById('summary');
+    summary.textContent = passed+'/'+results.length+' tests passed';
+    summary.className = passed===results.length?'pass':'fail';
+    document.body.dataset.testResult = passed===results.length?'pass':'fail';
+  })();
+  </script>
+</body>
+</html>

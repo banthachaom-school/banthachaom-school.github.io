@@ -28,17 +28,17 @@ function renderProjGrid(){
     const remain = Number(p.budget_amount||0)-spent;
     const pct = p.budget_amount>0?Math.min(spent/p.budget_amount*100,100):0;
     const over = remain<0;
-    return `<div class="proj-card ${ACTIVE_PROJ_ID===p.id?'active-card':''}" onclick="openProjectDetail('${p.id}','${escHtml(p.name)}')">
+    return `<div class="proj-card ${ACTIVE_PROJ_ID===p.id?'active-card':''}" data-project-id="${escHtml(p.id)}">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
-        <div class="proj-name">${p.name}</div>
+        <div class="proj-name">${escHtml(p.name)}</div>
         <div style="display:flex;gap:4px;flex-shrink:0">
           ${canEdit(p.teacher_name) ? `
-          <button class="act-btn admin-only" onclick="event.stopPropagation();editProj('${p.id}')" title="แก้ไข">✏️</button>
-          <button class="act-btn del admin-only" onclick="event.stopPropagation();askDel('project','${p.id}','${escHtml(p.name)}')" title="ลบ">🗑️</button>
+          <button type="button" class="act-btn admin-only" data-project-edit="${escHtml(p.id)}" title="แก้ไข">✏️</button>
+          <button type="button" class="act-btn del admin-only" data-project-delete="${escHtml(p.id)}" title="ลบ">🗑️</button>
           ` : ''}
         </div>
       </div>
-      <div class="proj-teacher">${p.teacher_name||'—'}</div>
+      <div class="proj-teacher">${escHtml(p.teacher_name||'—')}</div>
       <div class="proj-budget-bar"><div class="proj-bar-fill ${over?'over':''}" style="width:${pct}%"></div></div>
       <div class="proj-numbers">
         <span class="proj-spent">ใช้ไป ${fmt(spent)}</span>
@@ -46,6 +46,22 @@ function renderProjGrid(){
       </div>
     </div>`;
   }).join('');
+  el.querySelectorAll('.proj-card[data-project-id]').forEach(function(card){
+    card.addEventListener('click', function(){
+      const p = PROJECTS.find(function(item){ return String(item.id)===card.dataset.projectId; });
+      if(p) openProjectDetail(p.id, p.name);
+    });
+  });
+  el.querySelectorAll('[data-project-edit]').forEach(function(btn){
+    btn.addEventListener('click', function(event){ event.stopPropagation(); editProj(btn.dataset.projectEdit); });
+  });
+  el.querySelectorAll('[data-project-delete]').forEach(function(btn){
+    btn.addEventListener('click', function(event){
+      event.stopPropagation();
+      const p = PROJECTS.find(function(item){ return String(item.id)===btn.dataset.projectDelete; });
+      if(p) askDel('project', p.id, p.name);
+    });
+  });
 }
 
 async function openProjectDetail(projId, projName){
@@ -71,9 +87,9 @@ function renderProjDetailItems(items){
   el.innerHTML=`<table>
     <thead><tr><th>ลำดับ</th><th>ประเภท</th><th>รายการ</th><th class="r">วงเงิน</th><th>สถานะ</th></tr></thead>
     <tbody>${items.map(i=>`<tr>
-      <td style="font-family:var(--mono);font-size:12px">จ.${i.seq}</td>
-      <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${i.type}</span></td>
-      <td class="ink">${i.title}</td>
+      <td style="font-family:var(--mono);font-size:12px">จ.${escHtml(i.seq)}</td>
+      <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${escHtml(i.type)}</span></td>
+      <td class="ink">${escHtml(i.title)}</td>
       <td class="r">${fmt(i.amount)}</td>
       <td><span class="badge ${i.withdraw_status==='เบิกแล้ว'?'b-done':'b-pend'}">${i.withdraw_status==='เบิกแล้ว'?'เบิกแล้ว':'รอเบิก'}</span></td>
     </tr>`).join('')}</tbody>
@@ -101,11 +117,11 @@ async function renderProjDetailFinance(){
         const typeColor=t.transaction_type==='รับ'?'var(--up)':t.transaction_type==='จ่าย'?'var(--signal)':'var(--slate)';
         const fundName=(t.fund_categories&&t.fund_categories.name)?t.fund_categories.name:'—';
         return `<tr>
-          <td style="white-space:nowrap">${fmtDate(t.transaction_date)}</td>
-          <td><span style="font-size:11px;font-weight:700;color:${typeColor}">${t.transaction_type||'—'}</span></td>
-          <td class="ink">${fundName}</td>
-          <td>${t.description||'—'}</td>
-          <td><span style="font-family:var(--mono);font-size:12px">${t.document_no||'—'}</span></td>
+          <td style="white-space:nowrap">${escHtml(fmtDate(t.transaction_date))}</td>
+          <td><span style="font-size:11px;font-weight:700;color:${typeColor}">${escHtml(t.transaction_type||'—')}</span></td>
+          <td class="ink">${escHtml(fundName)}</td>
+          <td>${escHtml(t.description||'—')}</td>
+          <td><span style="font-family:var(--mono);font-size:12px">${escHtml(t.document_no||'—')}</span></td>
           <td class="r" style="color:${typeColor}">${fmt(t.amount)}</td>
         </tr>`;
       }).join('')}</tbody>
@@ -115,7 +131,7 @@ async function renderProjDetailFinance(){
       </tr></tfoot>
     </table>`;
   }catch(e){
-    el.innerHTML='<div class="no-data">โหลดรายการการเงินไม่ได้: '+e.message+'</div>';
+    renderTextMessage(el, 'โหลดรายการการเงินไม่ได้: '+e.message);
   }
 }
 

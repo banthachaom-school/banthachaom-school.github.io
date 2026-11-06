@@ -160,29 +160,45 @@ function _parseDate(raw){
 
 function _renderImportPreview(rows){
   var preview = rows.slice(0,5);
-  var html = '<div style="overflow-x:auto"><table style="font-size:12px;width:100%">'+
-    '<thead><tr style="background:var(--canvas)">'+
-    '<th style="padding:6px 10px;text-align:left">ลำดับ</th>'+
-    '<th style="padding:6px 10px;text-align:left">ประเภท</th>'+
-    '<th style="padding:6px 10px;text-align:left;min-width:160px">รายการ</th>'+
-    '<th style="padding:6px 10px;text-align:left">โครงการ</th>'+
-    '<th style="padding:6px 10px;text-align:right">วงเงิน</th>'+
-    '<th style="padding:6px 10px;text-align:left">สถานะ</th>'+
-    '</tr></thead><tbody>'+
-    preview.map(function(r){
-      var projOK = r.project_id ? '✅' : (r.project_name ? '⚠️ ไม่พบ' : '—');
-      return '<tr style="border-top:1px solid rgba(0,0,0,.06)">'+
-        '<td style="padding:5px 10px;font-family:var(--mono)">จ.'+r.seq+'</td>'+
-        '<td style="padding:5px 10px">'+r.type+'</td>'+
-        '<td style="padding:5px 10px">'+r.title+'</td>'+
-        '<td style="padding:5px 10px;font-size:11px">'+projOK+' '+r.project_name+'</td>'+
-        '<td style="padding:5px 10px;text-align:right;font-family:var(--mono)">'+fmt(r.amount)+'</td>'+
-        '<td style="padding:5px 10px">'+r.withdraw_status+'</td>'+
-        '</tr>';
-    }).join('')+
-    '</tbody></table></div>'+
-    (rows.length>5?'<p style="font-size:11px;color:var(--muted);margin-top:6px">... และอีก '+(rows.length-5)+' รายการ</p>':'');
-  document.getElementById('importPreview').innerHTML = html;
+  var target = document.getElementById('importPreview');
+  var wrap = document.createElement('div');
+  wrap.style.overflowX = 'auto';
+  var table = document.createElement('table');
+  table.style.cssText = 'font-size:12px;width:100%';
+  var thead = document.createElement('thead');
+  var headRow = document.createElement('tr');
+  headRow.style.background = 'var(--canvas)';
+  ['ลำดับ','ประเภท','รายการ','โครงการ','วงเงิน','สถานะ'].forEach(function(label, index){
+    var th = document.createElement('th');
+    th.textContent = label;
+    th.style.cssText = 'padding:6px 10px;text-align:'+(index===4?'right':'left')+(index===2?';min-width:160px':'');
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  preview.forEach(function(r){
+    var projOK = r.project_id ? '✅' : (r.project_name ? '⚠️ ไม่พบ' : '—');
+    var values = ['จ.'+r.seq, r.type, r.title, projOK+' '+(r.project_name||''), fmt(r.amount), r.withdraw_status];
+    var tr = document.createElement('tr');
+    tr.style.borderTop = '1px solid rgba(0,0,0,.06)';
+    values.forEach(function(value, index){
+      var td = document.createElement('td');
+      td.textContent = String(value??'');
+      td.style.cssText = 'padding:5px 10px'+(index===3?';font-size:11px':'')+(index===4?';text-align:right;font-family:var(--mono)':'')+(index===0?';font-family:var(--mono)':'');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  target.replaceChildren(wrap);
+  if(rows.length>5){
+    var more = document.createElement('p');
+    more.style.cssText = 'font-size:11px;color:var(--muted);margin-top:6px';
+    more.textContent = '... และอีก '+(rows.length-5)+' รายการ';
+    target.appendChild(more);
+  }
 }
 
 // ---------- ยืนยัน import ----------
@@ -368,27 +384,52 @@ function onExcelFileChange(input){
 }
 
 function _renderExcelPreview(rows, sheetName){
-  var html = '<p style="font-size:11px;color:var(--muted);margin-bottom:8px">Sheet: <strong>'+sheetName+'</strong> — แสดง '+Math.min(rows.length,8)+'/'+rows.length+' รายการ</p>'+
-    '<div style="overflow-x:auto"><table style="font-size:12px;width:100%">'+
-    '<thead><tr style="background:var(--canvas)">'+
-    '<th style="padding:5px 10px;text-align:left">หมวดเงิน (Excel)</th>'+
-    '<th style="padding:5px 10px;text-align:left">จับคู่กับ</th>'+
-    '<th style="padding:5px 10px;text-align:left">ที่เก็บเงิน</th>'+
-    '<th style="padding:5px 10px;text-align:right">ยอดยกมา (บาท)</th>'+
-    '</tr></thead><tbody>'+
-    rows.slice(0,8).map(function(r){
-      var cat    = r.fund_id ? FUND_CATEGORIES.find(function(f){ return f.id===r.fund_id; }) : null;
-      var catTxt = cat ? '<span style="color:var(--up)">✅ '+cat.name+'</span>' : '<span style="color:var(--signal)">⚠️ ไม่พบ</span>';
-      return '<tr style="border-top:1px solid rgba(0,0,0,.06)">'+
-        '<td style="padding:5px 10px;font-size:11px">'+r.fund_name+'</td>'+
-        '<td style="padding:5px 10px">'+catTxt+'</td>'+
-        '<td style="padding:5px 10px">'+r.holding_type+'</td>'+
-        '<td style="padding:5px 10px;text-align:right;font-family:var(--mono)">'+fmt(r.amount)+'</td>'+
-        '</tr>';
-    }).join('')+
-    '</tbody></table></div>'+
-    (rows.length>8?'<p style="font-size:11px;color:var(--muted);margin-top:6px">... และอีก '+(rows.length-8)+' รายการ</p>':'');
-  document.getElementById('importExcelPreview').innerHTML = html;
+  var target = document.getElementById('importExcelPreview');
+  var summary = document.createElement('p');
+  summary.style.cssText = 'font-size:11px;color:var(--muted);margin-bottom:8px';
+  summary.appendChild(document.createTextNode('Sheet: '));
+  var strong = document.createElement('strong');
+  strong.textContent = String(sheetName??'');
+  summary.appendChild(strong);
+  summary.appendChild(document.createTextNode(' — แสดง '+Math.min(rows.length,8)+'/'+rows.length+' รายการ'));
+  var wrap = document.createElement('div');
+  wrap.style.overflowX = 'auto';
+  var table = document.createElement('table');
+  table.style.cssText = 'font-size:12px;width:100%';
+  var thead = document.createElement('thead');
+  var headRow = document.createElement('tr');
+  headRow.style.background = 'var(--canvas)';
+  ['หมวดเงิน (Excel)','จับคู่กับ','ที่เก็บเงิน','ยอดยกมา (บาท)'].forEach(function(label, index){
+    var th = document.createElement('th');
+    th.textContent = label;
+    th.style.cssText = 'padding:5px 10px;text-align:'+(index===3?'right':'left');
+    headRow.appendChild(th);
+  });
+  thead.appendChild(headRow);
+  table.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  rows.slice(0,8).forEach(function(r){
+    var cat = r.fund_id ? FUND_CATEGORIES.find(function(f){ return f.id===r.fund_id; }) : null;
+    var tr = document.createElement('tr');
+    tr.style.borderTop = '1px solid rgba(0,0,0,.06)';
+    var values = [r.fund_name, cat ? '✅ '+cat.name : '⚠️ ไม่พบ', r.holding_type, fmt(r.amount)];
+    values.forEach(function(value, index){
+      var td = document.createElement('td');
+      td.textContent = String(value??'');
+      td.style.cssText = 'padding:5px 10px'+(index===0?';font-size:11px':'')+(index===1?';color:'+(cat?'var(--up)':'var(--signal)'):'')+(index===3?';text-align:right;font-family:var(--mono)':'');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+  wrap.appendChild(table);
+  target.replaceChildren(summary, wrap);
+  if(rows.length>8){
+    var more = document.createElement('p');
+    more.style.cssText = 'font-size:11px;color:var(--muted);margin-top:6px';
+    more.textContent = '... และอีก '+(rows.length-8)+' รายการ';
+    target.appendChild(more);
+  }
 }
 
 // ---------- ยืนยัน import ----------

@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- M0.4e: ใช้สคริปต์ same-origin เท่านั้น; หน้ายังมี inline style จึงยังไม่บังคับ style-src -->
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; script-src-attr 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'">
 <title>ระบบการเงินและพัสดุ</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2a9d99">
@@ -57,7 +59,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <input class="form-inp" type="password" id="sbKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...">
     </div>
     <div class="error-banner" id="setupError"></div>
-    <button class="btn-ink" onclick="connectSupabase()">เชื่อมต่อ Supabase →</button>
+    <button class="btn-ink" data-ui-click="connectSupabase">เชื่อมต่อ Supabase →</button>
     <p class="setup-note">ข้อมูลถูกเก็บใน browser ของท่านเท่านั้น ไม่ส่งที่ไหน</p>
   </div>
 </div>
@@ -69,7 +71,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="nav-spacer"></div>
   <div class="nav-outer">
     <div class="nav-pill">
-      <div class="nav-brand" onclick="goPage('dashboard')">
+      <div class="nav-brand" data-ui-click="goPage" data-ui-arg="dashboard">
         <img src="./assets/school-logo.jpg" alt="โลโก้โรงเรียน" style="height:36px;width:36px;object-fit:contain;border-radius:8px">
         <span class="nav-title">ระบบการเงินและพัสดุ</span>
       </div>
@@ -83,10 +85,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="nav-right">
         <span class="admin-only" id="current-staff-label" style="font-size:12px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px"></span>
-        <select class="year-sel" id="yearSel" onchange="switchYear()"></select>
-        <button class="btn-sm admin-only" onclick="openYearModal()">+ ปี</button>
-        <button class="btn-outline-sm" id="nav-lock-btn" onclick="openTeacherSelector()">👤 เลือก/เปลี่ยนตัวตน</button>
-        <button class="btn-outline-sm" onclick="resetConfig()">⚙</button>
+        <select class="year-sel" id="yearSel" data-ui-change="switchYear"></select>
+        <button class="btn-sm admin-only" data-ui-click="openYearModal">+ ปี</button>
+        <button class="btn-outline-sm" id="nav-lock-btn" data-ui-click="openTeacherSelector">👤 เลือก/เปลี่ยนตัวตน</button>
+        <button class="btn-outline-sm" data-ui-click="resetConfig">⚙</button>
       </div>
     </div>
   </div>
@@ -99,7 +101,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <h2 class="page-title">สรุปการดำเนินงาน</h2>
         <p class="page-sub">ภาพรวมโครงการ งานพัสดุ และการเงิน</p>
       </div>
-      <button class="btn-outline-sm" onclick="loadAll()">รีเฟรช</button>
+      <button class="btn-outline-sm" data-ui-click="loadAll">รีเฟรช</button>
     </div>
 
     <div class="stat-row">
@@ -165,7 +167,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <h2 class="page-title">ข้อมูลโครงการ</h2>
         <p class="page-sub">งบประมาณ ยอดใช้ไป และเงินคงเหลือแยกตามโครงการ</p>
       </div>
-      <button class="btn-sm admin-only" onclick="openProjectForm()">+ เพิ่มโครงการ</button>
+      <button class="btn-sm admin-only" data-ui-click="openProjectForm">+ เพิ่มโครงการ</button>
     </div>
 
     <div class="stat-row">
@@ -196,7 +198,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <!-- Project detail -->
     <div id="proj-detail" style="display:none">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">
-        <button class="btn-outline-sm" onclick="closeProjectDetail()">← กลับ</button>
+        <button class="btn-outline-sm" data-ui-click="closeProjectDetail">← กลับ</button>
         <span id="proj-detail-name" style="font-size:16px;font-weight:700;color:var(--ink)"></span>
       </div>
       <div class="tab-bar">
@@ -218,9 +220,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <p class="page-sub">รายการพัสดุ สถานะการเบิกจ่าย และวงเงิน</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn-outline-sm" onclick="exportProcCSV()">↓ Export CSV</button>
-        <button class="btn-outline-sm admin-only" id="proc-btn-import" onclick="openImportModal()">↑ นำเข้า CSV</button>
-        <button class="btn-sm admin-only" id="proc-btn-add" onclick="openProcForm()">+ เพิ่มรายการ</button>
+        <button class="btn-outline-sm" data-ui-click="exportProcCSV">↓ Export CSV</button>
+        <button class="btn-outline-sm admin-only" id="proc-btn-import" data-ui-click="openImportModal">↑ นำเข้า CSV</button>
+        <button class="btn-sm admin-only" id="proc-btn-add" data-ui-click="openProcForm">+ เพิ่มรายการ</button>
       </div>
     </div>
 
@@ -329,9 +331,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <p class="page-sub">รับ-จ่าย เงินคงเหลือแยกตามหมวดเงิน</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn-outline-sm" onclick="loadFinanceData()">รีเฟรช</button>
-        <button class="btn-outline-sm admin-only" id="fin-btn-import" onclick="openImportExcelModal()">↑ นำเข้า Excel</button>
-        <button class="btn-sm admin-only" id="fin-btn-add" onclick="openFinanceForm()">+ เพิ่มรายการ</button>
+        <button class="btn-outline-sm" data-ui-click="loadFinanceData">รีเฟรช</button>
+        <button class="btn-outline-sm admin-only" id="fin-btn-import" data-ui-click="openImportExcelModal">↑ นำเข้า Excel</button>
+        <button class="btn-sm admin-only" id="fin-btn-add" data-ui-click="openFinanceForm">+ เพิ่มรายการ</button>
       </div>
     </div>
 
@@ -371,7 +373,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div id="fin-tab-balance" class="table-card">
       <div class="table-meta">
         <span class="meta-txt" id="fin-info">ยังไม่ได้โหลดข้อมูลการเงิน</span>
-        <button class="btn-outline-sm" onclick="exportBalanceCSV()" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
       </div>
       <div class="table-scroll">
       <table>
@@ -391,7 +393,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div id="fin-tab-daily" class="table-card" style="display:none">
       <div class="table-meta">
         <span class="meta-txt" id="fin-daily-info">—</span>
-        <button class="btn-outline-sm" onclick="exportBalanceCSV()" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
       </div>
       <div class="table-scroll">
         <table id="fin-daily-table">
@@ -417,13 +419,13 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="table-meta">
         <span class="meta-txt" id="fin-tx-info">—</span>
         <div class="meta-pills" style="display:flex;gap:6px;align-items:center">
-          <select class="filter-sel" id="fin-tx-ftype" style="padding:4px 10px;font-size:12px" onchange="filterTransactions()">
+          <select class="filter-sel" id="fin-tx-ftype" style="padding:4px 10px;font-size:12px" data-ui-change="filterTransactions">
             <option value="">ประเภททั้งหมด</option>
             <option value="รับ">รับ</option>
             <option value="จ่าย">จ่าย</option>
             <option value="ยอดยกมา">ยอดยกมา</option>
           </select>
-          <button class="btn-outline-sm" onclick="exportFinanceCSV()" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+          <button class="btn-outline-sm" data-ui-click="exportFinanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
         </div>
       </div>
       <div class="table-scroll">
@@ -451,9 +453,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <p class="page-sub">บันทึกค่าใช้จ่ายและรายรับนอกระบบงบประมาณ แยกตามหมวดหมู่</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center">
-        <button class="btn-outline-sm" onclick="exportExtCSV()">↓ Export CSV</button>
-        <button class="btn-outline-sm admin-only" id="ext-btn-cat" onclick="openExtCatModal()">⚙ จัดการหมวด</button>
-        <button class="btn-sm admin-only" id="ext-btn-add" onclick="openExtForm()">+ เพิ่มรายการ</button>
+        <button class="btn-outline-sm" data-ui-click="exportExtCSV">↓ Export CSV</button>
+        <button class="btn-outline-sm admin-only" id="ext-btn-cat" data-ui-click="openExtCatModal">⚙ จัดการหมวด</button>
+        <button class="btn-sm admin-only" id="ext-btn-add" data-ui-click="openExtForm">+ เพิ่มรายการ</button>
       </div>
     </div>
 
@@ -484,10 +486,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
     <!-- Filters -->
     <div class="toolbar">
-      <select class="filter-sel" id="ext-fyear" onchange="filterExtData()">
+      <select class="filter-sel" id="ext-fyear" data-ui-change="filterExtData">
         <option value="">ทุกปี</option>
       </select>
-      <select class="filter-sel" id="ext-fmonth" onchange="filterExtData()">
+      <select class="filter-sel" id="ext-fmonth" data-ui-change="filterExtData">
         <option value="">ทุกเดือน</option>
         <option value="01">มกราคม</option>
         <option value="02">กุมภาพันธ์</option>
@@ -502,12 +504,12 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <option value="11">พฤศจิกายน</option>
         <option value="12">ธันวาคม</option>
       </select>
-      <select class="filter-sel" id="ext-ftype" onchange="filterExtData()">
+      <select class="filter-sel" id="ext-ftype" data-ui-change="filterExtData">
         <option value="">ประเภททั้งหมด</option>
         <option value="รายรับ">รายรับ</option>
         <option value="รายจ่าย">รายจ่าย</option>
       </select>
-      <select class="filter-sel" id="ext-fcat" onchange="filterExtData()">
+      <select class="filter-sel" id="ext-fcat" data-ui-change="filterExtData">
         <option value="">หมวดทั้งหมด</option>
       </select>
     </div>
@@ -600,7 +602,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <h2 class="page-title">จัดการข้อมูล</h2>
         <p class="page-sub">บุคลากร ร้านค้า และข้อมูลอ้างอิงอื่นๆ ของระบบ</p>
       </div>
-      <button class="btn-sm" onclick="openAdminPinSetupModal()">🔑 เปลี่ยนรหัสผู้ดูแลระบบ</button>
+      <button class="btn-sm" data-ui-click="openAdminPinSetupModal">🔑 เปลี่ยนรหัสผู้ดูแลระบบ</button>
     </div>
 
     <div class="tab-bar">
@@ -610,7 +612,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
     <div id="manage-tab-staff">
       <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-        <button class="btn-sm admin-only" onclick="openStaffForm()">+ เพิ่มบุคลากร</button>
+        <button class="btn-sm admin-only" data-ui-click="openStaffForm">+ เพิ่มบุคลากร</button>
       </div>
       <div class="table-card">
         <table>
@@ -627,8 +629,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <!-- ======= ร้านค้า/ผู้รับจ้าง (Stage 12) ======= -->
     <div id="manage-tab-vendors" style="display:none">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
-        <input class="fc" type="text" id="vendorSearch" placeholder="🔍 ค้นหาชื่อ/ประเภท/จังหวัด" style="max-width:280px" oninput="filterVendors()">
-        <button class="btn-sm admin-only" onclick="openVendorForm()">+ เพิ่มร้านค้า</button>
+        <input class="fc" type="text" id="vendorSearch" placeholder="🔍 ค้นหาชื่อ/ประเภท/จังหวัด" style="max-width:280px" data-ui-input="filterVendors">
+        <button class="btn-sm admin-only" data-ui-click="openVendorForm">+ เพิ่มร้านค้า</button>
       </div>
       <div class="table-card">
         <table>
@@ -650,7 +652,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal">
     <div class="modal-head">
       <h2 id="finFormTitle">เพิ่มรายการรับ-จ่าย</h2>
-      <button class="modal-x" onclick="closeFinanceForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeFinanceForm">✕</button>
     </div>
     <input type="hidden" id="finEditId">
     <input type="hidden" id="finType" value="รับ">
@@ -658,9 +660,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="fg form-full">
         <label>ประเภท <span style="color:var(--arc)">*</span></label>
         <div style="display:flex;gap:8px">
-          <button type="button" class="fin-type-btn active" data-val="รับ" onclick="setFinType('รับ')" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--up);background:rgba(var(--up-rgb),.1);color:var(--up);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer">รับ</button>
-          <button type="button" class="fin-type-btn" data-val="จ่าย" onclick="setFinType('จ่าย')" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--dust);background:transparent;color:var(--slate);font-family:var(--font);font-size:14px;cursor:pointer">จ่าย</button>
-          <button type="button" class="fin-type-btn" data-val="ยอดยกมา" onclick="setFinType('ยอดยกมา')" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--dust);background:transparent;color:var(--slate);font-family:var(--font);font-size:14px;cursor:pointer">ยอดยกมา</button>
+          <button type="button" class="fin-type-btn active" data-val="รับ" data-ui-click="setFinType" data-ui-arg="รับ" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--up);background:rgba(var(--up-rgb),.1);color:var(--up);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer">รับ</button>
+          <button type="button" class="fin-type-btn" data-val="จ่าย" data-ui-click="setFinType" data-ui-arg="จ่าย" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--dust);background:transparent;color:var(--slate);font-family:var(--font);font-size:14px;cursor:pointer">จ่าย</button>
+          <button type="button" class="fin-type-btn" data-val="ยอดยกมา" data-ui-click="setFinType" data-ui-arg="ยอดยกมา" style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--dust);background:transparent;color:var(--slate);font-family:var(--font);font-size:14px;cursor:pointer">ยอดยกมา</button>
         </div>
       </div>
       <div class="fg">
@@ -711,9 +713,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeFinanceForm()">ยกเลิก</button>
-      <button class="btn-outline-sm" onclick="saveFinanceTransaction(true)" style="padding:10px 18px;font-size:13px">บันทึก + เพิ่มต่อ</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveFinanceTransaction(false)">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeFinanceForm">ยกเลิก</button>
+      <button class="btn-outline-sm" data-ui-click="saveFinanceTransaction" data-ui-arg="true" style="padding:10px 18px;font-size:13px">บันทึก + เพิ่มต่อ</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveFinanceTransaction" data-ui-arg="false">บันทึก</button>
     </div>
   </div>
 </div>
@@ -723,7 +725,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal">
     <div class="modal-head">
       <h2 id="procFormTitle">เพิ่มรายการ</h2>
-      <button class="modal-x" onclick="closeProcForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeProcForm">✕</button>
     </div>
     <input type="hidden" id="procEditId">
     <div class="form-grid">
@@ -736,7 +738,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="fg">
         <label>ประเภท <span style="color:var(--arc)">*</span></label>
-        <select class="fc" id="pType" onchange="suggestProcSeq()">
+        <select class="fc" id="pType" data-ui-change="suggestProcSeq">
           <option value="จัดซื้อ">จัดซื้อ</option>
           <option value="จัดจ้าง">จัดจ้าง</option>
         </select>
@@ -772,7 +774,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="fg">
         <label>สถานะการเบิกจ่าย</label>
-        <select class="fc" id="pStatus" onchange="toggleWD()">
+        <select class="fc" id="pStatus" data-ui-change="toggleWD">
           <option value="ยังไม่เบิก">รอดำเนินการเบิก</option>
           <option value="เบิกแล้ว">เบิกจ่ายแล้ว</option>
         </select>
@@ -787,8 +789,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeProcForm()">ยกเลิก</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveProcItem()">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeProcForm">ยกเลิก</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveProcItem">บันทึก</button>
     </div>
   </div>
 </div>
@@ -798,7 +800,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal">
     <div class="modal-head">
       <h2 id="projFormTitle">เพิ่มโครงการ</h2>
-      <button class="modal-x" onclick="closeProjForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeProjForm">✕</button>
     </div>
     <input type="hidden" id="projEditId">
     <div class="form-grid">
@@ -816,8 +818,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeProjForm()">ยกเลิก</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveProjItem()">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeProjForm">ยกเลิก</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveProjItem">บันทึก</button>
     </div>
   </div>
 </div>
@@ -834,8 +836,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <input class="fc" type="number" id="newYear" placeholder="เช่น 2570" min="2560" max="2599">
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end">
-      <button class="btn-cancel" onclick="closeYearModal()">ปิด</button>
-      <button class="btn-sm" style="padding:10px 20px" onclick="addYear()">เพิ่ม</button>
+      <button class="btn-cancel" data-ui-click="closeYearModal">ปิด</button>
+      <button class="btn-sm" style="padding:10px 20px" data-ui-click="addYear">เพิ่ม</button>
     </div>
   </div>
 </div>
@@ -845,14 +847,14 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:760px;max-width:100%">
     <div class="modal-head">
       <h2>นำเข้าข้อมูลการเงิน (Excel)</h2>
-      <button class="modal-x" onclick="closeImportExcelModal()">✕</button>
+      <button class="modal-x" data-ui-click="closeImportExcelModal">✕</button>
     </div>
     <div style="margin-bottom:12px">
       <p style="font-size:13px;color:var(--slate);margin-bottom:10px">เลือกไฟล์ Excel (.xlsx) — อ่านจาก sheet <strong>"เงินคงเหลือประจำวัน"</strong> แล้วสร้างรายการ <strong>ยอดยกมา</strong> แยกตามหมวดเงิน × ที่เก็บเงิน</p>
       <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
         <div style="flex:1;min-width:200px">
           <label style="font-size:12px;color:var(--slate);display:block;margin-bottom:4px">ไฟล์ Excel (.xlsx)</label>
-          <input type="file" id="importExcelFile" accept=".xlsx,.xls" class="fc" style="padding:10px 14px;font-size:13px" onchange="onExcelFileChange(this)">
+          <input type="file" id="importExcelFile" accept=".xlsx,.xls" class="fc" style="padding:10px 14px;font-size:13px" data-ui-change="onExcelFileChange">
         </div>
         <div>
           <label style="font-size:12px;color:var(--slate);display:block;margin-bottom:4px">วันที่ยอดยกมา</label>
@@ -865,8 +867,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
     </div>
     <p id="importExcelStatus" style="font-size:13px;color:var(--slate);margin-bottom:12px"></p>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeImportExcelModal()">ยกเลิก</button>
-      <button id="importExcelConfirmBtn" class="btn-sm" style="padding:10px 24px;font-size:13px;display:none" onclick="confirmExcelImport()">นำเข้าข้อมูล</button>
+      <button class="btn-cancel" data-ui-click="closeImportExcelModal">ยกเลิก</button>
+      <button id="importExcelConfirmBtn" class="btn-sm" style="padding:10px 24px;font-size:13px;display:none" data-ui-click="confirmExcelImport">นำเข้าข้อมูล</button>
     </div>
   </div>
 </div>
@@ -876,19 +878,19 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:720px;max-width:100%">
     <div class="modal-head">
       <h2>นำเข้าข้อมูลพัสดุ</h2>
-      <button class="modal-x" onclick="closeImportModal()">✕</button>
+      <button class="modal-x" data-ui-click="closeImportModal">✕</button>
     </div>
     <div style="margin-bottom:16px">
       <p style="font-size:13px;color:var(--slate);margin-bottom:12px">เลือกไฟล์ CSV (download จาก Google Drive หรือ export จากระบบนี้) คอลัมน์ต้องมีอย่างน้อย: <strong>รายการ, ประเภท, วงเงิน</strong></p>
-      <input type="file" id="importFile" accept=".csv,text/csv" class="fc" style="padding:10px 14px;font-size:13px" onchange="onImportFileChange(this)">
+      <input type="file" id="importFile" accept=".csv,text/csv" class="fc" style="padding:10px 14px;font-size:13px" data-ui-change="onImportFileChange">
     </div>
     <div id="importPreview" style="margin-bottom:12px">
       <p style="color:var(--muted);font-size:13px">เลือกไฟล์ CSV เพื่อดูตัวอย่างข้อมูล</p>
     </div>
     <p id="importStatus" style="font-size:13px;color:var(--slate);margin-bottom:12px"></p>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeImportModal()">ยกเลิก</button>
-      <button id="importConfirmBtn" class="btn-sm" style="padding:10px 24px;font-size:13px;display:none" onclick="confirmImport()">นำเข้าข้อมูล</button>
+      <button class="btn-cancel" data-ui-click="closeImportModal">ยกเลิก</button>
+      <button id="importConfirmBtn" class="btn-sm" style="padding:10px 24px;font-size:13px;display:none" data-ui-click="confirmImport">นำเข้าข้อมูล</button>
     </div>
   </div>
 </div>
@@ -898,7 +900,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal">
     <div class="modal-head">
       <h2 id="extFormTitle">เพิ่มรายการ</h2>
-      <button class="modal-x" onclick="closeExtForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeExtForm">✕</button>
     </div>
     <input type="hidden" id="extEditId">
     <input type="hidden" id="extTypeHidden" value="รายจ่าย">
@@ -906,9 +908,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="fg form-full">
         <label>ประเภท <span style="color:var(--arc)">*</span></label>
         <div style="display:flex;gap:8px">
-          <button type="button" class="ext-type-btn" data-val="รายรับ" onclick="setExtType('รายรับ')"
+          <button type="button" class="ext-type-btn" data-val="รายรับ" data-ui-click="setExtType" data-ui-arg="รายรับ"
             style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--dust);background:transparent;color:var(--slate);font-family:var(--font);font-size:14px;cursor:pointer">รายรับ</button>
-          <button type="button" class="ext-type-btn" data-val="รายจ่าย" onclick="setExtType('รายจ่าย')"
+          <button type="button" class="ext-type-btn" data-val="รายจ่าย" data-ui-click="setExtType" data-ui-arg="รายจ่าย"
             style="flex:1;padding:9px;border-radius:var(--r-btn);border:1.5px solid var(--signal);background:rgba(var(--signal-rgb),.1);color:var(--signal);font-family:var(--font);font-size:14px;font-weight:600;cursor:pointer">รายจ่าย</button>
         </div>
       </div>
@@ -932,8 +934,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeExtForm()">ยกเลิก</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveExtTransaction()">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeExtForm">ยกเลิก</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveExtTransaction">บันทึก</button>
     </div>
   </div>
 </div>
@@ -943,7 +945,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:480px;max-width:100%">
     <div class="modal-head">
       <h2>จัดการหมวดหมู่</h2>
-      <button class="modal-x" onclick="closeExtCatModal()">✕</button>
+      <button class="modal-x" data-ui-click="closeExtCatModal">✕</button>
     </div>
     <div style="margin-bottom:20px">
       <div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:10px">หมวดที่มีอยู่</div>
@@ -969,8 +971,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeExtCatModal()">ปิด</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveExtCategory()">+ เพิ่มหมวด</button>
+      <button class="btn-cancel" data-ui-click="closeExtCatModal">ปิด</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveExtCategory">+ เพิ่มหมวด</button>
     </div>
   </div>
 </div>
@@ -980,7 +982,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:420px;max-width:100%">
     <div class="modal-head">
       <h2 id="staffFormTitle">เพิ่มบุคลากร</h2>
-      <button class="modal-x" onclick="closeStaffForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeStaffForm">✕</button>
     </div>
     <input type="hidden" id="staffEditId">
     <div class="form-grid">
@@ -1016,8 +1018,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeStaffForm()">ยกเลิก</button>
-      <button class="btn-sm" style="padding:10px 24px" onclick="saveStaffItem()">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeStaffForm">ยกเลิก</button>
+      <button class="btn-sm" style="padding:10px 24px" data-ui-click="saveStaffItem">บันทึก</button>
     </div>
   </div>
 </div>
@@ -1027,7 +1029,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:640px;max-width:100%">
     <div class="modal-head">
       <h2 id="vendorFormTitle">เพิ่มร้านค้า/ผู้รับจ้าง</h2>
-      <button class="modal-x" onclick="closeVendorForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeVendorForm">✕</button>
     </div>
     <input type="hidden" id="vendorEditId">
     <div class="form-grid">
@@ -1106,8 +1108,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeVendorForm()">ยกเลิก</button>
-      <button class="btn-sm" style="padding:10px 24px" onclick="saveVendorItem()">บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeVendorForm">ยกเลิก</button>
+      <button class="btn-sm" style="padding:10px 24px" data-ui-click="saveVendorItem">บันทึก</button>
     </div>
   </div>
 </div>
@@ -1117,12 +1119,12 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:380px;max-width:100%">
     <div class="modal-head">
       <h2>คุณคือใคร?</h2>
-      <button class="modal-x" onclick="closeTeacherSelector()">✕</button>
+      <button class="modal-x" data-ui-click="closeTeacherSelector">✕</button>
     </div>
     <div class="form-grid">
       <div class="fg form-full">
         <label>เลือกชื่อของท่าน <span style="color:var(--arc)">*</span></label>
-        <select class="fc" id="teacherSelectDropdown" onchange="toggleTeacherAdminPin()">
+        <select class="fc" id="teacherSelectDropdown" data-ui-change="toggleTeacherAdminPin">
           <option value="">— เลือก —</option>
           <option value="ADMIN">ผู้ดูแลระบบ (แก้ไขได้ทุกอย่าง)</option>
         </select>
@@ -1134,7 +1136,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
     <div class="modal-foot">
-      <button class="btn-sm" style="padding:10px 24px;width:100%" onclick="confirmTeacherSelection()">ยืนยัน</button>
+      <button class="btn-sm" style="padding:10px 24px;width:100%" data-ui-click="confirmTeacherSelection">ยืนยัน</button>
     </div>
   </div>
 </div>
@@ -1144,7 +1146,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:380px;max-width:100%">
     <div class="modal-head">
       <h2>เปลี่ยนรหัสผู้ดูแลระบบ</h2>
-      <button class="modal-x" onclick="closeAdminPinSetupModal()">✕</button>
+      <button class="modal-x" data-ui-click="closeAdminPinSetupModal">✕</button>
     </div>
     <p style="font-size:13px;color:var(--muted);margin:0 0 14px">
       รหัสนี้แยกจากรหัส login ทั่วไป — ใช้เฉพาะตอนเลือก "ผู้ดูแลระบบ" ใน Teacher Selector เท่านั้น
@@ -1161,7 +1163,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="fg form-full" id="adminPin2-error" style="color:var(--arc);font-size:12px"></div>
     </div>
     <div class="modal-foot">
-      <button class="btn-sm" style="padding:10px 24px;width:100%" onclick="saveAdminPin()">บันทึกรหัสใหม่</button>
+      <button class="btn-sm" style="padding:10px 24px;width:100%" data-ui-click="saveAdminPin">บันทึกรหัสใหม่</button>
     </div>
   </div>
 </div>
@@ -1171,7 +1173,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="modal" style="width:920px;max-width:100%">
     <div class="modal-head">
       <h2>กรอกเอกสารพัสดุ</h2>
-      <button class="modal-x" onclick="closeDetailForm()">✕</button>
+      <button class="modal-x" data-ui-click="closeDetailForm">✕</button>
     </div>
 
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
@@ -1188,7 +1190,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <strong style="font-size:14px">รายการย่อย</strong>
-        <button class="btn-outline-sm" onclick="addSubItemRow()">+ เพิ่มรายการ</button>
+        <button class="btn-outline-sm" data-ui-click="addSubItemRow">+ เพิ่มรายการ</button>
       </div>
       <div style="overflow-x:auto">
         <table style="min-width:560px">
@@ -1284,30 +1286,30 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
       <strong style="font-size:14px;display:block;margin-bottom:4px">📄 ดาวน์โหลดเอกสาร (Word)</strong>
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px">ต้องกด "บันทึก" ให้เรียบร้อยก่อน — เอกสารดึงข้อมูลจากที่บันทึกไว้ล่าสุดใน DB เท่านั้น ดาวน์โหลดเป็นไฟล์ .docx เปิด/แก้ไข/พิมพ์ใน Word ได้ทันที เอกสารครบทั้ง 16 ชุดแล้ว</div>
-      <button class="btn-sm" style="width:100%;margin-bottom:10px" onclick="downloadAllDocs()">⬇️ ดาวน์โหลดรวมทั้งชุด (#1-16 เป็นไฟล์เดียว)</button>
+      <button class="btn-sm" style="width:100%;margin-bottom:10px" data-ui-click="downloadAllDocs">⬇️ ดาวน์โหลดรวมทั้งชุด (#1-16 เป็นไฟล์เดียว)</button>
       <div class="docx-btn-grid">
-        <button class="btn-outline-sm" onclick="downloadDoc(1)">1. ขอดำเนิน</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(2)">2. แนบขอดำเนิน</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(3)">3. ขออนุมัติ TOR</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(4)">4. คำสั่ง TOR</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(5)">5. เห็นชอบ TOR</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(6)">6. ขอบเขตงาน</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(7)">7. แนบ TOR</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(8)">8. ขอซื้อจ้าง</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(9)">9. แนบท้าย</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(10)">10. พิจารณา</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(11)">11. คำสั่งตรวจรับ</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(12)">12. ประกาศผู้ชนะ</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(13)">13. สั่งซื้อจ้าง</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(14)">14. แนบซื้อ</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(15)">15. ตรวจรับ</button>
-        <button class="btn-outline-sm" onclick="downloadDoc(16)">16. เบิก</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="1">1. ขอดำเนิน</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="2">2. แนบขอดำเนิน</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="3">3. ขออนุมัติ TOR</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="4">4. คำสั่ง TOR</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="5">5. เห็นชอบ TOR</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="6">6. ขอบเขตงาน</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="7">7. แนบ TOR</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="8">8. ขอซื้อจ้าง</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="9">9. แนบท้าย</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="10">10. พิจารณา</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="11">11. คำสั่งตรวจรับ</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="12">12. ประกาศผู้ชนะ</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="13">13. สั่งซื้อจ้าง</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="14">14. แนบซื้อ</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="15">15. ตรวจรับ</button>
+        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="16">16. เบิก</button>
       </div>
     </div>
 
     <div class="modal-foot">
-      <button class="btn-cancel" onclick="closeDetailForm()">ปิด</button>
-      <button class="btn-sm" style="padding:10px 24px;font-size:13px" onclick="saveDetailForm()">💾 บันทึก</button>
+      <button class="btn-cancel" data-ui-click="closeDetailForm">ปิด</button>
+      <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveDetailForm">💾 บันทึก</button>
     </div>
   </div>
 </div>
@@ -1319,8 +1321,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div class="conf-title">ยืนยันการลบ</div>
     <p class="conf-msg" id="confirmMsg"></p>
     <div style="display:flex;gap:10px;justify-content:center">
-      <button class="btn-cancel" onclick="closeConfirm()">ยกเลิก</button>
-      <button class="btn-danger" onclick="confirmDel()">ลบ</button>
+      <button class="btn-cancel" data-ui-click="closeConfirm">ยกเลิก</button>
+      <button class="btn-danger" data-ui-click="confirmDel">ลบ</button>
     </div>
   </div>
 </div>
@@ -1345,47 +1347,19 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/export.js"></script>
 <script src="./js/import.js"></script>
 <script src="./js/external.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-<script>
-// Chart.js วาดลง <canvas> ไม่รับสีจาก CSS variable อัตโนมัติ — ต้องตั้งสีข้อความ/เส้นกริดเอง
-// ตาม dark mode ตอนนี้ก่อนสร้างกราฟจริง (theme-sync.js ใส่ class dark-mode ให้ <html> ไปแล้วตั้งแต่ <head>)
-if (window.Chart) {
-  var _isDark = document.documentElement.classList.contains('dark-mode');
-  Chart.defaults.color = _isDark ? '#A9A39C' : '#696969';           // เหมือน --slate
-  Chart.defaults.borderColor = _isDark ? 'rgba(240,238,236,.12)' : 'rgba(20,20,19,.08)'; // เส้นกริด เหมือน --ink-rgb แบบจาง
-}
-// สีข้างบนตั้งครั้งเดียวตอนโหลดหน้า — ถ้า Pam เปิด Portal อีกแท็บ/หน้าต่างแล้วสลับ dark mode ขณะ
-// ค้างอยู่แท็บ "กราฟ" เงินนอกพอดี canvas ที่วาดไปแล้วจะไม่รีเฟรชสีเอง (Chart.js ไม่ reactive ต่อ CSS var)
-// เจอระหว่าง scrutinize F2 — ฟังอีเวนต์ storage ซ้ำ (เหมือน theme-sync.js) แล้วสั่งวาดกราฟใหม่เฉพาะตอน
-// อยู่แท็บกราฟจริง กันงานเปล่าตอนอยู่แท็บอื่น/ยังไม่โหลดข้อมูลเงินนอกเลย
-window.addEventListener('storage', function (e) {
-  if (e.key === 'schoolPortalTheme' && typeof EXT_LOADED !== 'undefined' && EXT_LOADED
-      && typeof EXT_TAB !== 'undefined' && EXT_TAB === 'charts') {
-    renderExtCharts(getExtFiltered());
-  }
-});
-</script>
+<script src="./vendor/xlsx-0.18.5.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"></script>
+<script src="./vendor/chart-4.4.0.min.js" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o"></script>
+<script src="./js/chart-theme.js"></script>
 <!-- PIVOT 2026-07-11: เอกสารพัสดุเปลี่ยนจาก HTML+browser print (jsPDF/pdf-font.js เดิม) เป็นสร้างไฟล์
      .docx จริงด้วย docx library — ให้ Word จัดหน้ากระดาษเอง ตัดปัญหาการเดา CSS ทิ้งทั้งหมด (ดู
      js/docx-templates.js หัวไฟล์) — เก็บ pdf-engine.js ไว้แค่ตัวเดียวเพื่อใช้ GARUDA_B64 (รูปครุฑ) -->
-<script src="https://cdn.jsdelivr.net/npm/docx@9.7.1/dist/index.iife.js"></script>
+<script src="./vendor/docx-9.7.1.min.js" integrity="sha384-9OH56uLhIvkZkwF0jWNlfpcK3gPuSy5DfEMNqKe156wCpkND+MDdtaRyd05kwpG0"></script>
 <script src="./js/pdf-engine.js"></script>
 <script src="./js/docx-templates.js"></script>
 <script src="./js/auth.js"></script>
 <script src="./js/init.js"></script>
 <script src="./js/events.js"></script>
 <script src="./js/app.js"></script>
-
-
-<script>
-// ─── PWA Service Worker ───────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('../sw.js', { scope: '../' })
-      .catch(() => {});
-  });
-}
-</script>
+<script src="./js/register-sw.js"></script>
 </body>
 </html>

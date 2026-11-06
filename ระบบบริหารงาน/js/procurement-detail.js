@@ -114,8 +114,17 @@ function closeDetailForm(){
 function populateVendorSelect(selectedId){
   const sel = document.getElementById('pd-vendor');
   if(!sel) return;
-  sel.innerHTML = '<option value="">— ไม่ระบุ —</option>' +
-    (VENDORS_LIST||[]).map(function(v){ return '<option value="'+v.id+'">'+escHtml(v.name)+'</option>'; }).join('');
+  sel.replaceChildren();
+  const first = document.createElement('option');
+  first.value = '';
+  first.textContent = '— ไม่ระบุ —';
+  sel.appendChild(first);
+  (VENDORS_LIST||[]).forEach(function(v){
+    const option = document.createElement('option');
+    option.value = v.id;
+    option.textContent = v.name;
+    sel.appendChild(option);
+  });
   sel.value = selectedId || '';
 }
 
@@ -134,12 +143,25 @@ function populateStaffSelects(torArr, inspArr){
   const referencedIds = [].concat(torArr||[], inspArr||[]).map(function(c){ return c.staff_id; }).filter(Boolean);
   const inactiveButReferenced = (STAFF_LIST||[]).filter(function(s){ return !activeIds.has(s.id) && referencedIds.indexOf(s.id) >= 0; });
 
-  const opts = '<option value="">— เลือก —</option>' +
-    activeStaff.map(function(s){ return '<option value="'+s.id+'">'+escHtml((s.prefix||'')+(s.name||''))+'</option>'; }).join('') +
-    inactiveButReferenced.map(function(s){ return '<option value="'+s.id+'">'+escHtml((s.prefix||'')+(s.name||''))+' (ปิดใช้งาน)</option>'; }).join('');
+  const staffOptions = activeStaff.map(function(s){
+    return { id:s.id, label:(s.prefix||'')+(s.name||'') };
+  }).concat(inactiveButReferenced.map(function(s){
+    return { id:s.id, label:(s.prefix||'')+(s.name||'')+' (ปิดใช้งาน)' };
+  }));
   ['pd-tor-0','pd-tor-1','pd-tor-2','pd-insp-0','pd-insp-1','pd-insp-2'].forEach(function(id){
     const sel = document.getElementById(id);
-    if(sel) sel.innerHTML = opts;
+    if(!sel) return;
+    sel.replaceChildren();
+    const first = document.createElement('option');
+    first.value = '';
+    first.textContent = '— เลือก —';
+    sel.appendChild(first);
+    staffOptions.forEach(function(item){
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.label;
+      sel.appendChild(option);
+    });
   });
   (torArr||[]).forEach(function(c, i){
     const sel = document.getElementById('pd-tor-'+i);
@@ -376,14 +398,31 @@ function renderSubItemsTable(){
   }
   tbody.innerHTML = CURRENT_SUB_ITEMS.map(function(row, idx){
     return '<tr>'+
-      '<td><input class="fc" style="padding:6px 8px;font-size:13px" type="text" value="'+escHtml(row.description)+'" placeholder="รายละเอียด" oninput="CURRENT_SUB_ITEMS['+idx+'].description=this.value"></td>'+
-      '<td><input class="fc" style="padding:6px 8px;font-size:13px" type="text" value="'+escHtml(row.unit)+'" placeholder="หน่วย" oninput="CURRENT_SUB_ITEMS['+idx+'].unit=this.value"></td>'+
-      '<td><input class="fc" style="padding:6px 8px;font-size:13px;text-align:right" type="number" step="any" min="0" value="'+row.quantity+'" oninput="updateSubItemAmount('+idx+',\'quantity\',this.value)" onblur="clampSubItemField('+idx+',\'quantity\',this)"></td>'+
-      '<td><input class="fc" style="padding:6px 8px;font-size:13px;text-align:right" type="number" step="any" min="0" value="'+row.unit_price+'" oninput="updateSubItemAmount('+idx+',\'unit_price\',this.value)" onblur="clampSubItemField('+idx+',\'unit_price\',this)"></td>'+
+      '<td><input class="fc" style="padding:6px 8px;font-size:13px" type="text" value="'+escHtml(row.description)+'" placeholder="รายละเอียด" data-sub-text="description" data-index="'+idx+'"></td>'+
+      '<td><input class="fc" style="padding:6px 8px;font-size:13px" type="text" value="'+escHtml(row.unit)+'" placeholder="หน่วย" data-sub-text="unit" data-index="'+idx+'"></td>'+
+      '<td><input class="fc" style="padding:6px 8px;font-size:13px;text-align:right" type="number" step="any" min="0" value="'+escHtml(row.quantity)+'" data-sub-number="quantity" data-index="'+idx+'"></td>'+
+      '<td><input class="fc" style="padding:6px 8px;font-size:13px;text-align:right" type="number" step="any" min="0" value="'+escHtml(row.unit_price)+'" data-sub-number="unit_price" data-index="'+idx+'"></td>'+
       '<td class="r" id="pd-sub-amt-'+idx+'">'+fmt(row.amount)+'</td>'+
-      '<td><button class="act-btn del" onclick="removeSubItemRow('+idx+')" title="ลบ">🗑️</button></td>'+
+      '<td><button type="button" class="act-btn del" data-sub-delete="'+idx+'" title="ลบ">🗑️</button></td>'+
     '</tr>';
   }).join('');
+  tbody.querySelectorAll('[data-sub-text]').forEach(function(input){
+    input.addEventListener('input', function(){
+      const row = CURRENT_SUB_ITEMS[Number(input.dataset.index)];
+      if(row) row[input.dataset.subText] = input.value;
+    });
+  });
+  tbody.querySelectorAll('[data-sub-number]').forEach(function(input){
+    input.addEventListener('input', function(){
+      updateSubItemAmount(Number(input.dataset.index), input.dataset.subNumber, input.value);
+    });
+    input.addEventListener('blur', function(){
+      clampSubItemField(Number(input.dataset.index), input.dataset.subNumber, input);
+    });
+  });
+  tbody.querySelectorAll('[data-sub-delete]').forEach(function(btn){
+    btn.addEventListener('click', function(){ removeSubItemRow(Number(btn.dataset.subDelete)); });
+  });
   updateSubItemsFooter();
 }
 

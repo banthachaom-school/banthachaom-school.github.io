@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <title>M0.4d external-script regression</title>
+  <style>
+    body{font-family:system-ui,sans-serif;padding:20px}.pass{color:#067647}.fail{color:#b42318}
+  </style>
+</head>
+<body>
+  <h1>M0.4d external-script regression</h1>
+  <p id="summary">กำลังทดสอบ…</p>
+  <ol id="results"></ol>
+
+  <script>
+  (async function(){
+    var results = [];
+    function test(name, fn){
+      try{ fn(); results.push({name:name,ok:true}); }
+      catch(error){ results.push({name:name,ok:false,error:error.message}); }
+    }
+    function assert(condition, message){ if(!condition) throw new Error(message); }
+
+    var source = await fetch('../ระบบบริหารงาน/index.html?m04-test=m04d').then(function(response){ return response.text(); });
+    var parsed = new DOMParser().parseFromString(source,'text/html');
+    var scripts = Array.from(parsed.querySelectorAll('script'));
+    var scriptSources = scripts.map(function(script){ return script.getAttribute('src'); });
+
+    test('index.html ไม่มี inline script', function(){
+      var inlineScripts = scripts.filter(function(script){ return !script.hasAttribute('src') && script.textContent.trim(); });
+      assert(inlineScripts.length===0, 'ยังพบ inline script '+inlineScripts.length+' จุด');
+    });
+
+    test('โหลด chart-theme หลัง Chart.js และก่อน init', function(){
+      var chartLib = scriptSources.indexOf('./vendor/chart-4.4.0.min.js');
+      var chartTheme = scriptSources.indexOf('./js/chart-theme.js');
+      var init = scriptSources.indexOf('./js/init.js');
+      assert(chartLib>=0 && chartTheme>chartLib && init>chartTheme, 'ลำดับโหลด chart-theme ไม่ถูกต้อง');
+    });
+
+    test('โหลด register-sw หลัง app', function(){
+      var app = scriptSources.indexOf('./js/app.js');
+      var registerSw = scriptSources.indexOf('./js/register-sw.js');
+      assert(app>=0 && registerSw>app, 'ลำดับโหลด register-sw ไม่ถูกต้อง');
+    });
+
+    test('ไม่เหลือ inline event attribute', function(){
+      assert(!parsed.querySelector('[onclick],[onchange],[oninput],[onblur],[onload],[onerror],[onmouseover]'), 'ยังพบ inline event attribute');
+    });
+
+    var list = document.getElementById('results');
+    results.forEach(function(result){
+      var li = document.createElement('li');
+      li.className = result.ok?'pass':'fail';
+      li.textContent = (result.ok?'✅ ':'❌ ')+result.name+(result.error?' — '+result.error:'');
+      list.appendChild(li);
+    });
+    var passed = results.filter(function(result){ return result.ok; }).length;
+    var summary = document.getElementById('summary');
+    summary.textContent = passed+'/'+results.length+' tests passed';
+    summary.className = passed===results.length?'pass':'fail';
+    document.body.dataset.testResult = passed===results.length?'pass':'fail';
+  })().catch(function(error){
+    var summary = document.getElementById('summary');
+    summary.textContent = '0/4 tests passed — '+error.message;
+    summary.className = 'fail';
+    document.body.dataset.testResult = 'fail';
+  });
+  </script>
+</body>
+</html>

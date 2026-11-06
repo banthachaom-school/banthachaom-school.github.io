@@ -17,7 +17,25 @@ function fmtDateThai(isoDate){
   const yearBE = parseInt(p[0], 10) + 543;
   return day + ' ' + month + ' ' + yearBE;
 }
-function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&apos;').replace(/"/g,'&quot;'); }
+function escHtml(s){ return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/'/g,'&apos;').replace(/"/g,'&quot;'); }
+// ข้อความจาก API ต้องเข้า textContent ไม่ต่อเข้า innerHTML เพื่อไม่ให้ error response กลายเป็น markup
+function renderTextMessage(container, message, className='no-data'){
+  if(!container) return;
+  const el = document.createElement('div');
+  el.className = className;
+  el.textContent = String(message??'');
+  container.replaceChildren(el);
+}
+function renderTableMessage(tbody, colspan, message, className='no-data'){
+  if(!tbody) return;
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = colspan;
+  td.className = className;
+  td.textContent = String(message??'');
+  tr.appendChild(td);
+  tbody.replaceChildren(tr);
+}
 function show(id,type='flex'){ const el=document.getElementById(id); if(el)el.style.display=type; }
 function hide(id){ const el=document.getElementById(id); if(el)el.style.display='none'; }
 
@@ -71,7 +89,7 @@ function thaiBahtText(amount){
   return text;
 }
 
-function paginationHTML(page, total, fn){
+function paginationHTML(page, total){
   var btnStyle = 'padding:6px 14px;border-radius:var(--r-btn);border:1px solid var(--dust);background:var(--canvas);color:var(--ink);font-family:var(--font);font-size:12px;cursor:pointer;';
   var disStyle = 'opacity:.35;cursor:default;';
 
@@ -90,13 +108,13 @@ function paginationHTML(page, total, fn){
   var nums = pages.map(function(p){
     if(p==='...') return '<span style="padding:0 6px;color:var(--muted)">…</span>';
     var active = p===page;
-    return '<button onclick="'+fn+'('+p+')" style="'+btnStyle+(active?'background:var(--ink);color:var(--canvas);border-color:var(--ink);font-weight:600;':'')+'">'+p+'</button>';
+    return '<button type="button" data-page="'+p+'" style="'+btnStyle+(active?'background:var(--ink);color:var(--canvas);border-color:var(--ink);font-weight:600;':'')+'">'+p+'</button>';
   }).join('');
 
   return '<div style="display:flex;align-items:center;gap:6px;padding:14px 0 4px;justify-content:center;flex-wrap:wrap">'+
-    '<button onclick="'+fn+'('+(page-1)+')" '+(page<=1?'disabled':'')+' style="'+btnStyle+(page<=1?disStyle:'')+'">← ก่อนหน้า</button>'+
+    '<button type="button" data-page="'+(page-1)+'" '+(page<=1?'disabled':'')+' style="'+btnStyle+(page<=1?disStyle:'')+'">← ก่อนหน้า</button>'+
     nums+
-    '<button onclick="'+fn+'('+(page+1)+')" '+(page>=total?'disabled':'')+' style="'+btnStyle+(page>=total?disStyle:'')+'">ถัดไป →</button>'+
+    '<button type="button" data-page="'+(page+1)+'" '+(page>=total?'disabled':'')+' style="'+btnStyle+(page>=total?disStyle:'')+'">ถัดไป →</button>'+
     '<span style="font-size:11px;color:var(--muted);margin-left:4px">หน้า '+page+'/'+total+'</span>'+
   '</div>';
 }
