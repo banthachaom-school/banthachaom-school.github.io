@@ -366,6 +366,7 @@
     <p id="sheetSub">ติ๊กเฉพาะเดือนที่นักเรียนขึ้นรถจริง เดือนที่ไม่ได้ติ๊กจะไม่คิดเงินและไม่นับค้างชำระ</p>
     <div class="month-checks" id="sheetMonths"></div>
     <div class="sheet-foot">
+      <button class="btn btn-sm" id="sheetNoneBtn" type="button">ไม่ขึ้นเทอมนี้</button>
       <button class="btn btn-sm btn-soft" id="sheetAllBtn" type="button">เลือกทั้งเทอม</button>
       <button class="btn btn-sm" id="sheetCancelBtn" type="button">ยกเลิก</button>
       <button class="btn btn-sm btn-primary" id="sheetSaveBtn" type="button">บันทึก</button>
@@ -394,8 +395,26 @@ var STATE = {
   gridStudents: {},
   dashRes: null,
   activeDashMonth: null,
-  sheetSid: null
+  sheetSid: null,
+  sumKey: '',
+  dashKey: '',
+  writeEpoch: 0,
+  pendingWrites: []
 };
+function trackWrite(promise){
+  STATE.writeEpoch++;
+  STATE.pendingWrites.push(promise);
+  var cleanup = function(){
+    var idx = STATE.pendingWrites.indexOf(promise);
+    if(idx >= 0) STATE.pendingWrites.splice(idx, 1);
+  };
+  promise.then(cleanup, cleanup);
+  return promise;
+}
+function waitForPendingWrites(){
+  if(!STATE.pendingWrites.length) return Promise.resolve();
+  return Promise.all(STATE.pendingWrites.slice()).then(function(){});
+}
 
 // ─── Client cache (memory + sessionStorage SWR เพื่อเปิดหน้าไวทันที) ───
 var _cc = {};
@@ -531,6 +550,7 @@ function applyBootstrapPayload(res, defYear, defTerm, fromCache){
 function bootstrap(){
   var defYear = String(clientThaiYear()), defTerm = clientCurrentTerm();
   var key = defYear + '_' + defTerm;
+  var bootEpoch = STATE.writeEpoch;
   var cachedBoot = readSwr(defYear, defTerm);
   if(cachedBoot && cachedBoot.ok){
     applyBootstrapPayload(cachedBoot, defYear, defTerm, true);
@@ -546,6 +566,10 @@ function bootstrap(){
         document.getElementById('gradeCards').innerHTML = errHtml;
         document.getElementById('monthCards').innerHTML = errHtml;
       }
+      return res;
+    }
+    if(STATE.writeEpoch !== bootEpoch){
+      setSync(false, 'พร้อมใช้งาน');
       return res;
     }
     writeSwr(defYear, defTerm, res);
@@ -637,16 +661,21 @@ function loadCollect(){
 }
 
 function loadGradeCards(){
-  var c = ctx(), sk = 'sum_' + c.year + '_' + c.term;
-  var cached = ccGet(sk);
+  var c = ctx(), reqKey = c.year + '_' + c.term, sk = 'sum_' + reqKey;
+  STATE.sumKey = reqKey;
+  var cached = STATE.pendingWrites.length ? null : ccGet(sk);
   if(cached){ renderGradeCards(cached); setSync(false, 'พร้อมใช้งาน'); return; }
-  if(STATE.inflightBoot && STATE.inflightBoot.key === c.year + '_' + c.term){
+  if(!STATE.pendingWrites.length && STATE.inflightBoot && STATE.inflightBoot.key === reqKey){
     setSync(true, 'กำลังโหลดข้อมูล...');
     return;
   }
   document.getElementById('gradeCards').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  setSync(true, 'กำลังโหลด...');
-  api('getGradeSummary', { year: c.year, term: c.term }).then(function(res){
+  setSync(true, STATE.pendingWrites.length ? 'กำลังบันทึกและอัปเดตยอด...' : 'กำลังโหลด...');
+  waitForPendingWrites().then(function(){
+    if(STATE.sumKey !== reqKey) return null;
+    return api('getGradeSummary', { year: c.year, term: c.term });
+  }).then(function(res){
+    if(!res || STATE.sumKey !== reqKey) return;
     setSync(false, res.ok ? 'พร้อมใช้งาน' : 'โหลดไม่ได้');
     if(res.ok) ccSet(sk, res);
     renderGradeCards(res);
@@ -688,13 +717,16 @@ function loadClassGrid(){
   var c = ctx(), grade = STATE.curGrade;
   var gk = 'grid_' + c.year + '_' + c.term + '_' + grade;
   STATE.gridKey = gk;
-  var cached = ccGet(gk);
+  var cached = STATE.pendingWrites.length ? null : ccGet(gk);
   if(cached){ renderClassGrid(cached); setSync(false, 'พร้อมใช้งาน'); return; }
   document.getElementById('classTitle').textContent = 'ห้อง ' + grade;
   document.getElementById('classBox').innerHTML = '<div class="empty">กำลังโหลดรายชื่อห้อง ' + esc(grade) + '...</div>';
-  setSync(true, 'กำลังโหลดห้อง ' + grade + '...');
-  api('getFareGrid', { year: c.year, term: c.term, grade: grade }).then(function(res){
-    if(STATE.gridKey !== gk) return;
+  setSync(true, STATE.pendingWrites.length ? 'กำลังบันทึกและโหลดห้อง ' + grade + '...' : 'กำลังโหลดห้อง ' + grade + '...');
+  waitForPendingWrites().then(function(){
+    if(STATE.gridKey !== gk) return null;
+    return api('getFareGrid', { year: c.year, term: c.term, grade: grade });
+  }).then(function(res){
+    if(!res || STATE.gridKey !== gk) return;
     setSync(false, res.ok ? 'พร้อมใช้งาน' : 'โหลดไม่ได้');
     if(res.ok) ccSet(gk, res);
     renderClassGrid(res);
@@ -842,9 +874,10 @@ function handleToggleRider(el){
   rebuildStudentRow(sid);
   updateClassCount();
   el.disabled = true;
+  invalidateAllDataCaches();
 
   var c = ctx();
-  api('setRider', { studentId: sid, rides: rides ? '1' : '0', route: route, year: c.year, term: c.term }).then(function(res){
+  trackWrite(api('setRider', { studentId: sid, rides: rides ? '1' : '0', route: route, year: c.year, term: c.term }).then(function(res){
     el.disabled = false;
     if(!res.ok){
       toast(res.error || 'บันทึกไม่สำเร็จ', true);
@@ -858,25 +891,26 @@ function handleToggleRider(el){
       rebuildStudentRow(sid);
     }
     invalidateAllDataCaches();
-    toast(rides ? 'เพิ่มเป็นคนนั่งรถ ✓' : 'เอาออกจากคนนั่งรถแล้ว');
+    toast(rides ? 'เพิ่มเป็นคนนั่งรถ ✓' : 'ตั้งเป็นไม่ขึ้นรถเฉพาะเทอมนี้แล้ว');
   }).catch(function(){
     el.disabled = false;
     el.checked = prevRides;
     if(st && STATE.gridKey === gk){ st.rides = prevRides; rebuildStudentRow(sid); }
     updateClassCount();
     toast('เชื่อมต่อไม่ได้', true);
-  });
+  }));
 }
 
 function handleSaveRoute(el){
   var sid = el.dataset.routeId;
   var route = el.value.trim();
-  api('setRoute', { studentId: sid, route: route }).then(function(res){
+  invalidateAllDataCaches();
+  trackWrite(api('setRoute', { studentId: sid, route: route }).then(function(res){
     if(!res.ok){ toast(res.error || 'บันทึกไม่สำเร็จ', true); return; }
     if(STATE.gridStudents[sid]) STATE.gridStudents[sid].route = route;
     invalidateAllDataCaches();
     toast('บันทึกสายรถแล้ว ✓');
-  });
+  }));
 }
 
 function handleToggleTick(el){
@@ -889,9 +923,10 @@ function handleToggleTick(el){
   el.setAttribute('aria-pressed', !wasOn ? 'true' : 'false');
   if(STATE.gridStudents[sid]) STATE.gridStudents[sid].months[month] = !wasOn;
   updateRowStatus(sid);
+  invalidateAllDataCaches();
 
   var act = wasOn ? 'unpayMonth' : 'payMonth';
-  api(act, { studentId: sid, year: c.year, term: c.term, month: month }).then(function(res){
+  trackWrite(api(act, { studentId: sid, year: c.year, term: c.term, month: month }).then(function(res){
     el.classList.remove('busy');
     if(!res.ok){
       toast('บันทึกไม่สำเร็จ: ' + (res.error || ''), true);
@@ -912,7 +947,7 @@ function handleToggleTick(el){
       if(STATE.gridStudents[sid]) STATE.gridStudents[sid].months[month] = wasOn;
       updateRowStatus(sid);
     }
-  });
+  }));
 }
 
 function updateRowStatus(sid){
@@ -935,8 +970,9 @@ function handlePayAllTerm(btn){
   btn.disabled = true;
   ticks.forEach(function(t){ t.classList.add('busy'); t.classList.add('on'); });
   updateRowStatus(sid);
+  invalidateAllDataCaches();
 
-  api('payTerm', { studentId: sid, year: c.year, term: c.term }).then(function(res){
+  trackWrite(api('payTerm', { studentId: sid, year: c.year, term: c.term }).then(function(res){
     btn.disabled = false;
     ticks.forEach(function(t){ t.classList.remove('busy'); });
     if(!res.ok){
@@ -956,7 +992,7 @@ function handlePayAllTerm(btn){
     ticks.forEach(function(t){ t.classList.remove('busy'); });
     toast('เชื่อมต่อไม่ได้', true);
     if(STATE.gridKey === gk){ ccDel(gk); loadClassGrid(); }
-  });
+  }));
 }
 
 // ─── Month Scope Sheet (เด็กขึ้นแค่บางเดือน) ───
@@ -992,48 +1028,59 @@ function saveMonthSheet(){
   var saveBtn = document.getElementById('sheetSaveBtn');
   if(saveBtn.disabled) return;
   var selected = Array.prototype.slice.call(document.querySelectorAll('#sheetMonths input:checked')).map(function(i){ return i.value; });
-  if(!selected.length){ toast('กรุณาเลือกอย่างน้อย 1 เดือน (หรือปิดสวิตช์นั่งรถ)', true); return; }
   var all = STATE.monthList || [];
-  var payloadMonths = selected.length === all.length ? 'ALL' : selected;
+  var isOptOut = selected.length === 0;
+  var payloadMonths = isOptOut ? [] : (selected.length === all.length ? 'ALL' : selected);
   var c = ctx(), gk = STATE.gridKey;
   var st = STATE.gridStudents[sid];
 
   saveBtn.disabled = true;
   saveBtn.textContent = 'กำลังบันทึก...';
-  api('setRider', {
-    studentId: sid, rides: '1', route: st ? st.route : '',
+  invalidateAllDataCaches();
+  trackWrite(api('setRider', {
+    studentId: sid, rides: isOptOut ? '0' : '1', route: st ? st.route : '',
     year: c.year, term: c.term, months: payloadMonths
   }).then(function(res){
     saveBtn.disabled = false;
     saveBtn.textContent = 'บันทึก';
     if(!res.ok){ toast(res.error || 'บันทึกไม่สำเร็จ', true); return; }
     if(st && STATE.gridKey === gk){
+      st.rides = !isOptOut;
       st.activeMonths = selected.slice();
+      var row = document.querySelector('#classBox tr[data-id="' + cssEsc(sid) + '"]');
+      var sw = row ? row.querySelector('.rider-toggle') : null;
+      if(sw) sw.checked = !isOptOut;
       rebuildStudentRow(sid);
+      updateClassCount();
     }
     invalidateAllDataCaches();
     closeMonthSheet();
-    toast(selected.length === all.length ? 'ตั้งเป็นนั่งทั้งเทอมแล้ว ✓' : 'บันทึกนั่งรถ ' + selected.length + ' เดือนแล้ว ✓');
+    toast(isOptOut ? 'ตั้งเป็นไม่ขึ้นรถเฉพาะเทอมนี้แล้ว ✓' : (selected.length === all.length ? 'ตั้งเป็นนั่งทั้งเทอมแล้ว ✓' : 'บันทึกนั่งรถ ' + selected.length + ' เดือนแล้ว ✓'));
   }).catch(function(){
     saveBtn.disabled = false;
     saveBtn.textContent = 'บันทึก';
     toast('เชื่อมต่อไม่ได้', true);
-  });
+  }));
 }
 
 // ─── DASHBOARD + MONTHLY UNPAID CARDS + PER-ROOM EXPORTS ───
 function loadDash(){
-  var c = ctx(), dk = 'dash_' + c.year + '_' + c.term;
-  var cached = ccGet(dk);
+  var c = ctx(), reqKey = c.year + '_' + c.term, dk = 'dash_' + reqKey;
+  STATE.dashKey = reqKey;
+  var cached = STATE.pendingWrites.length ? null : ccGet(dk);
   if(cached){ renderDash(cached); setSync(false, 'พร้อมใช้งาน'); return; }
   document.getElementById('dashStats').innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
   document.getElementById('monthCards').innerHTML = '<div class="empty">กำลังโหลดข้อมูลสรุป...</div>';
-  if(STATE.inflightBoot && STATE.inflightBoot.key === c.year + '_' + c.term){
+  if(!STATE.pendingWrites.length && STATE.inflightBoot && STATE.inflightBoot.key === reqKey){
     setSync(true, 'กำลังโหลดข้อมูล...');
     return;
   }
-  setSync(true, 'กำลังโหลดสรุป...');
-  api('getDashboard', { year: c.year, term: c.term }).then(function(res){
+  setSync(true, STATE.pendingWrites.length ? 'กำลังบันทึกและอัปเดตสรุป...' : 'กำลังโหลดสรุป...');
+  waitForPendingWrites().then(function(){
+    if(STATE.dashKey !== reqKey) return null;
+    return api('getDashboard', { year: c.year, term: c.term });
+  }).then(function(res){
+    if(!res || STATE.dashKey !== reqKey) return;
     setSync(false, res.ok ? 'พร้อมใช้งาน' : 'โหลดไม่ได้');
     if(res.ok) ccSet(dk, res);
     renderDash(res);
@@ -1395,6 +1442,12 @@ document.getElementById('sheetMonths').addEventListener('change', function(e){
     var lbl = e.target.closest('.mcheck');
     if(lbl) lbl.classList.toggle('checked', e.target.checked);
   }
+});
+document.getElementById('sheetNoneBtn').addEventListener('click', function(){
+  document.querySelectorAll('#sheetMonths input').forEach(function(inp){
+    inp.checked = false;
+    var lbl = inp.closest('.mcheck'); if(lbl) lbl.classList.remove('checked');
+  });
 });
 document.getElementById('sheetAllBtn').addEventListener('click', function(){
   document.querySelectorAll('#sheetMonths input').forEach(function(inp){

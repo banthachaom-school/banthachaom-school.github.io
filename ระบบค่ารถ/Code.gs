@@ -392,20 +392,22 @@ function parseRiderMonthsParam_(rawMonths, termMonths) {
     try { arr = JSON.parse(String(rawMonths)); } catch (e) { return { error: 'รูปแบบเดือนไม่ถูกต้อง' }; }
   }
   if (!Array.isArray(arr)) return { error: 'รูปแบบเดือนไม่ถูกต้อง' };
+  if (!arr.length) return { has: true, value: [] };
   const valid = termMonths.filter(function(m) { return arr.indexOf(m) >= 0; });
-  if (!valid.length) return { error: 'กรุณาเลือกอย่างน้อย 1 เดือน หรือปิดสวิตช์นั่งรถ' };
+  if (!valid.length) return { error: 'เดือนไม่อยู่ในเทอมนี้' };
   return { has: true, value: valid.length === termMonths.length ? 'ALL' : valid };
 }
 
 function setRider(p) {
   if (!p.studentId) return { ok: false, error: 'ไม่ระบุนักเรียน' };
-  const rides = String(p.rides) === '1' || String(p.rides) === 'true';
+  const reqRides = String(p.rides) === '1' || String(p.rides) === 'true';
   const route = String(p.route || '');
   const year = String(p.year || thaiYear());
   const term = String(p.term || '1');
   const termMonths = TERM_MONTHS[term] || [];
   const mp = parseRiderMonthsParam_(p.months, termMonths);
   if (mp.error) return { ok: false, error: mp.error };
+  const rides = reqRides && !(Array.isArray(mp.value) && mp.value.length === 0);
 
   return withMutationLock_(function() {
     const replay = findIdempotentResult_(p, 'setRider');
@@ -426,13 +428,17 @@ function setRider(p) {
     if (rides) {
       let existingMap = rowIdx > 0 ? parseTermMonthsMap_(data[rowIdx - 1][monthsCol - 1]) : {};
       let shouldWriteMonths = mp.has;
+      // เด็กที่เพิ่งเริ่มขึ้นรถในเทอม 2 ไม่ควรไปโผล่เป็นค้างชำระย้อนหลังในเทอม 1
+      if (rowIdx < 0 && term === '2') {
+        existingMap[year + '-1'] = [];
+        shouldWriteMonths = true;
+      }
       if (mp.value === 'ALL') {
         delete existingMap[key];
       } else if (Array.isArray(mp.value)) {
         existingMap[key] = mp.value;
         activeMonthsOut = mp.value.slice();
       } else if (Array.isArray(existingMap[key]) && existingMap[key].length === 0) {
-        // เปิดสวิตช์กลับในเทอมที่เคยปิดไว้ -> คืนสิทธิ์นั่งทั้งเทอม
         delete existingMap[key];
         shouldWriteMonths = true;
       } else if (Array.isArray(existingMap[key])) {
@@ -456,6 +462,8 @@ function setRider(p) {
       let existingMap = parseTermMonthsMap_(data[rowIdx - 1][monthsCol - 1]);
       existingMap[key] = [];
       sheet.getRange(rowIdx, monthsCol).setValue(JSON.stringify(existingMap));
+      activeMonthsOut = [];
+    } else {
       activeMonthsOut = [];
     }
     SpreadsheetApp.flush();
@@ -532,15 +540,11 @@ function buildGradeSummaryData_(p, year, term, roster, riders, paid) {
     const activeSet = {};
     activeMonths.forEach(m => activeSet[m] = true);
     let activePaidCnt = 0;
-    let totalPaidCnt = 0;
     months.forEach(m => {
-      if (paid[sid] && paid[sid][m]) {
-        totalPaidCnt++;
-        if (activeSet[m]) activePaidCnt++;
-      }
+      if (paid[sid] && paid[sid][m] && activeSet[m]) activePaidCnt++;
     });
     g[s.grade].riders++;
-    g[s.grade].collected += totalPaidCnt * FARE_PER_MONTH;
+    g[s.grade].collected += activePaidCnt * FARE_PER_MONTH;
     g[s.grade].expected  += activeMonths.length * FARE_PER_MONTH;
     if (activeMonths.length > 0 && activePaidCnt === activeMonths.length) g[s.grade].fullyPaid++;
   });
@@ -571,14 +575,10 @@ function getFareGrid(p) {
     activeMonths.forEach(m => activeSet[m] = true);
     const pm = {};
     let activePaidCnt = 0;
-    let totalPaidCnt = 0;
     months.forEach(m => {
       const ok = !!(paid[s.id] && paid[s.id][m]);
       pm[m] = ok;
-      if (ok) {
-        totalPaidCnt++;
-        if (activeSet[m]) activePaidCnt++;
-      }
+      if (ok && activeSet[m]) activePaidCnt++;
     });
     return {
       id: s.id, name: s.name, grade: s.grade, rollNo: s.rollNo,
@@ -587,7 +587,7 @@ function getFareGrid(p) {
       activeMonths: activeMonths,
       months: pm,
       paidCount: activePaidCnt,
-      paidAmount: totalPaidCnt * FARE_PER_MONTH,
+      paidAmount: activePaidCnt * FARE_PER_MONTH,
       expectedAmount: activeMonths.length * FARE_PER_MONTH,
       complete: isRider && activeMonths.length > 0 && activePaidCnt === activeMonths.length
     };
@@ -770,7 +770,7 @@ function buildDashboardData_(p, year, term, roster, riders, paid) {
   const grades = {};
   GRADES.forEach(g => grades[g] = {
     grade: g, riders: 0, fullyPaid: 0,
-    collected: 0, expected: 0, students: []
+    collected: 0, expected: 0, outstanding: 0, students: []
   });
 
   Object.keys(riders).forEach(sid => {
@@ -781,23 +781,21 @@ function buildDashboardData_(p, year, term, roster, riders, paid) {
     const activeSet = {};
     activeMonths.forEach(m => activeSet[m] = true);
     let activePaidCnt = 0;
-    let totalPaidCnt = 0;
     const pm = {};
     months.forEach(m => {
       const isP = !!(paid[sid] && paid[sid][m]);
       pm[m] = isP;
-      if (isP) {
-        totalPaidCnt++;
-        if (activeSet[m]) activePaidCnt++;
-      }
+      if (isP && activeSet[m]) activePaidCnt++;
     });
     const expectedAmt = activeMonths.length * FARE_PER_MONTH;
-    const collectedAmt = totalPaidCnt * FARE_PER_MONTH;
+    const collectedAmt = activePaidCnt * FARE_PER_MONTH;
+    const outstandingAmt = Math.max(0, expectedAmt - collectedAmt);
     const complete = activeMonths.length > 0 && activePaidCnt === activeMonths.length;
     const g = grades[s.grade];
     g.riders++;
     g.expected += expectedAmt;
     g.collected += collectedAmt;
+    g.outstanding += outstandingAmt;
     if (complete) g.fullyPaid++;
     g.students.push({
       id: sid, name: s.name, rollNo: s.rollNo, route: riders[sid].route,
@@ -805,6 +803,7 @@ function buildDashboardData_(p, year, term, roster, riders, paid) {
       paidCount: activePaidCnt,
       paidAmount: collectedAmt,
       expectedAmount: expectedAmt,
+      outstandingAmount: outstandingAmt,
       complete: complete,
       months: pm
     });
@@ -819,9 +818,9 @@ function buildDashboardData_(p, year, term, roster, riders, paid) {
   const totals = activeGrades.reduce((acc, g) => {
     acc.riders += g.riders; acc.fullyPaid += g.fullyPaid;
     acc.collected += g.collected; acc.expected += g.expected;
+    acc.outstanding += g.outstanding;
     return acc;
-  }, { riders: 0, fullyPaid: 0, collected: 0, expected: 0 });
-  totals.outstanding = Math.max(0, totals.expected - totals.collected);
+  }, { riders: 0, fullyPaid: 0, collected: 0, expected: 0, outstanding: 0 });
 
   return { ok: true, year, term, monthList: months, farePerMonth: FARE_PER_MONTH, termTotal, grades: activeGrades, totals };
 }
