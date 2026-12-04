@@ -532,14 +532,20 @@ function makeReqId(){
 
 function directFetch(action, params, requestId){
   if(!DIRECT_API) return Promise.reject(new Error('ยังไม่ได้ตั้งค่า URL ระบบค่ารถ'));
+  if(typeof navigator !== 'undefined' && navigator.onLine === false){
+    var offErr = new Error('ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาตรวจสอบสัญญาณ');
+    offErr.code = 'OFFLINE';
+    return Promise.reject(offErr);
+  }
   var q = Object.assign({}, params || {}, { action: action, requestId: requestId });
   var qs = Object.keys(q).map(function(k){
     var v = q[k];
     if(v !== null && typeof v === 'object') v = JSON.stringify(v);
     return encodeURIComponent(k) + '=' + encodeURIComponent(v == null ? '' : String(v));
   }).join('&');
+  var timeoutMs = RETRYABLE_WRITE_ACTIONS[action] ? 20000 : 15000;
   var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 25000) : null;
+  var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, timeoutMs) : null;
   return fetch(DIRECT_API + '?' + qs, ctrl ? { signal: ctrl.signal } : undefined)
     .then(function(r){ return r.json(); })
     .catch(function(err){
@@ -559,7 +565,7 @@ function api(action, params){
   var req = run();
   if(RETRYABLE_WRITE_ACTIONS[action]){
     req = req.catch(function(error){
-      if(error && (error.code === 'AUTH_REQUIRED' || error.code === 'FORBIDDEN')) throw error;
+      if(error && (error.code === 'AUTH_REQUIRED' || error.code === 'FORBIDDEN' || error.code === 'OFFLINE')) throw error;
       return run();
     });
   }

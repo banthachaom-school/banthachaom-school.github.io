@@ -254,10 +254,12 @@ function lazySpreadsheet_() {
 function resolveSs_(ssOrFn) { return typeof ssOrFn === 'function' ? ssOrFn() : ssOrFn; }
 
 // อ่านรายชื่อนักเรียน + cache 5 นาที (ชีตนี้ระบบค่ารถไม่ได้แก้ ออมทรัพย์เป็นคนแก้)
-function readRoster(ss) {
+function readRoster(ss, skipCache) {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('cf_roster');
-  if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  if (!skipCache) {
+    const hit = cache.get('cf_roster');
+    if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  }
 
   const sheet = resolveSs_(ss).getSheetByName(SH_STUDENTS);
   if (!sheet) return [];
@@ -282,7 +284,7 @@ function readRoster(ss) {
       grade: iGrade >= 0 ? String(r[iGrade] || '') : '',
       rollNo: iRoll >= 0 ? String(r[iRoll]  || '') : ''
     }));
-  try { cache.put('cf_roster', JSON.stringify(list), 300); } catch(e) {}
+  try { cache.put('cf_roster', JSON.stringify(list), 360); } catch(e) {}
   return list;
 }
 
@@ -327,10 +329,12 @@ function resolveActiveMonths_(rider, year, term, termMonths) {
   return all.filter(function(m) { return !!set[m]; });
 }
 
-function readRiders(ss) {
+function readRiders(ss, skipCache) {
   const cache = CacheService.getScriptCache();
-  const hit = cache.get('cf_riders');
-  if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  if (!skipCache) {
+    const hit = cache.get('cf_riders');
+    if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  }
 
   const sheet = resolveSs_(ss).getSheetByName(SH_RIDERS);
   const map = {};
@@ -349,7 +353,7 @@ function readRiders(ss) {
       };
     }
   });
-  try { cache.put('cf_riders', JSON.stringify(map), 180); } catch(e) {}
+  try { cache.put('cf_riders', JSON.stringify(map), 360); } catch(e) {}
   return map;
 }
 
@@ -602,11 +606,13 @@ function getFareGrid(p) {
   return { ok: true, year, term, monthList: months, farePerMonth: FARE_PER_MONTH, students: list };
 }
 
-function readFarePaid(ss, year, term) {
+function readFarePaid(ss, year, term, skipCache) {
   const cache = CacheService.getScriptCache();
   const key = 'cf_paid_' + year + '_' + term;
-  const hit = cache.get(key);
-  if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  if (!skipCache) {
+    const hit = cache.get(key);
+    if (hit) { try { return JSON.parse(hit); } catch(e) {} }
+  }
 
   const sheet = resolveSs_(ss).getSheetByName(SH_FARE);
   const paid = {};
@@ -620,7 +626,7 @@ function readFarePaid(ss, year, term) {
     if (!paid[sid]) paid[sid] = {};
     paid[sid][m] = true;
   });
-  try { cache.put(key, JSON.stringify(paid), 180); } catch(e) {}
+  try { cache.put(key, JSON.stringify(paid), 360); } catch(e) {}
   return paid;
 }
 
@@ -907,10 +913,20 @@ function getBootstrap(p) {
 }
 
 // ============================================================
-// KEEP WARM — เรียกจาก time-based trigger ทุก 10 นาที กัน cold-start
+// KEEP WARM — เรียกจาก time-based trigger ทุก 5 นาที (เฉพาะ 07:00-18:00)
+// เติม CacheService ล่วงหน้าเพื่อให้ getBootstrap/getFareGrid ตอบไวโดยไม่ต้องเปิด Sheet
 // ============================================================
 function keepWarm() {
-  SpreadsheetApp.openById(SHEET_ID);
+  const now = new Date();
+  const h = now.getHours();
+  if (h < 7 || h > 18) return;
+  const ss = SpreadsheetApp.openById(SHEET_ID);
+  const year = String(thaiYear());
+  const m = now.getMonth() + 1;
+  const term = (m >= 11 || m <= 2) ? '2' : '1';
+  readRoster(ss, true);
+  readRiders(ss, true);
+  readFarePaid(ss, year, term, true);
 }
 
 // ============================================================
