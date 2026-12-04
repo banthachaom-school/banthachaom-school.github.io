@@ -42,6 +42,7 @@
     --ease-sheet:cubic-bezier(0.32,0.72,0,1);
   }
   html.dark-mode{
+    color-scheme:dark;
     --bg-base:#0B1017;
     --mesh-1:rgba(56,189,248,.16);
     --mesh-2:rgba(52,211,153,.11);
@@ -65,6 +66,7 @@
   }
 
   *{box-sizing:border-box;margin:0;padding:0}
+  html,body{overflow-x:clip}
   body{
     font-family:var(--font-body);
     background-color:var(--bg-base);
@@ -144,7 +146,7 @@
   .gcard .gsub{font-size:13px;color:var(--ink-muted);margin-top:3px}
   .gcard .gmoney{font-size:14px;font-weight:600;margin-top:10px;color:var(--ink-2)}
   .gbar{background:var(--surface-muted);border-radius:var(--r-pill);height:7px;overflow:hidden;margin-top:8px}
-  .gbar > div{background:linear-gradient(90deg,var(--green),#22C55E);height:100%;border-radius:var(--r-pill);transition:width .3s var(--ease-out)}
+  .gbar > div{background:linear-gradient(90deg,var(--green),#22C55E);width:100%;height:100%;border-radius:var(--r-pill);transform-origin:left center;transform:scaleX(var(--p,0));transition:transform .3s var(--ease-out)}
 
   .class-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
   .legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--ink-muted);padding:9px 14px;border-radius:var(--r-md);margin-bottom:12px}
@@ -178,14 +180,15 @@
   .scope-btn.custom{background:var(--primary-soft);color:var(--primary);border-color:transparent}
   .scope-btn:active{transform:scale(.95)}
 
-  .tick{width:32px;height:32px;border-radius:10px;border:1.5px solid var(--off);background:var(--surface-row);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:transparent;transition:transform .11s var(--ease-out),background-color .12s ease,border-color .12s ease;user-select:none}
+  .tick{position:relative;width:32px;height:32px;border-radius:10px;border:1.5px solid var(--off);background:var(--surface-row);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:transparent;transition:transform .11s var(--ease-out),background-color .12s ease,border-color .12s ease;user-select:none}
+  .tick::after{content:"";position:absolute;inset:-6px}
   .tick:active{transform:scale(.92)}
   .tick.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}
   .tick.busy{opacity:.4;cursor:wait;pointer-events:none}
   .skip-mark{color:var(--ink-faint);font-size:14px;user-select:none}
 
   .route-inp{width:96px;min-width:72px;padding:5px 8px;font-family:var(--font-body);font-size:13px;border:1px solid var(--glass-stroke);border-radius:8px;background:var(--surface-row);color:var(--ink)}
-  .route-inp:focus{outline:none;border-color:var(--primary)}
+  .route-inp:focus{border-color:var(--primary)}
   .route-inp:disabled{background:transparent;color:var(--ink-faint);border-color:transparent;cursor:not-allowed}
 
   .pill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:3px 10px;border-radius:var(--r-pill);white-space:nowrap}
@@ -222,11 +225,11 @@
 
   .sheet-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.38);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s ease}
   .sheet-backdrop.open{opacity:1;pointer-events:auto}
-  .sheet{width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:20px 20px 26px;transform:translateY(28px);transition:transform .28s var(--ease-sheet)}
+  .sheet{width:100%;max-width:440px;border-radius:24px 24px 0 0;padding:20px 20px calc(26px + env(safe-area-inset-bottom, 0px));transform:translateY(28px);transition:transform .28s var(--ease-sheet)}
   .sheet-backdrop.open .sheet{transform:translateY(0)}
   @media(min-width:600px){
     .sheet-backdrop{align-items:center;padding:20px}
-    .sheet{border-radius:24px;transform:scale(.95);transition:transform .22s var(--ease-out)}
+    .sheet{border-radius:24px;padding:22px 22px 24px;transform:scale(.95);transition:transform .22s var(--ease-out)}
     .sheet-backdrop.open .sheet{transform:scale(1)}
   }
   .sheet-handle{width:38px;height:4px;border-radius:99px;background:var(--off);margin:0 auto 14px}
@@ -238,14 +241,25 @@
   .mcheck.checked{border-color:var(--primary);background:var(--primary-soft);color:var(--primary)}
   .sheet-foot{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 
+  .filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 12px;border-radius:var(--r-md);margin-bottom:12px}
+  .filter-pills{display:flex;gap:6px;flex-wrap:wrap}
+  .fpill{font-family:var(--font-body);font-size:13px;font-weight:600;padding:6px 12px;border-radius:var(--r-pill);border:1px solid var(--glass-stroke);background:var(--surface-row);color:var(--ink-2);cursor:pointer;transition:transform .12s var(--ease-out),background-color .15s ease,color .15s ease}
+  .fpill:active{transform:scale(.96)}
+  .fpill.active{background:var(--primary);border-color:transparent;color:#fff}
+  .search-inp{font-family:var(--font-body);font-size:14px;padding:6px 12px;border-radius:var(--r-pill);border:1px solid var(--glass-stroke);background:var(--surface-row);color:var(--ink);min-width:180px;flex:1;max-width:260px}
+  .btn-confirm{background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
+
+  .btn:focus-visible,.tab:focus-visible,.gcard:focus-visible,.tick:focus-visible,.mpill:focus-visible,.fpill:focus-visible,.scope-btn:focus-visible,.route-inp:focus-visible,.search-inp:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
   .skel{border-radius:var(--r-lg);height:112px;background:linear-gradient(90deg,var(--surface-muted) 25%,var(--glass-strong) 50%,var(--surface-muted) 75%);background-size:200% 100%;animation:shimmer 1.2s ease-in-out infinite}
   @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
   .empty{text-align:center;color:var(--ink-muted);padding:34px 20px;font-size:14px}
   .scroll-hint{font-size:11px;color:var(--ink-faint);text-align:right;padding:4px 12px 2px}
-  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(8px);background:#0F172A;color:#fff;padding:10px 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;box-shadow:var(--shadow-md);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s var(--ease-out);z-index:80}
+  .toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%) translateY(8px);background:#0F172A;color:#fff;padding:10px 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;box-shadow:var(--shadow-md);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s var(--ease-out);z-index:80;max-width:calc(100vw - 24px);text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.err{background:var(--red)}
+  html.dark-mode .toast{background:#1E293B;border:1px solid rgba(255,255,255,.16)}
 
   details.glass-details{border-radius:var(--r-lg);overflow:hidden;margin-bottom:16px}
   details.glass-details summary{list-style:none;cursor:pointer;padding:14px 18px;font-family:var(--font-display);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:space-between}
@@ -255,16 +269,48 @@
   details.glass-details[open] summary{border-bottom:1px solid var(--glass-stroke)}
 
   @media(max-width:640px){
-    .wrap{padding:12px 12px 64px}
-    .topbar{padding:12px 14px}
+    .wrap{padding:10px 10px calc(68px + env(safe-area-inset-bottom, 0px))}
+    .topbar{padding:11px 12px;gap:8px;border-radius:18px}
+    .brand{min-width:0;gap:10px;flex:1}
+    .logo{width:38px;height:38px;font-size:19px;border-radius:12px}
+    .brand h1{font-size:16px;line-height:1.25}
+    .brand p{font-size:12px}
+    .sync-pill{font-size:11px;padding:4px 9px}
+    .nav-row{gap:8px;margin-bottom:12px}
     .dock{min-width:0;max-width:none;width:100%}
+    .tab{padding:8px 8px;font-size:13px;overflow:hidden;text-overflow:ellipsis}
+    .controls{width:100%;display:grid;grid-template-columns:1fr 1fr auto;gap:6px}
+    .ctrl-select{width:100%;min-width:0;padding:7px 8px;font-size:13px}
+    .grade-grid{grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px}
+    .gcard{padding:14px;border-radius:18px}
+    .gcard .gname{font-size:20px}
+    .gcard .gsub{font-size:12px}
+    .gcard .gmoney{font-size:13px}
+    .stats{grid-template-columns:repeat(2, minmax(0, 1fr));gap:8px;margin-bottom:12px}
+    .stat{padding:11px 12px}
+    .stat .v{font-size:19px}
+    .legend{padding:8px 10px;gap:8px;font-size:12px}
+    .filter-bar{padding:8px 10px;gap:8px}
+    .filter-pills{width:100%;display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px}
+    .fpill{padding:6px 4px;font-size:12px;text-align:center}
+    .search-inp{max-width:none;width:100%;font-size:13px}
+    .card-h{padding:12px 14px;font-size:15px}
+    .month-pills{padding:10px 12px;gap:6px}
+    .mpill{padding:6px 10px;font-size:12px;gap:5px}
     th,td{padding:8px 5px;font-size:13px}
-    .tick{width:28px;height:28px;font-size:13px;border-radius:8px}
-    .route-inp{width:54px;min-width:0;padding:4px 5px;font-size:12px}
+    .rider-cell{flex-direction:column;gap:4px}
+    .tick{width:30px;height:30px;font-size:13px;border-radius:8px}
+    .tick::after{inset:-5px -4px}
+    .route-inp{width:56px;min-width:0;padding:4px 5px;font-size:12px}
     #classBox th:nth-last-child(2),#classBox td:nth-last-child(2){display:none}
-    #classBox th:first-child,#classBox td:first-child{position:sticky;left:0;z-index:2;background:var(--surface-row);box-shadow:2px 0 6px rgba(15,23,42,.08);min-width:104px;max-width:136px;white-space:normal;word-break:break-word;line-height:1.35}
+    #classBox th:first-child,#classBox td:first-child{position:sticky;left:0;z-index:2;background:var(--surface-row);box-shadow:2px 0 6px rgba(15,23,42,.08);min-width:96px;max-width:124px;white-space:normal;overflow-wrap:break-word;line-height:1.35}
     #classBox th:first-child{background:var(--bg-base);z-index:3}
-    .room-cards{grid-template-columns:1fr;padding:12px}
+    .room-cards{grid-template-columns:1fr;padding:10px}
+    .room-card{padding:13px}
+    .room-actions{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px}
+    .room-actions .btn{min-width:0;padding:7px 4px;font-size:12px;gap:3px}
+    .sheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #sheetSaveBtn{grid-column:1 / -1;padding:10px 14px}
   }
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -323,10 +369,18 @@
           <span class="legend-item"><span class="lg-dot lg-skip">—</span> ไม่ได้นั่งเดือนนี้ (ไม่คิดเงิน)</span>
           <span class="legend-item">💡 แตะป้าย <b>ทั้งเทอม</b> เพื่อเลือกเฉพาะเดือนที่เด็กขึ้นจริง</span>
         </div>
+        <div class="filter-bar glass">
+          <div class="filter-pills" id="classFilterPills" role="group" aria-label="กรองรายชื่อนักเรียน">
+            <button type="button" class="fpill active" data-filter="all">ทั้งหมด</button>
+            <button type="button" class="fpill" data-filter="riders">เฉพาะคนนั่งรถ</button>
+            <button type="button" class="fpill" data-filter="unpaid">เฉพาะค้างชำระ</button>
+          </div>
+          <input type="search" id="classSearch" class="search-inp" placeholder="🔍 ค้นหาชื่อนักเรียน..." aria-label="ค้นหาชื่อนักเรียน">
+        </div>
         <div class="table-shell">
           <div class="card-h">
             <span id="classTitle">ห้องเรียน</span>
-            <span class="card-sub">แตะช่องเดือนเพื่อติ๊กจ่าย</span>
+            <span class="card-sub num" id="classSummaryLine">แตะช่องเดือนเพื่อติ๊กจ่าย</span>
           </div>
           <p class="scroll-hint" aria-hidden="true">← เลื่อนซ้าย-ขวาเพื่อดูทุกเดือน →</p>
           <div id="classBox"><div class="empty">กำลังโหลด...</div></div>
@@ -399,6 +453,9 @@ var STATE = {
   sumKey: '',
   dashKey: '',
   writeEpoch: 0,
+  classFilter: 'all',
+  classSearch: '',
+  lastSheetTrigger: null,
   pendingWrites: []
 };
 function trackWrite(promise){
@@ -694,7 +751,7 @@ function renderGradeCards(res){
            '<div class="gcard-top"><span class="gname">' + esc(g.grade) + '</span>' +
            (g.riders > 0 ? '<span class="gpct num">' + pct + '%</span>' : '') + '</div>' +
            '<div class="gsub">' + esc(sub) + '</div>' +
-           (g.riders > 0 ? ('<div class="gmoney num">เก็บได้ ' + money(g.collected) + ' / ' + money(g.expected) + '</div><div class="gbar"><div style="width:' + pct + '%"></div></div>') : '') +
+           (g.riders > 0 ? ('<div class="gmoney num">เก็บได้ ' + money(g.collected) + ' / ' + money(g.expected) + '</div><div class="gbar"><div style="--p:' + (pct / 100) + '"></div></div>') : '') +
          '</button>';
   });
   box.innerHTML = h;
@@ -702,6 +759,11 @@ function renderGradeCards(res){
 
 function openClass(grade){
   STATE.collectView = 'class'; STATE.curGrade = grade;
+  STATE.classFilter = 'all'; STATE.classSearch = '';
+  var si = document.getElementById('classSearch'); if(si) si.value = '';
+  document.querySelectorAll('#classFilterPills .fpill').forEach(function(p){
+    p.classList.toggle('active', p.dataset.filter === 'all');
+  });
   try { localStorage.setItem('cf_lastGrade', grade); } catch(e){}
   loadCollect();
 }
@@ -785,7 +847,7 @@ function renderClassGrid(res){
         h += '<td class="c"><span class="skip-mark" title="ไม่ได้นั่งเดือนนี้">—</span></td>';
       } else {
         var on = !!(s.months && s.months[m]);
-        h += '<td class="c"><button type="button" class="tick' + (on ? ' on' : '') + '" data-tick-id="' + esc(s.id) + '" data-month="' + esc(m) + '" aria-pressed="' + (on ? 'true' : 'false') + '">✓</button></td>';
+        h += '<td class="c"><button type="button" class="tick' + (on ? ' on' : '') + '" data-tick-id="' + esc(s.id) + '" data-month="' + esc(m) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="ติ๊กจ่าย ' + esc(s.name) + ' เดือน ' + esc(m) + '">✓</button></td>';
       }
     });
     h += '<td class="c">' + statusPill(s.rides, am.length, s.paidCount) + '</td>';
@@ -794,6 +856,8 @@ function renderClassGrid(res){
   });
   h += '</tbody></table>';
   document.getElementById('classBox').innerHTML = h;
+  updateClassSummary();
+  applyClassFilter();
 }
 
 function statusPill(rides, activeCount, paidActiveCount){
@@ -838,19 +902,77 @@ function rebuildStudentRow(sid){
     } else {
       var on = !!(st.months && st.months[m]);
       if(on) paidActive++;
-      td.innerHTML = '<button type="button" class="tick' + (on ? ' on' : '') + '" data-tick-id="' + esc(sid) + '" data-month="' + esc(m) + '" aria-pressed="' + (on ? 'true' : 'false') + '">✓</button>';
+      td.innerHTML = '<button type="button" class="tick' + (on ? ' on' : '') + '" data-tick-id="' + esc(sid) + '" data-month="' + esc(m) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="ติ๊กจ่าย ' + esc(st.name) + ' เดือน ' + esc(m) + '">✓</button>';
     }
   });
   cells[cells.length - 2].innerHTML = statusPill(st.rides, am.length, paidActive);
   cells[cells.length - 1].innerHTML = st.rides
     ? '<button type="button" class="btn btn-xs" data-payterm-id="' + esc(sid) + '">' + esc(studentPayBtnLabel(am.length, paidActive)) + '</button>'
     : '';
+  updateClassSummary();
+  applyClassFilter();
 }
 
 function updateClassCount(){
   var total = document.querySelectorAll('#classBox tbody tr').length;
   var riders = document.querySelectorAll('#classBox tbody .rider-toggle:checked').length;
   document.getElementById('classCount').textContent = 'นั่งรถ ' + riders + ' / ' + total + ' คน';
+  updateClassSummary();
+}
+
+function updateClassSummary(){
+  var el = document.getElementById('classSummaryLine');
+  if(!el) return;
+  var rate = farePerMonth(), expected = 0, collected = 0;
+  var months = STATE.monthList || [];
+  Object.keys(STATE.gridStudents).forEach(function(sid){
+    var st = STATE.gridStudents[sid];
+    if(!st || !st.rides) return;
+    var am = (st.activeMonths && st.activeMonths.length) ? st.activeMonths : months;
+    expected += am.length * rate;
+    am.forEach(function(m){ if(st.months && st.months[m]) collected += rate; });
+  });
+  var out = Math.max(0, expected - collected);
+  el.textContent = expected > 0
+    ? ('เก็บได้ ' + money(collected) + ' / ' + money(expected) + (out > 0 ? ' · ค้าง ' + money(out) : ' · ครบแล้ว ✓'))
+    : 'ยังไม่มีคนนั่งรถในห้องนี้';
+}
+
+function applyClassFilter(){
+  var tbody = document.querySelector('#classBox tbody');
+  if(!tbody) return;
+  var oldEmpty = tbody.querySelector('.filter-empty');
+  if(oldEmpty) oldEmpty.remove();
+  var rows = tbody.querySelectorAll('tr[data-id]');
+  var q = STATE.classSearch || '';
+  var mode = STATE.classFilter || 'all';
+  var months = STATE.monthList || [];
+  var visibleCount = 0;
+  rows.forEach(function(row){
+    var sid = row.dataset.id;
+    var st = STATE.gridStudents[sid];
+    var show = true;
+    if(st){
+      if(mode === 'riders' && !st.rides) show = false;
+      else if(mode === 'unpaid'){
+        if(!st.rides) show = false;
+        else {
+          var am = (st.activeMonths && st.activeMonths.length) ? st.activeMonths : months;
+          var paidCnt = am.filter(function(m){ return !!(st.months && st.months[m]); }).length;
+          if(paidCnt >= am.length) show = false;
+        }
+      }
+      if(show && q && String(st.name || '').toLowerCase().indexOf(q) < 0) show = false;
+    }
+    row.classList.toggle('hide', !show);
+    if(show) visibleCount++;
+  });
+  if(visibleCount === 0){
+    var tr = document.createElement('tr');
+    tr.className = 'filter-empty';
+    tr.innerHTML = '<td colspan="99" class="empty">ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่กรอง</td>';
+    tbody.appendChild(tr);
+  }
 }
 
 function invalidateAllDataCaches(){
@@ -958,15 +1080,40 @@ function updateRowStatus(sid){
   var cells = row.querySelectorAll('td');
   cells[cells.length - 2].innerHTML = statusPill(true, total, on);
   var btn = cells[cells.length - 1].querySelector('button');
-  if(btn) btn.textContent = studentPayBtnLabel(total, on);
+  if(btn){
+    btn.classList.remove('btn-confirm');
+    delete btn.dataset.confirming;
+    btn.textContent = studentPayBtnLabel(total, on);
+  }
+  updateClassSummary();
 }
 
 function handlePayAllTerm(btn){
   if(btn.disabled) return;
   var sid = btn.dataset.paytermId;
-  var c = ctx(), gk = STATE.gridKey;
+  var st = STATE.gridStudents[sid];
   var row = btn.closest('tr');
   var ticks = row ? row.querySelectorAll('.tick') : [];
+  var onCount = row ? row.querySelectorAll('.tick.on').length : 0;
+  if(ticks.length > 0 && onCount >= ticks.length){ toast('นักเรียนคนนี้จ่ายครบแล้ว ✓'); return; }
+  if(btn.dataset.confirming !== '1'){
+    btn.dataset.confirming = '1';
+    btn.classList.add('btn-confirm');
+    btn.textContent = 'ยืนยันจ่ายครบ?';
+    clearTimeout(btn._confirmTimer);
+    btn._confirmTimer = setTimeout(function(){
+      if(btn.dataset.confirming === '1'){
+        delete btn.dataset.confirming;
+        btn.classList.remove('btn-confirm');
+        btn.textContent = studentPayBtnLabel(ticks.length, row ? row.querySelectorAll('.tick.on').length : 0);
+      }
+    }, 3000);
+    return;
+  }
+  clearTimeout(btn._confirmTimer);
+  delete btn.dataset.confirming;
+  btn.classList.remove('btn-confirm');
+  var c = ctx(), gk = STATE.gridKey;
   btn.disabled = true;
   ticks.forEach(function(t){ t.classList.add('busy'); t.classList.add('on'); });
   updateRowStatus(sid);
@@ -999,6 +1146,7 @@ function handlePayAllTerm(btn){
 function openMonthSheet(sid){
   var st = STATE.gridStudents[sid];
   if(!st) return;
+  STATE.lastSheetTrigger = document.activeElement;
   STATE.sheetSid = sid;
   var months = STATE.monthList || [];
   var active = st.activeMonths && st.activeMonths.length ? st.activeMonths : months;
@@ -1013,6 +1161,8 @@ function openMonthSheet(sid){
   var bd = document.getElementById('monthSheet');
   bd.classList.add('open');
   bd.setAttribute('aria-hidden', 'false');
+  var firstInp = box.querySelector('input');
+  if(firstInp) firstInp.focus();
 }
 
 function closeMonthSheet(){
@@ -1020,6 +1170,10 @@ function closeMonthSheet(){
   bd.classList.remove('open');
   bd.setAttribute('aria-hidden', 'true');
   STATE.sheetSid = null;
+  if(STATE.lastSheetTrigger && typeof STATE.lastSheetTrigger.focus === 'function'){
+    try { STATE.lastSheetTrigger.focus(); } catch(e){}
+  }
+  STATE.lastSheetTrigger = null;
 }
 
 function saveMonthSheet(){
@@ -1118,7 +1272,7 @@ function renderDash(res){
     var pct = g.expected > 0 ? Math.round(g.collected / g.expected * 100) : 0;
     h += '<tr><td class="name">' + esc(g.grade) + '</td><td class="c num">' + g.riders + '</td><td class="c num">' + g.fullyPaid + '</td>' +
          '<td class="r num">' + money(g.collected) + '</td><td class="r num" style="color:var(--red)">' + (out > 0 ? money(out) : '—') + '</td>' +
-         '<td class="c"><div class="gbar" style="min-width:72px;margin:0 auto"><div style="width:' + pct + '%"></div></div><span class="card-sub num" style="font-size:11px">' + pct + '%</span></td></tr>';
+         '<td class="c"><div class="gbar" style="min-width:72px;margin:0 auto"><div style="--p:' + (pct / 100) + '"></div></div><span class="card-sub num" style="font-size:11px">' + pct + '%</span></td></tr>';
   });
   h += '</tbody></table>';
   document.getElementById('dashBox').innerHTML = h;
@@ -1176,7 +1330,7 @@ function renderMonthCards(res){
       '<span class="pill ' + (d.unpaid.length === 0 ? 'pill-green' : 'pill-red') + ' num">' +
       (d.unpaid.length === 0 ? 'ครบทุกคน ✓' : 'ค้าง ' + d.unpaid.length + ' คน (' + money(unpaidAmt) + ')') + '</span></div>';
     cardsHtml += '<div class="card-sub num">จ่ายแล้ว ' + d.paid.length + ' / ' + d.active.length + ' คน (' + pct + '%)</div>';
-    cardsHtml += '<div class="gbar"><div style="width:' + pct + '%"></div></div>';
+    cardsHtml += '<div class="gbar"><div style="--p:' + (pct / 100) + '"></div></div>';
     if(d.unpaid.length === 0){
       cardsHtml += '<div class="room-ok">✓ นักเรียนที่นั่งรถเดือน ' + esc(month) + ' ชำระครบทุกคนแล้ว</div>';
     } else {
@@ -1442,6 +1596,17 @@ document.getElementById('sheetMonths').addEventListener('change', function(e){
     var lbl = e.target.closest('.mcheck');
     if(lbl) lbl.classList.toggle('checked', e.target.checked);
   }
+});
+document.getElementById('classFilterPills').addEventListener('click', function(e){
+  var b = e.target.closest('[data-filter]');
+  if(!b) return;
+  STATE.classFilter = b.dataset.filter;
+  document.querySelectorAll('#classFilterPills .fpill').forEach(function(p){ p.classList.toggle('active', p === b); });
+  applyClassFilter();
+});
+document.getElementById('classSearch').addEventListener('input', function(e){
+  STATE.classSearch = (e.target.value || '').trim().toLowerCase();
+  applyClassFilter();
 });
 document.getElementById('sheetNoneBtn').addEventListener('click', function(){
   document.querySelectorAll('#sheetMonths input').forEach(function(inp){
