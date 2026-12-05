@@ -305,6 +305,46 @@ a { color: inherit; text-decoration: none; }
   gap: 16px;
 }
 
+#department-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.department-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 108px;
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.department-card strong { font-size: clamp(15px, 3vw, 20px); }
+.department-card span, #department-empty { color: var(--slate); }
+.department-card:hover { border-color: currentColor; }
+.department-card:focus-visible, #department-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+#department-back {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  background: var(--glass-bg);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+#department-grid[hidden], #card-grid .sys-card[hidden] { display: none; }
+
 /* ─────────────────────────────────────────────
    SYSTEM CARD
 ───────────────────────────────────────────── */
@@ -695,9 +735,27 @@ a { color: inherit; text-decoration: none; }
       </div>
     </section>
 
-    <p class="section-label">เลือกระบบที่ต้องการใช้งาน</p>
+    <h2 id="department-picker-title" class="section-label" hidden>เลือกฝ่ายงาน</h2>
+    <div id="department-grid" role="group" aria-labelledby="department-picker-title" hidden>
+      <button type="button" class="department-card" data-department-choice="academic" aria-controls="department-systems">
+        <strong>วิชาการ</strong>
+      </button>
+      <button type="button" class="department-card" data-department-choice="general" aria-controls="department-systems">
+        <strong>ทั่วไป</strong><span>สารบรรณ ค่ารถ ดูแลนักเรียน</span>
+      </button>
+      <button type="button" class="department-card" data-department-choice="personnel" aria-controls="department-systems">
+        <strong>บุคคล</strong><span>ลงเวลาปฏิบัติงาน</span>
+      </button>
+      <button type="button" class="department-card" data-department-choice="budget" aria-controls="department-systems">
+        <strong>งบประมาณ</strong><span>การเงิน พัสดุ ออมทรัพย์นักเรียน</span>
+      </button>
+    </div>
 
-    <div id="card-grid" role="group" aria-label="ระบบงานที่ใช้งานได้">
+    <section id="department-systems" aria-labelledby="department-title">
+      <h2 id="department-title" class="section-label" tabindex="-1">เลือกระบบที่ต้องการใช้งาน</h2>
+      <button type="button" id="department-back" hidden>← เลือกฝ่ายงาน</button>
+      <p id="department-empty" hidden>ยังไม่มีระบบที่เปิดจากฝ่ายนี้</p>
+      <div id="card-grid" role="group" aria-label="ระบบงานที่ใช้งานได้">
 
       <!-- Card 1: บริหารงาน -->
       <div class="sys-card"
@@ -705,6 +763,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบบริหารงาน/"
            data-title="ระบบการเงินและพัสดุ"
            data-sys-id="finance"
+           data-department="budget"
            aria-label="ระบบการเงินและพัสดุ">
         <div class="card-icon-band band-teal" aria-hidden="true">🏫</div>
         <div class="card-body">
@@ -723,6 +782,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบออมทรัพย์/"
            data-title="ระบบออมทรัพย์นักเรียน"
            data-sys-id="savings"
+           data-department="budget"
            aria-label="ระบบออมทรัพย์นักเรียน">
         <div class="card-icon-band band-green" aria-hidden="true">🐖</div>
         <div class="card-body">
@@ -741,6 +801,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบลงเวลา/"
            data-title="ระบบลงเวลาปฏิบัติงาน"
            data-sys-id="attendance"
+           data-department="personnel"
            aria-label="ระบบลงเวลาปฏิบัติงาน">
         <div class="card-icon-band band-orange" aria-hidden="true">🕐</div>
         <div class="card-body">
@@ -759,6 +820,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบสารบัญ/index.html"
            data-title="ระบบสารบัญ"
            data-sys-id="sarabun"
+           data-department="general"
            aria-label="ระบบสารบัญ — อัปโหลดไฟล์ ส่ง LINE มอบหมายงาน">
         <div class="card-icon-band band-purple" aria-hidden="true">📁</div>
         <div class="card-body">
@@ -777,6 +839,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบค่ารถ/index.html"
            data-title="ระบบเก็บค่ารถ"
            data-sys-id="karod"
+           data-department="general"
            aria-label="ระบบเก็บค่ารถนักเรียน">
         <div class="card-icon-band band-blue" aria-hidden="true">🚌</div>
         <div class="card-body">
@@ -795,6 +858,7 @@ a { color: inherit; text-decoration: none; }
            data-url="ระบบดูแลช่วยเหลือนักเรียน/index.html"
            data-title="ระบบดูแลช่วยเหลือนักเรียน"
            data-sys-id="student-care"
+           data-department="general"
            aria-label="ระบบดูแลช่วยเหลือนักเรียน — ข้อมูลสุขภาพ ที่อยู่ ผู้ปกครอง">
         <div class="card-icon-band band-pink" aria-hidden="true">🩺</div>
         <div class="card-body">
@@ -807,12 +871,13 @@ a { color: inherit; text-decoration: none; }
         </div>
       </div>
 
-    </div>
+      </div>
+    </section>
 
     <aside id="help-note" role="note">
       <span class="help-icon" aria-hidden="true">💡</span>
       <p class="help-text">
-        กดที่การ์ดเพื่อเปิดระบบ &nbsp;|&nbsp; กด <strong>← กลับหน้าหลัก</strong> เพื่อกลับมาที่นี่<br>
+        เลือกฝ่ายงานแล้วกดการ์ดเพื่อเปิดระบบ &nbsp;|&nbsp; กด <strong>← กลับหน้าหลัก</strong> เพื่อกลับมาที่นี่<br>
         <strong>เข้าไม่ได้?</strong> ติดต่อผู้ดูแลระบบ หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
       </p>
     </aside>
@@ -1126,6 +1191,40 @@ function initCardHandlers() {
   });
 }
 
+function initDepartmentPicker() {
+  const picker = document.getElementById('department-grid');
+  const pickerTitle = document.getElementById('department-picker-title');
+  const systems = document.getElementById('department-systems');
+  const title = document.getElementById('department-title');
+  const back = document.getElementById('department-back');
+  const empty = document.getElementById('department-empty');
+  const cards = [...systems.querySelectorAll('.sys-card')];
+  let selectedButton;
+  picker.querySelectorAll('[data-department-choice]').forEach(button => {
+    button.addEventListener('click', () => {
+      selectedButton = button;
+      picker.hidden = true;
+      pickerTitle.hidden = true;
+      systems.hidden = false;
+      title.textContent = button.querySelector('strong').textContent;
+      for (const card of cards) card.hidden = card.dataset.department !== button.dataset.departmentChoice;
+      empty.hidden = cards.some(card => !card.hidden);
+      title.focus();
+    });
+  });
+  back.addEventListener('click', () => {
+    systems.hidden = true;
+    picker.hidden = false;
+    pickerTitle.hidden = false;
+    selectedButton?.focus();
+  });
+  systems.hidden = true;
+  back.hidden = false;
+  pickerTitle.hidden = false;
+  picker.hidden = false;
+}
+
+initDepartmentPicker();
 initCardHandlers();
 loadSystemStatus().then(initCards);
 
