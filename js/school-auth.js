@@ -227,6 +227,7 @@
       const error = authError(result.message || 'คุณไม่มีสิทธิ์ใช้งานส่วนนี้', response.status === 403 ? 'FORBIDDEN' : 'RPC_ERROR');
       error.httpStatus = response.status;
       error.serverCode = result.code;
+      error.serverDetails = result.details;
       throw error;
     }
     return result;

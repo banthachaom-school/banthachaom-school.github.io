@@ -4,6 +4,11 @@ const BudgetActions = (() => {
   let pending;
   let capabilities;
   const enabled = () => document.documentElement.dataset.budgetApi === 'enabled';
+  const pendingFields = new Map([
+    ['fields','รูปแบบข้อมูล'],['seq','ลำดับที่'],['type','ประเภทจัดซื้อ/จัดจ้าง'],
+    ['title','ชื่อรายการ'],['project_id','โครงการ'],['report_date','วันที่รายงาน'],
+    ['amount','วงเงิน'],['withdraw_status','สถานะการเบิก'],['withdraw_no','เลขที่ใบเบิก']
+  ]);
   const messages = {
     budget_account_not_active: 'บัญชีโรงเรียนหรือเซสชันใช้งานไม่ได้ กรุณาเข้าสู่ระบบโรงเรียนใหม่',
     budget_forbidden: 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้',
@@ -60,6 +65,13 @@ const BudgetActions = (() => {
       if (error.httpStatus >= 400 && error.httpStatus < 500) pending = null;
       if (error.code === 'AUTH_REQUIRED') throw error;
       if (pending) throw new Error('ยังตรวจผลการบันทึกไม่ได้ กดซ้ำด้วยข้อมูลเดิมเพื่อตรวจคำขอเดิม');
+      const detail = error.message==='invalid_pending_batch_row' &&
+        /^(\d+):([a-z_]+)$/.exec(error.serverDetails ?? '');
+      if(detail && pendingFields.has(detail[2])){
+        const invalidRow=new Error('กรุณาตรวจช่อง '+pendingFields.get(detail[2]));
+        invalidRow.row=Number(detail[1]);
+        throw invalidRow;
+      }
       throw new Error(messages[error.message] || error.message);
     } finally {
       busy = false;

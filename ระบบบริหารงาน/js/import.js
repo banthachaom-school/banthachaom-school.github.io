@@ -27,24 +27,35 @@ function parseCSVText(text){
   // ตัด BOM ถ้ามี
   if(text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
 
-  var rows = [];
-  var lines = text.split(/\r?\n/);
-  lines.forEach(function(line){
-    if(!line.trim()) return;
-    var cols = [];
-    var cur = '';
-    var inQ = false;
-    for(var i=0; i<line.length; i++){
-      var ch = line[i];
-      if(ch==='"' && !inQ){ inQ=true; }
-      else if(ch==='"' && inQ && line[i+1]==='"'){ cur+='"'; i++; }
-      else if(ch==='"' && inQ){ inQ=false; }
-      else if(ch===',' && !inQ){ cols.push(cur.trim()); cur=''; }
-      else { cur+=ch; }
+  const rows=[];
+  let cols=[], cell='', quoted=false, line=1, startLine=1;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){
+      if(quoted&&text[i+1]==='"'){cell+='"';i++;}
+      else quoted=!quoted;
+    } else if(ch===','&&!quoted){
+      cols.push(cell.trim());
+      cell='';
+    } else if(ch==='\n'||ch==='\r'){
+      if(ch==='\r'&&text[i+1]==='\n') i++;
+      if(quoted){
+        cell+='\n';
+      } else {
+        cols.push(cell.trim());
+        if(cols.some(Boolean)) rows.push({cells:cols,line:startLine});
+        cols=[];
+        cell='';
+        startLine=line+1;
+      }
+      line++;
+    } else {
+      cell+=ch;
     }
-    cols.push(cur.trim());
-    rows.push(cols);
-  });
+  }
+  if(quoted) throw new Error('แถว '+startLine+' เครื่องหมายคำพูดใน CSV ปิดไม่ครบ');
+  cols.push(cell.trim());
+  if(cols.some(Boolean)) rows.push({cells:cols,line:startLine});
   return rows;
 }
 
@@ -60,6 +71,7 @@ function onImportFileChange(input){
 
   var reader = new FileReader();
   reader.onload = function(e){
+    if(input.files[0]!==file) return;
     try{
       var rows = parseCSVText(e.target.result);
       if(rows.length < 2){
@@ -67,8 +79,8 @@ function onImportFileChange(input){
         return;
       }
 
-      var header = rows[0];
-      var dataRows = rows.slice(1).filter(function(r){ return r.some(function(c){ return c; }); });
+      var header = rows[0].cells;
+      var dataRows = rows.slice(1);
 
       if(!dataRows.length){
         status.textContent = '❌ ไม่พบข้อมูล (มีแค่ header)';
@@ -95,41 +107,37 @@ function onImportFileChange(input){
       }
 
       // parse เป็น objects
-      IMPORT_ROWS = dataRows.map(function(r){
-        var seqRaw = idx.seq>=0 ? r[idx.seq] : '';
-        var seqNum = parseInt(String(seqRaw).replace(/[^\d]/g,'')) || 0;
-        var typeVal = idx.type>=0 ? r[idx.type] : 'จัดซื้อ';
-        if(typeVal !== 'จัดซื้อ' && typeVal !== 'จัดจ้าง') typeVal = 'จัดซื้อ';
-        var statusVal = idx.status>=0 ? r[idx.status] : 'ยังไม่เบิก';
-        if(statusVal !== 'เบิกแล้ว') statusVal = 'ยังไม่เบิก';
-        var projName = idx.proj>=0 ? r[idx.proj] : '';
-        var projId   = _findProjId(projName);
+      const validated=dataRows.map(({cells,line})=>{
+        const get=key=>cells[idx[key]]??'';
+        const invalid=field=>{throw new Error('แถว '+line+' กรุณาตรวจช่อง '+field);};
+        const seqText=get('seq').replace(/^จ\.\s*/,'');
+        const seq=seqText===''?0:Number(seqText);
+        if(get('seq')&&(!/^\d+$/.test(seqText)||seq<1||seq>2147483647)) invalid('ลำดับที่');
+        const type=get('type')||'จัดซื้อ';
+        if(!['จัดซื้อ','จัดจ้าง'].includes(type)) invalid('ประเภท');
+        const title=get('title');
+        if(!title) invalid('รายการ');
+        const projectName=get('proj');
+        const projectId=_findProjId(projectName);
+        const project=PROJECTS.find(p=>p.id===projectId);
+        if(!project||String(project.year_id)!==String(CY)) invalid('โครงการของปีงบประมาณที่เลือก');
+        const rawAmount=get('amount');
+        if(rawAmount&&!/^(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?|\.\d{1,2})$/.test(rawAmount)) invalid('วงเงิน');
+        const amount=Number(rawAmount.replace(/,/g,''));
+        if(amount>=1e12) invalid('วงเงิน');
+        const rawDate=get('date');
+        const date=_parseDate(rawDate);
+        if(rawDate&&!date) invalid('วันที่รายงาน');
+        if(!['','ยังไม่เบิก','รอเบิก','รอดำเนินการเบิก'].includes(get('status'))) invalid('สถานะการเบิก');
+        if(get('wdNo')) invalid('เลขที่ใบเบิกของรายการรอเบิก');
         return {
-          seq:            seqNum,
-          type:           typeVal,
-          title:          idx.title>=0 ? r[idx.title] : '',
-          project_name:   projName,
-          project_id:     projId,
-          person:         idx.person>=0 ? r[idx.person] : '',
-          report_date:    _parseDate(idx.date>=0 ? r[idx.date] : ''),
-          amount:         parseFloat(String(idx.amount>=0?r[idx.amount]:0).replace(/,/g,''))||0,
-          withdraw_status:statusVal,
-          withdraw_no:    idx.wdNo>=0 ? r[idx.wdNo] : '',
-          remark:         idx.remark>=0 ? r[idx.remark] : ''
+          sourceLine:line,seq,type,title,project_name:projectName,project_id:projectId,
+          person:get('person'),report_date:date,amount,withdraw_status:'ยังไม่เบิก',
+          withdraw_no:null,remark:get('remark')
         };
-      }).filter(function(r){ return r.title; }); // กรองแถวที่ไม่มีรายการ
-
-      // แสดง preview
+      });
+      IMPORT_ROWS=validated;
       _renderImportPreview(IMPORT_ROWS);
-      var unmatchedProjects = _getUnmatchedProjectRows(IMPORT_ROWS);
-      if(unmatchedProjects.length){
-        status.textContent = '❌ ยังนำเข้าไม่ได้: '+unmatchedProjects.length+' รายการไม่มีโครงการหรือชื่อโครงการไม่ตรง กรุณาแก้ไฟล์แล้วเลือกใหม่';
-        return;
-      }
-      if(_hasWithdrawalRows(IMPORT_ROWS)){
-        status.textContent = 'ยังนำเข้าไม่ได้: พบรายการเบิกแล้วหรือเลขใบเบิก กรุณาใช้ไฟล์รายการรอเบิกเท่านั้น';
-        return;
-      }
       status.textContent = 'พบ '+IMPORT_ROWS.length+' รายการ (จาก '+dataRows.length+' แถว) — โครงการครบทุกแถว';
       document.getElementById('importConfirmBtn').style.display = 'inline-block';
 
@@ -167,15 +175,19 @@ function _getUnmatchedProjectRows(rows){
 
 function _parseDate(raw){
   if(!raw) return null;
-  // รองรับ DD/MM/YYYY, YYYY-MM-DD
-  var parts = raw.split('/');
-  if(parts.length===3){
-    var y = parts[2].length===4 ? parts[2] : '25'+parts[2];
-    // ถ้าเป็นปี พ.ศ. > 2500 แปลงเป็น ค.ศ.
-    if(parseInt(y)>2400) y = String(parseInt(y)-543);
-    return y+'-'+parts[1].padStart(2,'0')+'-'+parts[0].padStart(2,'0');
-  }
-  return raw || null;
+  const slash=/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/.exec(raw);
+  const iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if(!slash&&!iso) return null;
+  let year=Number(slash?slash[3]:iso[1]);
+  const month=Number(slash?slash[2]:iso[2]);
+  const day=Number(slash?slash[1]:iso[3]);
+  if(slash&&slash[3].length===2) year+=2500;
+  if(slash&&year>2400) year-=543;
+  if(year<1||month<1||month>12||day<1) return null;
+  const leap=year%4===0&&(year%100!==0||year%400===0);
+  const monthDays=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];
+  if(day>monthDays[month-1]) return null;
+  return String(year).padStart(4,'0')+'-'+String(month).padStart(2,'0')+'-'+String(day).padStart(2,'0');
 }
 
 function _renderImportPreview(rows){
@@ -280,7 +292,8 @@ async function confirmImport(){
       await loadAll();
       setTimeout(closeImportModal,1500);
     } catch(error) {
-      status.textContent='ตรวจผลการนำเข้า: '+error.message;
+      const line=rows[error.row-1]?.sourceLine??error.row;
+      status.textContent='ตรวจผลการนำเข้า: '+(line?'แถว '+line+' ':'')+error.message;
     } finally {
       hide('loadingOverlay');
       btn.disabled=false;
