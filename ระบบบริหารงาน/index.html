@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-budget-api="enabled">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -36,6 +36,15 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <div class="loading-overlay" id="loadingOverlay">
   <div class="loading-spinner"></div>
   <div class="loading-text">กำลังโหลด...</div>
+</div>
+
+<div class="setup-screen" id="budgetLoginScreen" style="display:none">
+  <div class="setup-box">
+    <h1>การเงินและพัสดุ</h1>
+    <p id="budgetLoginStatus" role="status"></p>
+    <button class="btn-sm" type="button" id="budget-google-login">เข้าสู่ระบบด้วย Google</button>
+    <a href="../">กลับหน้าเว็บโรงเรียน</a>
+  </div>
 </div>
 
 <!-- ======= SETUP SCREEN ======= -->
@@ -85,6 +94,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="nav-right">
         <span class="admin-only" id="current-staff-label" style="font-size:12px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px"></span>
+        <button class="btn-outline-sm" id="budget-mfa-open" type="button" hidden>ยืนยันตัวตนสองขั้น</button>
+        <button class="btn-outline-sm" type="button" id="budget-sign-out" hidden>ออกจากระบบ</button>
         <select class="year-sel" id="yearSel" data-ui-change="switchYear"></select>
         <button class="btn-sm admin-only" data-ui-click="openYearModal">+ ปี</button>
         <button class="btn-outline-sm" id="nav-lock-btn" data-ui-click="openTeacherSelector">👤 เลือก/เปลี่ยนตัวตน</button>
@@ -611,6 +622,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     </div>
 
     <div id="manage-tab-staff">
+      <p id="staffDirectoryNote" style="display:none">รายชื่อสำหรับเลือกในเอกสารฝ่ายงบประมาณ สิทธิ์เข้าสู่ระบบจัดการผ่านบัญชีโรงเรียน</p>
       <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
         <button class="btn-sm admin-only" data-ui-click="openStaffForm">+ เพิ่มบุคลากร</button>
       </div>
@@ -696,16 +708,17 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <input class="fc" type="text" id="finDesc" placeholder="รายละเอียดรายการ">
       </div>
       <div class="fg">
-        <label>โครงการ (ถ้ามี)</label>
+        <label for="finProject">โครงการ (ถ้ามี)</label>
         <select class="fc" id="finProject">
           <option value="">— ไม่ระบุ —</option>
         </select>
       </div>
       <div class="fg form-full" id="finProcGroup" style="display:none">
-        <label>รายการพัสดุที่เบิก (ถ้ามี) <span style="font-size:11px;color:var(--slate)">— เลือกแล้วจะอัปสถานะเป็น "เบิกแล้ว" อัตโนมัติ</span></label>
-        <select class="fc" id="finProcItem">
+        <label for="finProcItem">รายการพัสดุที่เบิก (ถ้ามี)</label>
+        <select class="fc" id="finProcItem" aria-describedby="finProcHelp">
           <option value="">— ไม่ระบุ —</option>
         </select>
+        <small id="finProcHelp" style="color:var(--slate)">เลือกพัสดุเพื่อเติมโครงการที่ผูกไว้ เมื่อบันทึก ระบบจะเปลี่ยนสถานะพัสดุเป็นเบิกแล้ว</small>
       </div>
       <div class="fg">
         <label>หมายเหตุ</label>
@@ -729,6 +742,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     </div>
     <input type="hidden" id="procEditId">
     <div class="form-grid">
+      <p id="procFormYear" class="form-full" style="color:var(--slate);margin:0"></p>
       <div class="fg">
         <label>ลำดับที่ (จ.?) <span style="color:var(--arc)">*</span></label>
         <div style="display:flex;align-items:center">
@@ -748,8 +762,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <input class="fc" type="text" id="pTitle" placeholder="ระบุชื่อรายการจัดซื้อหรือจัดจ้าง">
       </div>
       <div class="fg">
-        <label>โครงการ</label>
-        <select class="fc" id="pProject"><option value="">— ไม่ระบุ —</option></select>
+        <label for="pProject">โครงการ/งาน/กิจกรรม <span style="color:var(--arc)">*</span></label>
+        <select class="fc" id="pProject" aria-describedby="procFormYear" required><option value="" disabled selected>— กรุณาเลือก —</option></select>
       </div>
       <div class="fg">
         <label>ผู้รับผิดชอบ</label>
@@ -774,11 +788,12 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="fg">
         <label>สถานะการเบิกจ่าย</label>
-        <select class="fc" id="pStatus" data-ui-change="toggleWD">
+        <select class="fc" id="pStatus" data-ui-change="toggleWD" aria-describedby="procEditPaymentHelp">
           <option value="ยังไม่เบิก">รอดำเนินการเบิก</option>
           <option value="เบิกแล้ว">เบิกจ่ายแล้ว</option>
         </select>
       </div>
+      <p id="procEditPaymentHelp" class="form-full" style="color:var(--slate);margin:0" hidden>ฟอร์มนี้ใช้แก้รายละเอียดพัสดุ หากต้องแก้สถานะหรือข้อมูลการเบิก กรุณาตรวจรายการกับฝ่ายการเงิน</p>
       <div class="fg" id="withdrawGroup">
         <label>เลขที่ใบเบิก</label>
         <input class="fc" type="text" id="pWithdrawNo" placeholder="เลขที่ใบเบิกจ่าย">
@@ -811,6 +826,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="fg">
         <label>ครู/ผู้รับผิดชอบ</label>
         <input class="fc" type="text" id="projTeacher" placeholder="ชื่อ-สกุล">
+        <button id="project-owners-open" type="button" class="btn-outline-sm" hidden>แก้ผู้รับผิดชอบ</button>
       </div>
       <div class="fg">
         <label>งบประมาณ (บาท)</label>
@@ -1006,7 +1022,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <input class="fc" type="text" id="staffPosition" placeholder="เช่น ผู้อำนวยการ, ครูชำนาญการพิเศษ">
       </div>
     </div>
-    <div class="form-grid">
+    <div class="form-grid" id="staffLegacyPermissions">
       <div class="fg form-full">
         <label>สิทธิ์แก้ไขหน้า (Stage 13C — นอกเหนือจากโครงการตัวเอง)</label>
         <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin-top:6px">
@@ -1329,24 +1345,37 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
 <div id="toast"></div>
 
-<script src="./js/config.js"></script>
+<dialog id="project-owners-dialog" aria-labelledby="project-owners-title">
+  <h2 id="project-owners-title">แก้ผู้รับผิดชอบโครงการ</h2>
+  <p>เลือกได้มากกว่าหนึ่งคน</p>
+  <form id="project-owners-form">
+    <fieldset id="project-owners-list" style="max-height:40vh;overflow:auto"></fieldset>
+    <button type="submit">บันทึกผู้รับผิดชอบ</button>
+  </form>
+  <p id="project-owners-status" role="status"></p>
+  <form method="dialog"><button>ปิด</button></form>
+</dialog>
+
+<script src="../js/school-auth.js?v=20261205-budget"></script>
+<script src="./js/config.js?v=20261205-budget"></script>
+<script src="./js/budget-actions.js?v=20261205-budget"></script>
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
-<script src="./js/years.js"></script>
+<script src="./js/years.js?v=20261205-budget"></script>
 <script src="./js/dashboard.js"></script>
-<script src="./js/projects.js"></script>
-<script src="./js/procurement.js"></script>
+<script src="./js/projects.js?v=20261205-budget"></script>
+<script src="./js/procurement.js?v=20261205-budget"></script>
 <script src="./js/procurement-docgen.js"></script>
-<script src="./js/procurement-detail.js"></script>
-<script src="./js/finance.js"></script>
+<script src="./js/procurement-detail.js?v=20261205-budget"></script>
+<script src="./js/finance.js?v=20261205-budget"></script>
 <script src="./js/finance-calc.js"></script>
-<script src="./js/staff.js"></script>
-<script src="./js/vendors.js"></script>
-<script src="./js/delete.js"></script>
-<script src="./js/navigation.js"></script>
+<script src="./js/staff.js?v=20261205-budget"></script>
+<script src="./js/vendors.js?v=20261205-budget"></script>
+<script src="./js/delete.js?v=20261205-budget"></script>
+<script src="./js/navigation.js?v=20261205-budget"></script>
 <script src="./js/export.js"></script>
-<script src="./js/import.js"></script>
-<script src="./js/external.js"></script>
+<script src="./js/import.js?v=20261205-budget"></script>
+<script src="./js/external.js?v=20261205-budget"></script>
 <script src="./vendor/xlsx-0.18.5.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw"></script>
 <script src="./vendor/chart-4.4.0.min.js" integrity="sha384-DhxhYObIMeMNGyAG7iK11OHzBIKyEIeRL0ad1iFPAOwZB8iirUlTT0O/WJJUk8+o"></script>
 <script src="./js/chart-theme.js"></script>
@@ -1355,11 +1384,26 @@ body:not(.is-admin) .admin-only { display: none !important; }
      js/docx-templates.js หัวไฟล์) — เก็บ pdf-engine.js ไว้แค่ตัวเดียวเพื่อใช้ GARUDA_B64 (รูปครุฑ) -->
 <script src="./vendor/docx-9.7.1.min.js" integrity="sha384-9OH56uLhIvkZkwF0jWNlfpcK3gPuSy5DfEMNqKe156wCpkND+MDdtaRyd05kwpG0"></script>
 <script src="./js/pdf-engine.js"></script>
-<script src="./js/docx-templates.js"></script>
-<script src="./js/auth.js"></script>
-<script src="./js/init.js"></script>
-<script src="./js/events.js"></script>
-<script src="./js/app.js"></script>
+<script src="./js/docx-templates.js?v=20261205-budget"></script>
+<dialog id="budget-mfa-dialog" aria-labelledby="budget-mfa-title">
+  <h2 id="budget-mfa-title">ยืนยันตัวตนผู้ดูแล</h2>
+  <button id="budget-mfa-enroll" type="button" hidden>ตั้งค่าแอป Authenticator</button>
+  <img id="budget-mfa-qr" width="180" height="180" alt="QR สำหรับแอป Authenticator" hidden>
+  <form id="budget-mfa-form" hidden>
+    <label for="budget-mfa-factor">รายการในแอป Authenticator</label>
+    <select id="budget-mfa-factor"></select>
+    <label for="budget-mfa-code">รหัส 6 หลัก</label>
+    <input id="budget-mfa-code" type="password" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" required>
+    <button type="submit">ยืนยัน</button>
+  </form>
+  <p id="budget-mfa-status" role="status"></p>
+  <form method="dialog"><button>ปิด</button></form>
+</dialog>
+<script src="./js/auth.js?v=20261205-budget"></script>
+<script src="./js/budget-mfa.js?v=20261205-budget"></script>
+<script src="./js/init.js?v=20261205-budget"></script>
+<script src="./js/events.js?v=20261205-budget"></script>
+<script src="./js/app.js?v=20261205-budget"></script>
 <script src="./js/register-sw.js"></script>
 </body>
 </html>

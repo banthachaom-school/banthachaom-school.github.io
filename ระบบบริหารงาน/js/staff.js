@@ -33,9 +33,21 @@ function renderStaffTable(){
   });
 }
 
+let staffEditSnapshot;
+function canManageStaffForm(){
+  if(budgetModeEnabled()) return BudgetActions.canManageStaff();
+  if(!adminGuard()) return false;
+  if(isAdminIdentity()) return true;
+  alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้');
+  return false;
+}
+function showStaffFormPermissions(){
+  document.getElementById('staffLegacyPermissions').style.display=budgetModeEnabled()?'none':'';
+}
 function openStaffForm(){
-  if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้'); return; }
+  if(!canManageStaffForm()) return;
+  staffEditSnapshot=null;
+  showStaffFormPermissions();
   document.getElementById('staffEditId').value = '';
   document.getElementById('staffPrefix').value = 'นาย';
   document.getElementById('staffName').value = '';
@@ -47,12 +59,16 @@ function openStaffForm(){
 }
 
 function closeStaffForm(){
+  staffEditSnapshot=null;
   document.getElementById('staffOverlay').classList.remove('open');
 }
 
 function editStaff(id){
+  if(budgetModeEnabled()&&!canManageStaffForm()) return;
   const s = STAFF_LIST.find(x => x.id === id);
   if(!s) return;
+  staffEditSnapshot={id:s.id,version:s.version};
+  showStaffFormPermissions();
   document.getElementById('staffEditId').value = id;
   document.getElementById('staffPrefix').value = s.prefix || 'นาย';
   document.getElementById('staffName').value = s.name || '';
@@ -64,8 +80,7 @@ function editStaff(id){
 }
 
 async function saveStaffItem(){
-  if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้'); return; }
+  if(!canManageStaffForm()) return;
   const prefix   = document.getElementById('staffPrefix').value;
   const name     = document.getElementById('staffName').value.trim();
   const position = document.getElementById('staffPosition').value.trim();
@@ -75,35 +90,51 @@ async function saveStaffItem(){
   const canFin  = document.getElementById('staffCanFin').checked;
 
   const editId = document.getElementById('staffEditId').value;
+  const budgetMode=budgetModeEnabled();
+  let saved=false;
 
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_save_staff', {
-      p_id: editId || null, ...currentAuthParams(),
-      p_prefix: prefix, p_name: name, p_position: position,
-      p_can_edit_procurement: canProc, p_can_edit_finance: canFin
-    });
+    if(budgetMode){
+      if(editId&&(!staffEditSnapshot?.version||staffEditSnapshot.id!==editId)) throw new Error('กรุณาเปิดฟอร์มจากรายชื่อล่าสุด');
+      await BudgetActions.manageStaff(editId?'edit':'add',staffEditSnapshot,{prefix,name,position});
+      saved=true;
+      closeStaffForm();
+    }else{
+      await RPC('fn_save_staff', {
+        p_id: editId || null, ...currentAuthParams(),
+        p_prefix: prefix, p_name: name, p_position: position,
+        p_can_edit_procurement: canProc, p_can_edit_finance: canFin
+      });
+    }
     STAFF_LIST = await GET('staff','select=*&order=prefix,name') || [];
     hide('loadingOverlay');
     renderStaffTable();
     closeStaffForm();
     // Stage 13D: ถ้าแก้ไข flag ของคนที่กำลังล็อกอินอยู่ตอนนี้เอง ต้อง refresh สรุป/เต็มทันที
-    if(typeof applyModulePermissionUI === 'function') applyModulePermissionUI();
-    if(typeof renderProjGrid === 'function') renderProjGrid();
+    if(!budgetMode){
+      if(typeof applyModulePermissionUI === 'function') applyModulePermissionUI();
+      if(typeof renderProjGrid === 'function') renderProjGrid();
+    }
     showToast(editId ? 'แก้ไขข้อมูลสำเร็จ ✓' : 'เพิ่มบุคลากรสำเร็จ ✓');
   }catch(e){
     hide('loadingOverlay');
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    alert((saved?'บันทึกแล้ว แต่โหลดรายชื่อไม่ได้: ':'บันทึกไม่สำเร็จ: ')+e.message);
   }
 }
 
 // เปิด/ปิดใช้งาน — ไม่ลบแถวจริง (deactivate เท่านั้น ตามสเปก CONSTRUCTION_PLAN Stage 11)
 async function toggleStaffActive(id, currentlyActive){
-  if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้'); return; }
+  if(!canManageStaffForm()) return;
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_toggle_staff_active', { p_id: id, ...currentAuthParams(), p_is_active: !currentlyActive });
+    if(budgetModeEnabled()){
+      const staff=STAFF_LIST.find(row=>row.id===id);
+      if(!staff?.version) throw new Error('กรุณาโหลดรายชื่อบุคลากรล่าสุด');
+      await BudgetActions.manageStaff('set_active',staff,null,!currentlyActive);
+    }else{
+      await RPC('fn_toggle_staff_active', { p_id: id, ...currentAuthParams(), p_is_active: !currentlyActive });
+    }
     STAFF_LIST = await GET('staff','select=*&order=prefix,name') || [];
     hide('loadingOverlay');
     renderStaffTable();

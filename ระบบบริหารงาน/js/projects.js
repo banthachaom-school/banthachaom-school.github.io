@@ -22,6 +22,10 @@ function renderProjGrid(){
     return;
   }
   el.innerHTML = visibleProjects.map(p=>{
+    const budgetMode=budgetModeEnabled();
+    const mayEdit=budgetMode?p.can_edit:canEdit(p.teacher_name);
+    const mayDelete=budgetMode?p.can_delete:mayEdit;
+    const guardClass=budgetMode?'':' admin-only';
     // ใช้ PROC โดยตรง — อัปเดตทันทีเมื่อ toggle status
     const projItems = PROC.filter(i=>i.project_id===p.id);
     const spent  = projItems.filter(i=>i.withdraw_status==='เบิกแล้ว').reduce((a,i)=>a+Number(i.amount||0),0);
@@ -32,10 +36,8 @@ function renderProjGrid(){
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
         <div class="proj-name">${escHtml(p.name)}</div>
         <div style="display:flex;gap:4px;flex-shrink:0">
-          ${canEdit(p.teacher_name) ? `
-          <button type="button" class="act-btn admin-only" data-project-edit="${escHtml(p.id)}" title="แก้ไข">✏️</button>
-          <button type="button" class="act-btn del admin-only" data-project-delete="${escHtml(p.id)}" title="ลบ">🗑️</button>
-          ` : ''}
+          ${mayEdit ? `<button type="button" class="act-btn${guardClass}" data-project-edit="${escHtml(p.id)}" title="แก้ไข">✏️</button>` : ''}
+          ${mayDelete ? `<button type="button" class="act-btn del${guardClass}" data-project-delete="${escHtml(p.id)}" title="ลบ">🗑️</button>` : ''}
         </div>
       </div>
       <div class="proj-teacher">${escHtml(p.teacher_name||'—')}</div>
@@ -135,11 +137,51 @@ async function renderProjDetailFinance(){
   }
 }
 
-// Project form
-function openProjectForm(){ document.getElementById('projEditId').value=''; document.getElementById('projName').value=''; document.getElementById('projTeacher').value=''; document.getElementById('projBudget').value=''; document.getElementById('projFormTitle').textContent='เพิ่มโครงการ'; document.getElementById('projOverlay').classList.add('open'); }
-function closeProjForm(){ document.getElementById('projOverlay').classList.remove('open'); }
-function editProj(id){ const p=PROJECTS.find(x=>x.id===id); if(!p)return; document.getElementById('projEditId').value=id; document.getElementById('projName').value=p.name; document.getElementById('projTeacher').value=p.teacher_name||''; document.getElementById('projBudget').value=p.budget_amount||''; document.getElementById('projFormTitle').textContent='แก้ไขโครงการ'; document.getElementById('projOverlay').classList.add('open'); }
+let projectFormContext;
+function showProjectForm(project){
+  const budgetMode=budgetModeEnabled();
+  if(budgetMode && (project ? !project.can_edit : !BudgetActions.canCreateProject())) return;
+  projectFormContext=budgetMode?{year:CY,project:project&&{...project}}:null;
+  document.getElementById('projEditId').value=project?.id||'';
+  document.getElementById('projName').value=project?.name||'';
+  const teacher=document.getElementById('projTeacher');
+  teacher.value=project?.teacher_name||'';
+  teacher.readOnly=budgetMode;
+  const ownersButton=document.getElementById('project-owners-open');
+  if(ownersButton) ownersButton.hidden=!(budgetMode&&project&&BudgetActions.canManageYears());
+  teacher.placeholder=budgetMode?'ใช้บัญชีโรงเรียนของผู้สร้างโครงการ':'ชื่อ-สกุล';
+  document.getElementById('projBudget').value=project?.budget_amount??'';
+  document.getElementById('projFormTitle').textContent=project?'แก้ไขโครงการ':'เพิ่มโครงการ';
+  document.getElementById('projOverlay').classList.add('open');
+}
+function openProjectForm(){ showProjectForm(); }
+function closeProjForm(){
+  projectFormContext=null;
+  document.getElementById('projOverlay').classList.remove('open');
+}
+function editProj(id){
+  const project=PROJECTS.find(row=>row.id===id);
+  if(project) showProjectForm(project);
+}
 async function saveProjItem(){
+  if(budgetModeEnabled()){
+    const context=projectFormContext;
+    if(!context||context.year!==CY){ alert('ปีงบประมาณเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่'); return; }
+    const name=document.getElementById('projName').value.trim();
+    const amount=Number(document.getElementById('projBudget').value);
+    if(!name){ alert('กรุณาระบุชื่อโครงการ'); return; }
+    if(!Number.isFinite(amount)||amount<0){ alert('กรุณาระบุงบประมาณที่ถูกต้อง'); return; }
+    try{
+      await BudgetActions.manageProject(context.project?'edit':'create',context.year,context.project,name,amount);
+    }catch(e){ alert('บันทึกไม่ได้: '+e.message); return; }
+    closeProjForm();
+    try{
+      await BudgetActions.loadCapabilities();
+      checkAdminSession();
+      await loadAll();
+    }catch(e){ alert('บันทึกโครงการแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้: '+e.message); }
+    return;
+  }
   if(!adminGuard()) return;
   const name=document.getElementById('projName').value.trim();
   if(!name){alert('กรุณาระบุชื่อโครงการ');return}
@@ -158,4 +200,62 @@ async function saveProjItem(){
     });
     await loadAll(); closeProjForm();
   }catch(e){ hide('loadingOverlay'); alert('บันทึกไม่ได้: '+e.message); }
+}
+
+const projectOwnersOpen=document.getElementById('project-owners-open');
+if(projectOwnersOpen?.addEventListener){
+  const modal=document.getElementById('project-owners-dialog');
+  const list=document.getElementById('project-owners-list');
+  const form=document.getElementById('project-owners-form');
+  const status=document.getElementById('project-owners-status');
+  const submit=form.querySelector('button');
+  let ownersContext;
+
+  projectOwnersOpen.addEventListener('click',async()=>{
+    const context=projectFormContext;
+    if(!context?.project||!budgetModeEnabled()||!BudgetActions.canManageYears()) return;
+    ownersContext=null;
+    submit.disabled=true;
+    list.replaceChildren();
+    status.textContent='กำลังโหลดรายชื่อ';
+    modal.showModal();
+    try{
+      const data=await BudgetActions.projectOwners(context.project.id);
+      if(!modal.open||projectFormContext!==context) return;
+      for(const entry of data.candidates){
+        const label=document.createElement('label');
+        const input=document.createElement('input');
+        input.type='checkbox';
+        input.value=entry.id;
+        input.checked=entry.owner===true;
+        label.append(input, ' '+entry.name);
+        const line=document.createElement('div');
+        line.append(label);
+        list.append(line);
+      }
+      ownersContext={context,version:data.version};
+      submit.disabled=false;
+      status.textContent='';
+    }catch(e){ status.textContent=e.message; }
+  });
+
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!ownersContext||ownersContext.context!==projectFormContext) return;
+    const {context,version}=ownersContext;
+    const ids=Array.from(list.querySelectorAll('input:checked'),input=>input.value).sort();
+    if(!ids.length){ status.textContent='กรุณาเลือกผู้รับผิดชอบอย่างน้อยหนึ่งคน'; return; }
+    submit.disabled=true;
+    try{
+      const saved=await BudgetActions.saveProjectOwners(context.project.id,version,ids);
+      if(projectFormContext===context){
+        context.project.updated_at=saved.version;
+        context.project.teacher_name=saved.teacher_name;
+        document.getElementById('projTeacher').value=saved.teacher_name;
+      }
+      modal.close();
+      await loadAll();
+    }catch(e){ status.textContent=e.message; }
+    finally{ submit.disabled=false; }
+  });
 }

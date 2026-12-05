@@ -3,7 +3,12 @@
 // =====================================================================
 const CFG_KEY = 'sb_config_v1';
 
+function budgetModeEnabled(){
+  return typeof BudgetActions!=='undefined'&&BudgetActions.enabled();
+}
+
 function getConfig(){
+  if(budgetModeEnabled()) return window.SchoolAuth ? {url:SchoolAuth.projectUrl} : null;
   try{ return JSON.parse(localStorage.getItem(CFG_KEY))||null }catch{ return null }
 }
 function setConfig(url,key){
@@ -17,6 +22,10 @@ function resetConfig(){
 
 // Supabase fetch wrapper
 async function sb(method, table, opts={}){
+  if(budgetModeEnabled()){
+    if(method!=='GET')throw new Error('กรุณาใช้คำสั่งที่เชื่อมกับบัญชีโรงเรียน');
+    return BudgetActions.readTable(table,opts.query);
+  }
   const cfg = getConfig();
   if(!cfg) throw new Error('No config');
   let url = `${cfg.url}/rest/v1/${table}`;
@@ -47,6 +56,7 @@ const DEL  = (t,q)     => sb('DELETE',t,{query:q});
 // RLS fix (2026-07-11): ทุกการเขียน/ลบข้อมูลต้องผ่าน RPC (SECURITY DEFINER function บน server)
 // แทนการยิง POST/PATCH/DELETE ตรงด้วย anon key — RPC เช็คสิทธิ์ฝั่ง server จริง ไม่ใช่แค่ client
 async function RPC(fnName, params={}){
+  if(budgetModeEnabled()) throw new Error('เมนูนี้ยังไม่ได้เชื่อมกับระบบบัญชีโรงเรียน');
   const cfg = getConfig();
   if(!cfg) throw new Error('No config');
   const res = await fetch(`${cfg.url}/rest/v1/rpc/${fnName}`, {

@@ -500,7 +500,9 @@ function renderExtCharts(list){
 }
 
 // ---------- FORM OPEN/CLOSE ----------
+let externalEditSnapshot;
 function openExtForm(id){
+  externalEditSnapshot=null;
   var overlay = document.getElementById('extOverlay');
   if(!overlay) return;
 
@@ -524,6 +526,7 @@ function openExtForm(id){
     document.getElementById('extFormTitle').textContent = 'แก้ไขรายการ';
     var tx = EXT_TRANSACTIONS.find(function(t){ return String(t.id) === String(id); });
     if(tx){
+      externalEditSnapshot={...tx};
       document.getElementById('extEditId').value = tx.id;
       document.getElementById('extDate').value   = tx.transaction_date || '';
       setExtType(tx.type || 'รายจ่าย');
@@ -545,6 +548,7 @@ function openExtForm(id){
 }
 
 function closeExtForm(){
+  externalEditSnapshot=null;
   document.getElementById('extOverlay')?.classList.remove('open');
 }
 
@@ -587,11 +591,18 @@ async function saveExtTransaction(){
 
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_save_external_transaction', {
-      p_id: editId || null, ...currentAuthParams(),
-      p_transaction_date: payload.transaction_date, p_type: payload.type,
-      p_category_id: payload.category_id, p_amount: payload.amount, p_note: payload.note
-    });
+    if(budgetModeEnabled()){
+      if(editId&&String(externalEditSnapshot?.id)!==String(editId)) throw new Error('กรุณาเปิดรายการล่าสุด');
+      await BudgetActions.external('save_entry',{
+        ...(editId&&{id:editId,version:externalEditSnapshot.version}),...payload
+      });
+    }else{
+      await RPC('fn_save_external_transaction', {
+        p_id: editId || null, ...currentAuthParams(),
+        p_transaction_date: payload.transaction_date, p_type: payload.type,
+        p_category_id: payload.category_id, p_amount: payload.amount, p_note: payload.note
+      });
+    }
     EXT_LOADED = false;
     await loadExternalData();
     closeExtForm();
@@ -604,6 +615,9 @@ async function saveExtTransaction(){
 // ---------- DELETE ----------
 function deleteExtTransaction(id){
   PENDING_DEL = { type:'external_transaction', id: id };
+  if(budgetModeEnabled()){
+    PENDING_DEL.external=EXT_TRANSACTIONS.find(t=>String(t.id)===String(id));
+  }
   document.getElementById('confirmMsg').textContent = 'ต้องการลบรายการนี้ออกจากระบบ?';
   document.getElementById('confirmOverlay').classList.add('open');
 }
@@ -679,7 +693,8 @@ async function saveExtCategory(){
 
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_save_external_category', { ...currentAuthParams(), p_name: name, p_type: type, p_sort_order: EXT_CATEGORIES.length+1 });
+    if(budgetModeEnabled())await BudgetActions.external('add_category',{name,type,sort_order:EXT_CATEGORIES.length+1});
+    else await RPC('fn_save_external_category', { ...currentAuthParams(), p_name: name, p_type: type, p_sort_order: EXT_CATEGORIES.length+1 });
     EXT_CATEGORIES = await GET('external_categories','select=*&order=sort_order') || [];
     hide('loadingOverlay');
     renderExtCatList();
@@ -697,7 +712,14 @@ async function deleteExtCategory(id){
   if(!confirm('ต้องการลบหมวดนี้?\n(รายการที่อยู่ในหมวดนี้จะยังคงอยู่ แต่ไม่มีหมวด)')) return;
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_delete_external_category', { p_id: id, ...currentAuthParams() });
+    if(budgetModeEnabled()){
+      const category=EXT_CATEGORIES.find(c=>String(c.id)===String(id));
+      if(!category)throw new Error('ไม่พบหมวดเงินจากหน้าที่เปิด กรุณาโหลดล่าสุด');
+      await BudgetActions.external('delete_category',{id,version:category.version});
+      await loadExternalData();
+    }else{
+      await RPC('fn_delete_external_category', { p_id: id, ...currentAuthParams() });
+    }
     EXT_CATEGORIES = await GET('external_categories','select=*&order=sort_order') || [];
     hide('loadingOverlay');
     renderExtCatList();

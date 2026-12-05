@@ -39,9 +39,17 @@ function canEditCurrentProcItem(){
   return canEdit(CURRENT_PROC_ITEM.projects?.teacher_name) || canEditModule('procurement');
 }
 
+let detailOpenRequest;
+let budgetDocumentVersion;
+
 async function openDetailForm(procItemId){
   const item = PROC.find(x => x.id === procItemId);
   if(!item) return;
+  const request={};
+  const useBudgetApi=typeof BudgetActions!=='undefined'&&BudgetActions.enabled();
+  detailOpenRequest=request;
+  budgetDocumentVersion=null;
+  let bundle;
   CURRENT_PROC_ITEM = item;
   CURRENT_DETAIL = null;
   CURRENT_SUB_ITEMS = [];
@@ -62,7 +70,15 @@ async function openDetailForm(procItemId){
   document.getElementById('procDetailOverlay').classList.add('open');
 
   try{
-    const rows = await GET('procurement_details', 'procurement_item_id=eq.'+procItemId+'&select=*');
+    let rows;
+    if(useBudgetApi){
+      bundle=await BudgetActions.documentBundle(item);
+      if(detailOpenRequest!==request) return;
+      rows=bundle.detail?[bundle.detail]:[];
+    } else {
+      rows=await GET('procurement_details','procurement_item_id=eq.'+procItemId+'&select=*');
+      if(detailOpenRequest!==request) return;
+    }
     if(rows && rows.length){
       // edit mode — เคยกรอกและออกเลขที่เอกสารแล้ว ล็อคเลขเดิมไว้ ห้ามออกเลขใหม่ทับ
       CURRENT_DETAIL = rows[0];
@@ -74,13 +90,16 @@ async function openDetailForm(procItemId){
     } else {
       // create mode — ยังไม่เคยกรอก แสดง preview เลขที่จะได้ ถ้ากด "บันทึก" ใน Stage 16
       // (เลขที่เอกสาร = seq ของรายการนี้ตรงๆ — ตรงกับ "ลำดับที่" ที่กรอกไว้ตอนเพิ่มรายการ, แก้ 2026-07-09)
-      const next = await getNextDocNumber(CY, item.type, item.seq);
+      const next = await getNextDocNumber(item.year_id||CY, item.type, item.seq);
+      if(detailOpenRequest!==request) return;
       document.getElementById('pd-docnumber').textContent = next.preview;
       document.getElementById('pd-docnumber-tag').textContent = '(preview — ยังไม่บันทึก)';
       populateVendorSelect(null);
       populateStaffSelects(null, null);
     }
   }catch(e){
+    if(detailOpenRequest!==request) return;
+    if(useBudgetApi) bundle=null;
     document.getElementById('pd-docnumber').textContent = '(โหลดไม่สำเร็จ: '+e.message+')';
     populateVendorSelect(null);
     populateStaffSelects(null, null);
@@ -88,13 +107,18 @@ async function openDetailForm(procItemId){
 
   // โหลดรายการย่อยที่เคยบันทึกไว้ (ถ้ามี) — ตาม CONSTRUCTION_PLAN Stage 15 BUILD spec
   try{
-    const subRows = await GET('procurement_sub_items', 'procurement_item_id=eq.'+procItemId+'&select=*&order=seq');
+    if(useBudgetApi&&!bundle?.version) throw new Error('โหลดข้อมูลเอกสารจากบัญชีโรงเรียนไม่สำเร็จ');
+    const subRows=useBudgetApi?bundle.items:
+      await GET('procurement_sub_items','procurement_item_id=eq.'+procItemId+'&select=*&order=seq');
+    if(detailOpenRequest!==request) return;
     CURRENT_SUB_ITEMS = (subRows||[]).map(function(r){
       return {id:r.id, seq:r.seq, description:r.description, unit:r.unit, quantity:Number(r.quantity), unit_price:Number(r.unit_price), amount:Number(r.amount)};
     });
     // snapshot id เดิมไว้ตอนโหลด — ใช้ตอน save (Stage 16) ลบชุดเดิมหลัง insert ชุดใหม่สำเร็จ (ดู saveDetailForm)
     CURRENT_SUB_ITEMS_ORIGINAL_IDS = CURRENT_SUB_ITEMS.map(function(r){ return r.id; }).filter(Boolean);
+    if(useBudgetApi) budgetDocumentVersion=bundle.version;
   }catch(e){
+    if(detailOpenRequest!==request) return;
     // scrutinize finding (2026-07-07, MAJOR): ห้าม swallow error เงียบๆ — ถ้า fetch ล้มเหลว (network/RLS/schema)
     // สำหรับ item ที่เคยมีรายการย่อยบันทึกไว้จริง ตารางจะโชว์ "ว่างเปล่า" เหมือนไม่เคยมีอะไร
     // ถ้ากด "บันทึก" ทับตอนนั้น จะเขียนทับข้อมูลเดิมด้วยค่าว่างแบบเงียบๆ (data loss)
@@ -107,6 +131,8 @@ async function openDetailForm(procItemId){
 }
 
 function closeDetailForm(){
+  detailOpenRequest=null;
+  budgetDocumentVersion=null;
   document.getElementById('procDetailOverlay').classList.remove('open');
 }
 
@@ -289,6 +315,28 @@ async function saveDetailForm(){
   PD_DATE_SEQUENCE.concat(PD_DATE_EXTRA).forEach(function(row){
     detailBody[row[1]] = document.getElementById(row[0]).value || null;
   });
+
+  if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
+    if(!budgetDocumentVersion){ alert('กรุณาโหลดข้อมูลเอกสารล่าสุดก่อนบันทึก'); return; }
+    const item=CURRENT_PROC_ITEM;
+    const openRequest=detailOpenRequest;
+    const {procurement_item_id,...details}=detailBody;
+    const lines=CURRENT_SUB_ITEMS.map(r=>({
+      description:r.description||'',unit:r.unit||'',quantity:Number(r.quantity),unit_price:Number(r.unit_price)
+    }));
+    show('loadingOverlay','flex');
+    try {
+      await BudgetActions.saveDocument(item,budgetDocumentVersion,details,lines);
+      if(detailOpenRequest!==openRequest) return;
+      showToast('บันทึกเอกสารพัสดุสำเร็จ');
+      await openDetailForm(item.id);
+    } catch(error) {
+      if(detailOpenRequest===openRequest)alert('บันทึกไม่สำเร็จ: '+error.message);
+    } finally {
+      hide('loadingOverlay');
+    }
+    return;
+  }
 
   show('loadingOverlay','flex');
   try{

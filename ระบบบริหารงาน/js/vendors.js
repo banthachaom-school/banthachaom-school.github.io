@@ -5,7 +5,23 @@
 // switchMgmtTab() คุมการสลับ sub-tab ของหน้า "จัดการข้อมูล" (บุคลากร <-> ร้านค้า)
 // =====================================================================
 
+let vendorDirectoryRows=[];
+let vendorEditVersion;
+function canManageVendorForm(){
+  return budgetModeEnabled()?BudgetActions.canManageVendors():isAdminIdentity();
+}
+
 function switchMgmtTab(tab){
+  if(budgetModeEnabled()){
+    if(tab==='staff'&&!BudgetActions.canManageStaff())return;
+    if(tab==='vendors'){
+      if(!BudgetActions.canManageVendors())return;
+      BudgetActions.vendorDirectory().then(rows=>{
+        vendorDirectoryRows=rows;
+        renderVendorsTable();
+      }).catch(error=>alert('โหลดรายชื่อผู้ค้าไม่ได้: '+error.message));
+    }
+  }
   document.querySelectorAll('[data-mtab]').forEach(function(btn){
     btn.classList.toggle('active', btn.dataset.mtab === tab);
   });
@@ -19,14 +35,15 @@ function renderVendorsTable(){
   const tbody = document.getElementById('vendors-tbody');
   if(!tbody) return;
   const q = (document.getElementById('vendorSearch')?.value || '').trim().toLowerCase();
-  const list = !q ? VENDORS_LIST : VENDORS_LIST.filter(function(v){
+  const source=budgetModeEnabled()?vendorDirectoryRows:VENDORS_LIST;
+  const list = !q ? source : source.filter(function(v){
     return (v.name||'').toLowerCase().indexOf(q) >= 0 ||
            (v.type||'').toLowerCase().indexOf(q) >= 0 ||
            (v.province||'').toLowerCase().indexOf(q) >= 0;
   });
   if(!list.length){
     tbody.innerHTML = '<tr><td colspan="4" class="no-data">'+
-      (VENDORS_LIST.length ? 'ไม่พบร้านค้าที่ค้นหา' : 'ยังไม่มีข้อมูลร้านค้า กด "+ เพิ่มร้านค้า" เพื่อเริ่ม')+
+      (source.length ? 'ไม่พบร้านค้าที่ค้นหา' : 'ยังไม่มีข้อมูลร้านค้า กด "+ เพิ่มร้านค้า" เพื่อเริ่ม')+
       '</td></tr>';
     return;
   }
@@ -40,7 +57,7 @@ function renderVendorsTable(){
   }).join('');
   tbody.querySelectorAll('[data-vendor-edit]').forEach(function(btn){
     btn.addEventListener('click', function(){
-      const vendor = VENDORS_LIST.find(function(v){ return String(v.id)===btn.dataset.vendorEdit; });
+      const vendor = source.find(function(v){ return String(v.id)===btn.dataset.vendorEdit; });
       if(vendor) editVendor(vendor.id);
     });
   });
@@ -52,7 +69,8 @@ function filterVendors(){
 
 function openVendorForm(){
   if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลร้านค้าได้'); return; }
+  if(!canManageVendorForm()){ alert('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
+  vendorEditVersion=null;
   document.getElementById('vendorEditId').value = '';
   document.getElementById('vendorName').value = '';
   document.getElementById('vendorContact').value = '';
@@ -74,11 +92,24 @@ function openVendorForm(){
 }
 
 function closeVendorForm(){
+  vendorEditVersion=null;
   document.getElementById('vendorOverlay').classList.remove('open');
 }
 
-function editVendor(id){
-  const v = VENDORS_LIST.find(x => x.id === id);
+async function editVendor(id){
+  let v;
+  try {
+    if(budgetModeEnabled()){
+      if(!canManageVendorForm())throw new Error('ต้องใช้สิทธิ์ผู้ดูแลระบบที่ยืนยันตัวตนสองขั้น');
+      v=await BudgetActions.vendorPrivate(id);
+      vendorEditVersion=v.version;
+    }else{
+      v=VENDORS_LIST.find(x=>x.id===id);
+    }
+  } catch(error) {
+    alert('เปิดข้อมูลผู้ค้าไม่ได้: '+error.message);
+    return;
+  }
   if(!v) return;
   document.getElementById('vendorEditId').value = id;
   document.getElementById('vendorName').value = v.name || '';
@@ -102,7 +133,7 @@ function editVendor(id){
 
 async function saveVendorItem(){
   if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลร้านค้าได้'); return; }
+  if(!canManageVendorForm()){ alert('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
   const name = document.getElementById('vendorName').value.trim();
   if(!name) return alert('กรุณาระบุชื่อร้านค้า/ผู้รับจ้าง');
 
@@ -127,14 +158,20 @@ async function saveVendorItem(){
   const editId = document.getElementById('vendorEditId').value;
   show('loadingOverlay','flex');
   try{
-    await RPC('fn_save_vendor', {
-      p_id: editId || null, ...currentAuthParams(),
-      p_name: body.name, p_contact_name: body.contact_name, p_type: body.type, p_tax_id: body.tax_id,
-      p_address_no: body.address_no, p_moo: body.moo, p_tambon: body.tambon, p_amphoe: body.amphoe,
-      p_province: body.province, p_postcode: body.postcode, p_phone: body.phone,
-      p_bank_acct_no: body.bank_acct_no, p_bank_acct_name: body.bank_acct_name,
-      p_bank_name: body.bank_name, p_bank_branch: body.bank_branch
-    });
+    if(budgetModeEnabled()){
+      if(editId&&!vendorEditVersion)throw new Error('กรุณาเปิดข้อมูลผู้ค้าจากรายการล่าสุด');
+      await BudgetActions.saveVendor(editId||null,editId?vendorEditVersion:null,body);
+      vendorDirectoryRows=await BudgetActions.vendorDirectory();
+    }else{
+      await RPC('fn_save_vendor', {
+        p_id: editId || null, ...currentAuthParams(),
+        p_name: body.name, p_contact_name: body.contact_name, p_type: body.type, p_tax_id: body.tax_id,
+        p_address_no: body.address_no, p_moo: body.moo, p_tambon: body.tambon, p_amphoe: body.amphoe,
+        p_province: body.province, p_postcode: body.postcode, p_phone: body.phone,
+        p_bank_acct_no: body.bank_acct_no, p_bank_acct_name: body.bank_acct_name,
+        p_bank_name: body.bank_name, p_bank_branch: body.bank_branch
+      });
+    }
     VENDORS_LIST = await GET('vendors','select=*&order=name') || [];
     hide('loadingOverlay');
     renderVendorsTable();

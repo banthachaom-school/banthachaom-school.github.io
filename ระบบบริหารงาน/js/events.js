@@ -119,6 +119,7 @@ const finTypeEl    = document.getElementById('finType');
 const finProjectEl = document.getElementById('finProject');
 if(finTypeEl)    finTypeEl.addEventListener('change', toggleFinProcGroup);
 if(finProjectEl) finProjectEl.addEventListener('change', ()=>{ if(document.getElementById('finType').value==='จ่าย') populateProcDropdown(); });
+document.getElementById('finProcItem')?.addEventListener('change', syncFinanceProjectFromProcurement);
 
 ['proc-search','proc-ftype','proc-fstatus','proc-fproject'].forEach(id=>{
   const el=document.getElementById(id);

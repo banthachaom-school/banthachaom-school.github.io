@@ -23,11 +23,19 @@ function setAdminMode(on){
 // เดิมชื่อ checkAdminSession() ตรวจรหัสผ่านรวม — ตอนนี้แค่ sync IS_ADMIN ให้ตรงกับว่าเลือกตัวตนไว้แล้วหรือยัง
 // (เก็บชื่อฟังก์ชันเดิมไว้เพื่อไม่ต้องแก้ init.js/connectSupabase() ที่เรียกอยู่)
 function checkAdminSession(){
+  if(budgetModeEnabled()){
+    setAdminMode(BudgetActions.canWrite('procurement')||BudgetActions.canWrite('finance'));
+    return;
+  }
   setAdminMode(!!sessionStorage.getItem(CURRENT_STAFF_KEY));
 }
 
 function adminGuard(){
   if(!IS_ADMIN){
+    if(budgetModeEnabled()){
+      showToast('บัญชีโรงเรียนนี้ไม่มีสิทธิ์บันทึก');
+      return false;
+    }
     showToast('กรุณาเลือกตัวตนก่อนดำเนินการ');
     openTeacherSelector();
     return false;
@@ -39,6 +47,7 @@ function adminGuard(){
 // เพราะหน้านั้นไม่ delegate ผ่าน module flag (Q6-6) ต้องเป็นตัวตน ADMIN ที่ผ่าน PIN แล้วเท่านั้น
 // ต่างจาก IS_ADMIN ทั่วไปที่ตอนนี้แปลว่า "เลือกตัวตนแล้ว" (ครูคนไหนก็ได้)
 function isAdminIdentity(){
+  if(budgetModeEnabled())return false;
   return sessionStorage.getItem(CURRENT_STAFF_KEY) === 'ADMIN';
 }
 
@@ -60,6 +69,7 @@ function currentAuthParams(){
 }
 
 function openTeacherSelector(){
+  if(budgetModeEnabled())return;
   const sel = document.getElementById('teacherSelectDropdown');
   if(!sel) return;
   const activeStaff = (STAFF_LIST||[]).filter(s => s.is_active !== false);
@@ -167,6 +177,12 @@ function finalizeTeacherSelection(val){
 function updateStaffHeaderDisplay(){
   const el = document.getElementById('current-staff-label');
   if(!el) return;
+  if(budgetModeEnabled()){
+    el.textContent='ใช้บัญชีโรงเรียน';
+    const switcher=document.getElementById('nav-lock-btn');
+    if(switcher)switcher.hidden=true;
+    return;
+  }
   const currentId = sessionStorage.getItem(CURRENT_STAFF_KEY);
   if(!currentId){ el.textContent = ''; return; }
   if(currentId === 'ADMIN'){ el.textContent = 'เข้าสู่ระบบในฐานะ: ผู้ดูแลระบบ'; return; }
@@ -178,6 +194,7 @@ function updateStaffHeaderDisplay(){
 // เพราะ teacher_name จริงใน DB ไม่มี space คั่นระหว่าง prefix กับชื่อ เช่น "นางกาญจนา บุญเกตุ"
 // ในขณะที่ staff.prefix/staff.name เป็นคนละ field — ต่อแบบ prefix+' '+name เดิมจะไม่ match เลยสักคน)
 function canEdit(projectTeacherName){
+  if(budgetModeEnabled())return false;
   const currentId = sessionStorage.getItem(CURRENT_STAFF_KEY);
   if(!currentId || currentId === 'ADMIN') return true;
   const staff = (STAFF_LIST||[]).find(s => s.id === currentId);
@@ -191,6 +208,7 @@ function canEdit(projectTeacherName){
 // staff ทั่วไปแก้ได้เฉพาะโมดูลที่ติ๊กไว้ในหน้าจัดการข้อมูล → บุคลากร (can_edit_procurement / can_edit_finance)
 // หมายเหตุ: ไม่ครอบคลุมหน้า "⚙️ จัดการข้อมูล" เอง (staff/vendors CRUD) — หน้านั้นผูกกับ isAdminIdentity() โดยเฉพาะ ไม่ delegate ผ่าน flag นี้
 function canEditModule(moduleName){
+  if(budgetModeEnabled())return BudgetActions.canWrite(moduleName);
   const currentId = sessionStorage.getItem(CURRENT_STAFF_KEY);
   if(currentId === 'ADMIN') return true;
   const staff = (STAFF_LIST||[]).find(s => s.id === currentId);
@@ -207,6 +225,7 @@ function canEditModule(moduleName){
 // ("นางธนาเนตร อยู่เย็น และนางสาวดาริกา รอดไผ่" ฯลฯ) ไม่มีใครเห็นเลยสักคน (พบระหว่าง scrutinize 2026-07-06)
 // ปุ่มแก้ไข/ลบยังใช้ canEdit() เทียบเป๊ะเหมือนเดิม — ฟังก์ชันนี้ใช้แค่ "มองเห็น" เท่านั้น
 function canViewProject(teacherName){
+  if(budgetModeEnabled())return true; // The workspace API has already applied row scope.
   if(canEditModule('procurement') || canEditModule('finance')) return true;
   const currentId = sessionStorage.getItem(CURRENT_STAFF_KEY);
   if(!currentId) return true; // ยังไม่เลือกตัวตน — fallback เดิมของ Stage 13 (soft-open)
@@ -219,15 +238,30 @@ function canViewProject(teacherName){
 // สลับหน้าพัสดุ/การเงิน/เงินนอก ระหว่าง "เต็ม" (มีสิทธิ์แก้ไข) กับ "สรุปเท่านั้น" (ไม่มีสิทธิ์)
 // เรียกซ้ำได้ปลอดภัย (idempotent) — เรียกจาก loadAll() ตอนเริ่ม และ finalizeTeacherSelection() ตอนสลับตัวตน
 function applyModulePermissionUI(){
+  const mfaButton=document.getElementById('budget-mfa-open');
+  if(mfaButton) mfaButton.hidden=!budgetModeEnabled()||!BudgetActions.needsAdminMfa();
   // หมายเหตุสำคัญ: canEditModule() เดิมออกแบบมาเพื่อกัน "แก้ไข" เท่านั้น — คนที่ยังไม่ได้ล็อกอิน/ยังไม่เลือกตัวตน
   // (currentId ว่าง) จะได้ false เสมอ ซึ่งถูกต้องสำหรับสิทธิ์แก้ไข แต่ระบบนี้ตั้งใจให้ "ดู" ได้แบบ public
   // (ดู comment หัวไฟล์ "view-only public") — ถ้าใช้ canEditModule() ตรงๆ มาคุมการ "มองเห็น" หน้าเต็ม/สรุป
   // จะกลายเป็นซ่อนข้อมูลจากผู้เยี่ยมชมทั่วไปที่ยังไม่ล็อกอินเลย ซึ่งไม่ใช่สิ่งที่ Pam ขอ (ขอบเขตคือ
   // "ครูคนที่ไม่ได้เลือกไว้" = ล็อกอินแล้วแต่ไม่มี flag) จึงต้อง fail-open เมื่อยังไม่มี currentId เลย
   // ให้สอดคล้องกับ canViewProject() ที่ fail-open กรณีเดียวกันอยู่แล้ว (พบระหว่าง scrutinize 2026-07-06)
+  const budgetMode=budgetModeEnabled();
   const hasIdentity = !!sessionStorage.getItem(CURRENT_STAFF_KEY);
-  const canProc = !hasIdentity || canEditModule('procurement');
-  const canFin  = !hasIdentity || canEditModule('finance');
+  const canProc = budgetMode ? true : !hasIdentity || canEditModule('procurement');
+  const canFin = budgetMode ? BudgetActions.canReadFinance() : !hasIdentity || canEditModule('finance');
+  const canWriteProc=budgetMode?canEditModule('procurement'):canProc;
+  const canWriteFin=budgetMode?canEditModule('finance'):canFin;
+  if(budgetMode){
+    document.querySelectorAll('[data-page="external"]').forEach(el=>{el.hidden=!canFin;});
+    const yearButton=document.querySelector('[data-ui-click="openYearModal"]');
+    if(yearButton) yearButton.hidden=!BudgetActions.canManageYears();
+    const projectButton=document.querySelector('[data-ui-click="openProjectForm"]');
+    if(projectButton){
+      projectButton.classList.remove('admin-only');
+      projectButton.hidden=!BudgetActions.canCreateProject();
+    }
+  }
 
   // ---- พัสดุ ----
   const procWrap = document.getElementById('proc-detail-wrap');
@@ -236,8 +270,8 @@ function applyModulePermissionUI(){
   if(procNote) procNote.style.display = canProc ? 'none' : '';
   const procBtnAdd    = document.getElementById('proc-btn-add');
   const procBtnImport = document.getElementById('proc-btn-import');
-  if(procBtnAdd)    procBtnAdd.style.display    = canProc ? '' : 'none';
-  if(procBtnImport) procBtnImport.style.display = canProc ? '' : 'none';
+  if(procBtnAdd)    procBtnAdd.style.display    = canWriteProc ? '' : 'none';
+  if(procBtnImport) procBtnImport.style.display = canWriteProc ? '' : 'none';
 
   // ---- การเงิน ----
   const finDailyBtn = document.getElementById('fin-tab-daily-btn');
@@ -246,8 +280,8 @@ function applyModulePermissionUI(){
   if(finTxBtn)    finTxBtn.style.display    = canFin ? '' : 'none';
   const finBtnAdd    = document.getElementById('fin-btn-add');
   const finBtnImport = document.getElementById('fin-btn-import');
-  if(finBtnAdd)    finBtnAdd.style.display    = canFin ? '' : 'none';
-  if(finBtnImport) finBtnImport.style.display = canFin ? '' : 'none';
+  if(finBtnAdd)    finBtnAdd.style.display    = canWriteFin ? '' : 'none';
+  if(finBtnImport) finBtnImport.style.display = canWriteFin ? '' : 'none';
   if(!canFin && typeof switchFinTab === 'function') switchFinTab('balance');
 
   // ---- เงินนอก (bundle ไปกับ flag "การเงิน" — Q6-2) ----
@@ -257,14 +291,21 @@ function applyModulePermissionUI(){
   if(extMonthlyBtn) extMonthlyBtn.style.display = canFin ? '' : 'none';
   const extBtnAdd = document.getElementById('ext-btn-add');
   const extBtnCat = document.getElementById('ext-btn-cat');
-  if(extBtnAdd) extBtnAdd.style.display = canFin ? '' : 'none';
-  if(extBtnCat) extBtnCat.style.display = canFin ? '' : 'none';
+  if(extBtnAdd) extBtnAdd.style.display = canWriteFin ? '' : 'none';
+  if(extBtnCat) extBtnCat.style.display = canWriteFin ? '' : 'none';
   if(!canFin && typeof switchExtTab === 'function') switchExtTab('charts');
 
   // ---- ⚙️ จัดการข้อมูล — ยังผูกกับตัวตน ADMIN เท่านั้น (Q6-6, ไม่ delegate ผ่าน module flag) ----
   // ตัดรหัสผ่านรวมออกแล้ว (2026-07-07) ทำให้ IS_ADMIN/.admin-only เปิดให้ทุกตัวตนที่เลือกแล้วเห็น
   // ต้องซ่อน nav-tab นี้แยกต่างหากด้วย isAdminIdentity() ไม่งั้นครูทั่วไปจะเห็น/กดเข้าได้
-  const isAdmin = isAdminIdentity();
+  const isAdmin = budgetMode?BudgetActions.canManageVendors():isAdminIdentity();
+  if(budgetMode){
+    document.querySelectorAll('[data-ui-click="openAdminPinSetupModal"]').forEach(el=>{el.hidden=true;});
+    const staffTab=document.querySelector('[data-mtab="staff"]');
+    if(staffTab) staffTab.hidden=!BudgetActions.canManageStaff();
+    const staffNote=document.getElementById('staffDirectoryNote');
+    if(staffNote) staffNote.style.display=BudgetActions.canManageStaff()?'':'none';
+  }
   document.querySelectorAll('[data-page="manage"]').forEach(function(el){ el.style.display = isAdmin ? '' : 'none'; });
   // ป้องกันการ "ค้าง" หน้า จัดการข้อมูล ไว้ตอนสลับตัวตนจาก ADMIN ไปเป็นครูทั่วไป (เช่น เปลี่ยนตัวตนโดยไม่ได้ออกจากหน้านี้ก่อน)
   // ถ้าไม่เช็คตรงนี้ เนื้อหาหน้าจะยังค้างแสดงอยู่ (มี class active) แม้ nav-tab จะถูกซ่อนไปแล้วก็ตาม

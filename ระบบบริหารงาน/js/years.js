@@ -40,12 +40,26 @@ function renderYearList(){
     });
   });
 }
-function openYearModal(){ renderYearList(); document.getElementById('yearOverlay').classList.add('open'); setTimeout(()=>document.getElementById('newYear').focus(),100); }
+function openYearModal(){
+  if(budgetModeEnabled()&&!BudgetActions.canManageYears()) return;
+  renderYearList();
+  document.getElementById('yearOverlay').classList.add('open');
+  setTimeout(()=>document.getElementById('newYear').focus(),100);
+}
 function closeYearModal(){ document.getElementById('yearOverlay').classList.remove('open'); }
 
 // RLS fix (2026-07-11): ลบปีงบยกระดับเป็น Tier 2 (ต้อง Admin PIN) — เดิมกันแค่ adminGuard() (เลือกตัวตนแล้ว)
 // ทั้งที่ลบปีงบ = ลบโครงการ/พัสดุ/การเงินทั้งปีทิ้งแบบ cascade เป็น one-way door จริง (ตัดสินใจ Pam 2026-07-11)
 async function deleteYear(id, yearBe){
+  if(budgetModeEnabled()){
+    if(!BudgetActions.canManageYears()||id===CY||!confirm(`ลบปีงบประมาณ ${yearBe}? ระบบลบได้เฉพาะปีที่ยังไม่มีโครงการ พัสดุ และการเงิน`)) return;
+    try{
+      await BudgetActions.manageYear('delete',yearBe,id);
+      await loadYears();
+      renderYearList();
+    }catch(e){ alert(e.message); }
+    return;
+  }
   if(!adminGuard()) return;
   if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่ลบปีงบประมาณได้'); return; }
   if(!confirm(`ลบปีงบประมาณ ${yearBe}?\n⚠️ ข้อมูลโครงการ พัสดุ และการเงินในปีนี้จะถูกลบทั้งหมด`)) return;
@@ -57,6 +71,23 @@ async function deleteYear(id, yearBe){
   }catch(e){ alert('ลบไม่ได้: '+e.message); }
 }
 async function addYear(){
+  if(budgetModeEnabled()){
+    if(!BudgetActions.canManageYears()) return;
+    const year=Number(document.getElementById('newYear').value);
+    if(!Number.isInteger(year)||year<2560||year>2599){ alert('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }
+    try{
+      const saved=await BudgetActions.manageYear('add',year);
+      CY=saved.id;
+      CYbe=saved.year_be;
+      FINANCE_LOADED=false;
+      FINANCE_TRANSACTIONS=[];
+      await loadYears();
+      await loadAll();
+      if(document.getElementById('page-finance')?.classList.contains('active')) await loadFinanceData();
+      closeYearModal();
+    }catch(e){ alert(e.message); }
+    return;
+  }
   if(!adminGuard()) return;
   const y = parseInt(document.getElementById('newYear').value);
   if(!y||y<2560||y>2599){ alert('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }

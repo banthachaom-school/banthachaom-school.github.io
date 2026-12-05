@@ -5,10 +5,16 @@ async function init(){
   const cfg = getConfig();
   if(!cfg){
     hide('loadingOverlay');
-    show('setupScreen','block');
+    if(budgetModeEnabled()){
+      show('budgetLoginScreen','block');
+      document.getElementById('budgetLoginStatus').textContent='ยังโหลดระบบบัญชีโรงเรียนไม่ได้ กรุณาเปิดหน้าใหม่';
+    }else{
+      show('setupScreen','block');
+    }
     return;
   }
   try{
+    if(budgetModeEnabled()) await BudgetActions.loadCapabilities();
     await loadYears();
     hide('loadingOverlay');
     show('mainApp');
@@ -20,6 +26,11 @@ async function init(){
     // จะเปิดเองเมื่อเข้าเมนูพัสดุ/การเงิน/เงินนอก (goPage() ใน js/navigation.js) หรือกด adminGuard() ที่ล้มเหลว
   }catch(e){
     hide('loadingOverlay');
+    if(budgetModeEnabled()){
+      show('budgetLoginScreen','block');
+      document.getElementById('budgetLoginStatus').textContent=e.message;
+      return;
+    }
     show('setupScreen','block');
     document.getElementById('setupError').style.display='block';
     document.getElementById('setupError').textContent = 'เชื่อมต่อไม่ได้: '+e.message+' — กรุณาตรวจสอบ URL และ Key';

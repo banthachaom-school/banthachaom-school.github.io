@@ -50,10 +50,12 @@ function parseCSVText(text){
 
 // ---------- อ่านไฟล์และแสดง preview ----------
 function onImportFileChange(input){
+  IMPORT_ROWS = [];
   var file = input.files[0];
   if(!file) return;
 
   var status = document.getElementById('importStatus');
+  document.getElementById('importConfirmBtn').style.display = 'none';
   status.textContent = 'กำลังอ่านไฟล์...';
 
   var reader = new FileReader();
@@ -119,7 +121,16 @@ function onImportFileChange(input){
 
       // แสดง preview
       _renderImportPreview(IMPORT_ROWS);
-      status.textContent = 'พบ '+IMPORT_ROWS.length+' รายการ (จาก '+dataRows.length+' แถว)';
+      var unmatchedProjects = _getUnmatchedProjectRows(IMPORT_ROWS);
+      if(unmatchedProjects.length){
+        status.textContent = '❌ ยังนำเข้าไม่ได้: '+unmatchedProjects.length+' รายการไม่มีโครงการหรือชื่อโครงการไม่ตรง กรุณาแก้ไฟล์แล้วเลือกใหม่';
+        return;
+      }
+      if(_hasWithdrawalRows(IMPORT_ROWS)){
+        status.textContent = 'ยังนำเข้าไม่ได้: พบรายการเบิกแล้วหรือเลขใบเบิก กรุณาใช้ไฟล์รายการรอเบิกเท่านั้น';
+        return;
+      }
+      status.textContent = 'พบ '+IMPORT_ROWS.length+' รายการ (จาก '+dataRows.length+' แถว) — โครงการครบทุกแถว';
       document.getElementById('importConfirmBtn').style.display = 'inline-block';
 
     }catch(err){
@@ -141,8 +152,17 @@ function _colIdx(header, aliases){
 
 function _findProjId(name){
   if(!name) return null;
-  var p = PROJECTS.find(function(p){ return p.name === name; });
+  var normalizedName = _normalizeProjectName(name);
+  var p = PROJECTS.find(function(p){ return _normalizeProjectName(p.name) === normalizedName; });
   return p ? p.id : null;
+}
+
+function _normalizeProjectName(name){
+  return String(name || '').normalize('NFC').trim().replace(/\s+/g, ' ');
+}
+
+function _getUnmatchedProjectRows(rows){
+  return rows.filter(function(row){ return !row.project_id; });
 }
 
 function _parseDate(raw){
@@ -159,7 +179,10 @@ function _parseDate(raw){
 }
 
 function _renderImportPreview(rows){
-  var preview = rows.slice(0,5);
+  // แสดงแถวที่ต้องแก้ก่อน เพื่อไม่ให้ unmatched project ซ่อนอยู่หลัง 5 แถวแรก
+  var unmatched = _getUnmatchedProjectRows(rows);
+  var matched = rows.filter(function(row){ return row.project_id; });
+  var preview = unmatched.concat(matched).slice(0,5);
   var target = document.getElementById('importPreview');
   var wrap = document.createElement('div');
   wrap.style.overflowX = 'auto';
@@ -193,6 +216,12 @@ function _renderImportPreview(rows){
   table.appendChild(tbody);
   wrap.appendChild(table);
   target.replaceChildren(wrap);
+  if(unmatched.length){
+    var warning = document.createElement('p');
+    warning.style.cssText = 'font-size:12px;color:var(--signal);margin-top:8px;font-weight:700';
+    warning.textContent = 'ต้องแก้โครงการ '+unmatched.length+' รายการก่อนนำเข้า';
+    target.appendChild(warning);
+  }
   if(rows.length>5){
     var more = document.createElement('p');
     more.style.cssText = 'font-size:11px;color:var(--muted);margin-top:6px';
@@ -201,10 +230,38 @@ function _renderImportPreview(rows){
   }
 }
 
+function _hasWithdrawalRows(rows){
+  return rows.some(row => row.withdraw_status !== 'ยังไม่เบิก' || String(row.withdraw_no ?? '').trim() !== '');
+}
+
 // ---------- ยืนยัน import ----------
 async function confirmImport(){
   if(!adminGuard()) return;
+  if(!canEditModule('procurement')){ alert('คุณไม่มีสิทธิ์นำเข้าข้อมูลพัสดุ'); return; }
   if(!IMPORT_ROWS.length){ alert('ไม่มีข้อมูลที่จะนำเข้า'); return; }
+  const importYear=CY;
+  const rows=IMPORT_ROWS.slice();
+  if(_hasWithdrawalRows(rows)){
+    document.getElementById('importStatus').textContent = 'ยกเลิกการนำเข้า: ใช้ไฟล์รายการรอเบิกเท่านั้น';
+    alert('ยังนำเข้าไม่ได้: พบรายการเบิกแล้วหรือเลขใบเบิก');
+    return;
+  }
+
+  // Defense in depth: ปุ่มถูกซ่อนเมื่อ preview ไม่ผ่าน แต่ห้ามพึ่ง UI อย่างเดียว
+  // เพราะฟังก์ชันยังอาจถูกเรียกจาก console หรือ state เปลี่ยนก่อนกดยืนยัน
+  var unmatchedProjects = _getUnmatchedProjectRows(rows);
+  if(unmatchedProjects.length){
+    document.getElementById('importStatus').textContent = '❌ ยกเลิกการนำเข้า: ต้องระบุโครงการให้ครบทุกแถว';
+    alert('ยังนำเข้าไม่ได้: กรุณาระบุโครงการให้ครบทุกแถว');
+    return;
+  }
+  const allowedProjects=new Set(PROJECTS.filter(project=>String(project.year_id)===String(importYear))
+    .map(project=>String(project.id)));
+  if(rows.some(row=>!allowedProjects.has(String(row.project_id)))){
+    document.getElementById('importStatus').textContent='ยกเลิกการนำเข้า: พบโครงการต่างปีหรือถูกแก้ไข';
+    alert('พบโครงการที่ไม่อยู่ในปีงบประมาณที่เลือก กรุณาเปิดไฟล์เพื่อตรวจใหม่');
+    return;
+  }
 
   var status = document.getElementById('importStatus');
   var btn    = document.getElementById('importConfirmBtn');
@@ -212,22 +269,46 @@ async function confirmImport(){
   btn.textContent = 'กำลังนำเข้า...';
   show('loadingOverlay','flex');
 
-  var ok = 0; var fail = 0;
+  if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
+    try {
+      const result=await BudgetActions.importPending(importYear,rows.map((r,i)=>({
+        seq:r.seq||(i+1),type:r.type,title:r.title,project_id:r.project_id,
+        person:r.person||null,budget_source:null,report_date:r.report_date||null,
+        amount:r.amount||0,withdraw_status:r.withdraw_status,withdraw_no:r.withdraw_no||null,remark:r.remark||null
+      })));
+      status.textContent='นำเข้าสำเร็จ '+result.items.length+' รายการ';
+      await loadAll();
+      setTimeout(closeImportModal,1500);
+    } catch(error) {
+      status.textContent='ตรวจผลการนำเข้า: '+error.message;
+    } finally {
+      hide('loadingOverlay');
+      btn.disabled=false;
+      btn.textContent='นำเข้าข้อมูล';
+    }
+    return;
+  }
+
+  var ok = 0; var fail = 0; var refreshMessage = '';
   var authP = currentAuthParams();
-  for(var i=0; i<IMPORT_ROWS.length; i++){
-    var r = IMPORT_ROWS[i];
+  for(var i=0; i<rows.length; i++){
+    var r = rows[i];
     if(!r.title) continue;
     try{
       await RPC('fn_save_procurement_item', {
         p_id: null, ...authP,
-        p_year_id: CY, p_seq: r.seq || (i+1), p_type: r.type, p_title: r.title,
-        p_project_id: r.project_id || null, p_person: r.person || null, p_budget_source: null,
+        p_year_id: importYear, p_seq: r.seq || (i+1), p_type: r.type, p_title: r.title,
+        p_project_id: r.project_id, p_person: r.person || null, p_budget_source: null,
         p_report_date: r.report_date || null, p_amount: r.amount || 0,
         p_withdraw_status: r.withdraw_status, p_withdraw_no: r.withdraw_no || null, p_remark: r.remark || null
       });
       ok++;
     }catch(e){
       fail++;
+      if(e.message === 'budget_client_refresh_required'){
+        refreshMessage = ' ระบบหยุดนำเข้า กรุณาโหลดหน้าใหม่และตรวจรายการที่บันทึกแล้วก่อนลองอีกครั้ง';
+        break;
+      }
     }
   }
 
@@ -235,11 +316,11 @@ async function confirmImport(){
   btn.disabled = false;
   btn.textContent = 'นำเข้าข้อมูล';
 
-  status.textContent = '✅ นำเข้าสำเร็จ '+ok+' รายการ'+(fail?' (ล้มเหลว '+fail+')':'');
+  status.textContent = 'นำเข้าสำเร็จ '+ok+' รายการ'+(fail?' (ล้มเหลว '+fail+')':'')+refreshMessage;
 
   if(ok > 0){
     await loadAll();
-    setTimeout(closeImportModal, 1500);
+    if(!refreshMessage) setTimeout(closeImportModal, 1500);
   }
 }
 
@@ -451,13 +532,20 @@ async function confirmExcelImport(){
   for(var i=0; i<matched.length; i++){
     var r = matched[i];
     try{
-      await RPC('fn_save_finance_transaction', {
-        p_id: null, ...authP,
-        p_year_id: CY, p_transaction_date: date, p_transaction_type: 'ยอดยกมา',
-        p_fund_category_id: r.fund_id, p_project_id: null, p_procurement_id: null,
-        p_holding_type: r.holding_type, p_document_no: null,
-        p_description: 'ยอดยกมา (นำเข้าจาก Excel)', p_amount: r.amount, p_remark: 'import: '+r.fund_name
-      });
+      if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
+        await BudgetActions.financeGeneral('save',CY,{
+          date,type:'ยอดยกมา',fund_id:r.fund_id,holding:r.holding_type,amount:r.amount,
+          description:'ยอดยกมา (นำเข้าจาก Excel)',remark:'import: '+r.fund_name
+        });
+      } else {
+        await RPC('fn_save_finance_transaction', {
+          p_id: null, ...authP,
+          p_year_id: CY, p_transaction_date: date, p_transaction_type: 'ยอดยกมา',
+          p_fund_category_id: r.fund_id, p_project_id: null, p_procurement_id: null,
+          p_holding_type: r.holding_type, p_document_no: null,
+          p_description: 'ยอดยกมา (นำเข้าจาก Excel)', p_amount: r.amount, p_remark: 'import: '+r.fund_name
+        });
+      }
       ok++;
     }catch(e){ fail++; if(!firstErr) firstErr = e.message; }
   }
