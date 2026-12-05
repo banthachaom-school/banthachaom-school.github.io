@@ -306,7 +306,11 @@ function closeProcForm(){
   procurementFormSnapshot=null;
   document.getElementById('procOverlay').classList.remove('open');
 }
-function toggleWD(){ document.getElementById('withdrawGroup').style.opacity=document.getElementById('pStatus').value==='เบิกแล้ว'?'1':'0.4'; }
+function toggleWD(){
+  const paid=document.getElementById('pStatus').value==='เบิกแล้ว';
+  document.getElementById('withdrawGroup').style.opacity=paid?'1':'0.4';
+  document.getElementById('pWithdrawNo').disabled=!paid||Boolean(document.getElementById('procEditId').value);
+}
 function editProc(id){
   const i=PROC.find(x=>x.id===id); if(!i)return;
   procurementFormYear=CY;
@@ -342,8 +346,13 @@ async function saveProcItem(){
   const original=eid?PROC.find(item=>String(item.id)===eid&&String(item.year_id)===String(CY)):null;
   if(eid&&!original){ alert('ไม่พบรายการในปีงบที่เลือก กรุณาโหลดข้อมูลแล้วเปิดฟอร์มใหม่'); return; }
   const paid=original?.withdraw_status==='เบิกแล้ว';
-  const seq=paid?original.seq:parseInt(document.getElementById('pSeq').value,10);
-  if(!seq){alert('กรุณาระบุลำดับที่');return}
+  const seqInput=document.getElementById('pSeq');
+  const seq=paid?original.seq:Number(seqInput.value);
+  if(!paid&&(!/^\d+$/.test(seqInput.value)||seq<1||seq>2147483647)){
+    alert('กรุณาระบุลำดับที่เป็นจำนวนเต็มบวก');
+    seqInput.focus();
+    return;
+  }
   // A paid historical record may have an old project or funding label absent from today's options.
   const projVal=paid?original.project_id:document.getElementById('pProject').value;
   if(!projVal&&!paid){
@@ -363,6 +372,20 @@ async function saveProcItem(){
     return;
   }
   const typeVal=paid?original.type:document.getElementById('pType').value;
+  const amountInput=document.getElementById('pAmount');
+  const amountText=amountInput.value;
+  if(!paid&&(amountInput.validity?.badInput||
+      (amountText!==''&&(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(amountText)||Number(amountText)>=1e12)))){
+    alert('กรุณาระบุวงเงินตั้งแต่ 0 บาท ทศนิยมไม่เกิน 2 ตำแหน่ง และไม่เกิน 999,999,999,999.99 บาท');
+    amountInput.focus();
+    return;
+  }
+  const dateInput=document.getElementById('pDate');
+  if(dateInput.validity?.badInput){
+    alert('กรุณาตรวจวันที่รายงานขอซื้อ/จ้าง');
+    dateInput.focus();
+    return;
+  }
   // "ลำดับที่" (seq) ตอนนี้คือเลขที่เอกสารทางการตรงๆ (ดู getNextDocNumber, แก้ 2026-07-09 ตามที่ Pam
   // ยืนยัน) — ถ้าซ้ำกันภายใน type+ปีเดียวกัน จะได้เอกสารราชการ 2 ชุดเลขที่เดียวกัน ต้องกันตั้งแต่ตรงนี้
   // ก่อนเขียน DB ไม่ใช่ปล่อยไปเจอตอนพิมพ์เอกสารทีหลัง
@@ -373,10 +396,11 @@ async function saveProcItem(){
     project_id:projVal,
     person:document.getElementById('pPerson').value.trim(),
     budget_source:paid?original.budget_source:document.getElementById('pBudgetSrc').value,
-    report_date:document.getElementById('pDate').value||null,
-    amount:paid?original.amount:(parseFloat(document.getElementById('pAmount').value)||0),
+    report_date:dateInput.value||null,
+    amount:paid?original.amount:Number(amountText),
     withdraw_status:newStatus,
-    withdraw_no:original?original.withdraw_no:(document.getElementById('pWithdrawNo').value.trim()||null),
+    withdraw_no:original?original.withdraw_no:
+      (newStatus==='เบิกแล้ว'?document.getElementById('pWithdrawNo').value.trim()||null:null),
     remark:document.getElementById('pRemark').value.trim()||null
   };
   show('loadingOverlay','flex');

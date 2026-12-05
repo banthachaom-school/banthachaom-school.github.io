@@ -7,6 +7,7 @@ const BudgetActions = (() => {
   const messages = {
     budget_account_not_active: 'บัญชีโรงเรียนหรือเซสชันใช้งานไม่ได้ กรุณาเข้าสู่ระบบโรงเรียนใหม่',
     budget_forbidden: 'บัญชีนี้ไม่มีสิทธิ์ทำรายการนี้',
+    invalid_pending_batch_row: 'กรุณาตรวจลำดับที่ โครงการ วันที่รายงาน วงเงิน และสถานะการเบิก รายการรอเบิกใช้เลขที่ใบเบิกไม่ได้',
     budget_project_scope_mismatch: 'รายการพัสดุอยู่นอกขอบเขตโครงการของคำขอ',
     procurement_payment_state_changed: 'ข้อมูลการเบิกเปลี่ยนแล้ว กรุณาโหลดรายการล่าสุด',
     target_procurement_payment_state_changed: 'พัสดุที่จะผูกเปลี่ยนแล้ว กรุณาเลือกจากรายการล่าสุด',
