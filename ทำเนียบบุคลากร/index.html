@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-portal-admin-api="enabled">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -59,6 +59,7 @@ h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
 }
 
 label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--ink-secondary); }
+#remove-staff-photo-option[hidden] { display: none; }
 input[type="text"], input[type="password"], input[type="number"] {
   width: 100%;
   padding: 10px 12px;
@@ -156,10 +157,7 @@ button {
 
   <!-- Login card -->
   <div class="card" id="login-card">
-    <label for="login-pw-input">รหัสผ่านผู้ดูแล</label>
-    <input type="password" id="login-pw-input" placeholder="กรอกรหัสผ่าน" autocomplete="off">
-    <button class="btn-primary" id="login-btn">เข้าสู่ระบบ</button>
-    <p id="login-msg"></p>
+    <div id="directory-admin-account" hidden></div>
   </div>
 
   <!-- Admin panel (shown after successful login) -->
@@ -195,6 +193,7 @@ button {
       <label for="add-photo">รูปถ่าย (ถ้ามี — เว้นว่างได้)</label>
       <input type="file" id="add-photo" accept="image/*" style="margin-bottom:16px;">
 
+      <label id="remove-staff-photo-option" hidden><input type="checkbox" id="remove-staff-photo"> ลบรูปเดิม</label>
       <button class="btn-primary" id="add-submit-btn">เพิ่มบุคลากร</button>
       <button type="button" id="cancel-edit-btn" class="btn-logout" style="display:none; width:100%; margin-top:8px;">ยกเลิกการแก้ไข</button>
       <p id="add-msg" style="font-size:14px; min-height:20px; margin-top:8px;"></p>
@@ -203,12 +202,15 @@ button {
     <div class="card" style="margin-top:16px;">
       <h2 style="font-size:16px; font-weight:700; margin-bottom:4px;">รายชื่อบุคลากรทั้งหมด</h2>
       <p id="staff-list-status" style="font-size:13px; color:var(--ink-muted); margin-bottom:8px;">กำลังโหลด...</p>
+      <p id="staff-order-status" role="status"></p>
       <div id="staff-list-container"></div>
     </div>
   </div>
 
 </div>
 
+<script src="../js/school-auth.js?v=20261206-portal-admin"></script>
+<script src="../js/portal-admin-auth.js?v=20261206-portal-admin"></script>
 <script>
 /* ─────────────────────────────────────────────
    SUPABASE CONFIG (เหมือนกับ index.html ของ Portal)
@@ -216,93 +218,28 @@ button {
 var SUPABASE_URL      = 'https://cgwtgqyllalaogdgyxlo.supabase.co';
 var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78';
 
-/* เก็บรหัสผ่านไว้ใน memory เท่านั้น (ไม่ persist ข้าม reload ตามที่ออกแบบไว้) */
-var _sessionPassword = null;
+let directoryCanWrite=false;
+let editingVersion=null;
+let addRecordId=null;
+let reorderInProgress=false;
 
-/* เรียก RPC ใดๆ ก็ได้ — คืน {success, data, error} เสมอ ไม่ว่า PostgREST จะตอบ 200 หรือ error status */
-function callRpc(fnName, params) {
-  return fetch(SUPABASE_URL + '/rest/v1/rpc/' + fnName, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(params)
-  }).then(function(r) {
-    return r.json().then(function(body) {
-      if (!r.ok) {
-        return { success: false, data: null, error: (body && body.message) || 'เกิดข้อผิดพลาด' };
-      }
-      return { success: true, data: body, error: null };
+async function saveGoogleDirectory(action,id,version,data){
+  if(!directoryCanWrite) return {success:false,error:'บัญชีนี้ไม่มีสิทธิ์จัดการทำเนียบ'};
+  try {
+    const result=await PortalAdminAuth.rpc('gw_portal_manage_directory',{
+      p_action:action,p_id:id,p_version:version,p_data:data
     });
-  }).catch(function() {
-    return { success: false, data: null, error: 'เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' };
+    return {success:true,data:result};
+  } catch(error) {
+    return {success:false,error:PortalAdminAuth.message(error)};
+  }
+}
+
+document.getElementById('logout-btn').addEventListener('click',()=>{
+  SchoolAuth.signOut().catch(error=>{
+    document.getElementById('add-msg').textContent=PortalAdminAuth.message(error);
   });
-}
-
-/* ───────────── LOGIN ───────────── */
-function handleLogin() {
-  var pw  = document.getElementById('login-pw-input').value;
-  var msg = document.getElementById('login-msg');
-  var btn = document.getElementById('login-btn');
-
-  if (!pw) { msg.textContent = '⚠️ กรอกรหัสผ่านก่อนครับ'; return; }
-
-  msg.textContent = 'กำลังตรวจสอบ...';
-  msg.style.color = 'var(--ink-muted)';
-  btn.disabled = true;
-
-  callRpc('staff_directory_verify_password', { p_password: pw }).then(function(res) {
-    btn.disabled = false;
-    if (!res.success) {
-      msg.style.color = 'var(--red)';
-      msg.textContent = '❌ ' + res.error;
-      return;
-    }
-    if (res.data !== true) {
-      msg.style.color = 'var(--red)';
-      msg.textContent = '❌ รหัสผ่านผิด';
-      return;
-    }
-    // ถูกต้อง
-    _sessionPassword = pw;
-    document.getElementById('login-card').classList.add('hide');
-    document.getElementById('admin-panel').classList.add('show');
-    prefillNextDisplayOrder();
-    renderStaffList();
-  });
-}
-
-function handleLogout() {
-  _sessionPassword = null;
-  document.getElementById('login-pw-input').value = '';
-  document.getElementById('login-msg').textContent = '';
-  document.getElementById('admin-panel').classList.remove('show');
-  document.getElementById('login-card').classList.remove('hide');
-}
-
-document.getElementById('login-btn').addEventListener('click', handleLogin);
-document.getElementById('login-pw-input').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') handleLogin();
 });
-document.getElementById('logout-btn').addEventListener('click', handleLogout);
-
-/* ───────────── Auto-login ถ้ามารดจาก Portal (ผ่าน ?pw=...) ─────────────
-   กันไม่ต้องพิมพ์รหัสผ่านซ้ำ เพราะ Pam กรอกไปแล้วรอบหนึ่งตอนเปิด admin panel ของ Portal
-   ถ้าไม่มี query param หรือ auto-login ไม่ผ่าน → ตกไปหน้า login ปกติ ไม่กระทบอะไร */
-(function tryAutoLogin() {
-  var params = new URLSearchParams(window.location.search);
-  var pw = params.get('pw');
-  if (!pw) return;
-
-  document.getElementById('login-pw-input').value = pw;
-  handleLogin();
-
-  // ลบรหัสผ่านออกจาก URL ทันทีหลังใช้ (กันหลงเหลือใน address bar/history ของ iframe)
-  var cleanUrl = window.location.pathname;
-  window.history.replaceState({}, '', cleanUrl);
-})();
 
 /* ───────────── ลำดับการแสดงผลถัดไป (default = max+1) ───────────── */
 function prefillNextDisplayOrder() {
@@ -349,6 +286,10 @@ var _editingId = null;
 
 function resetFormToAddMode() {
   _editingId = null;
+  editingVersion=null;
+  addRecordId=null;
+  document.getElementById('remove-staff-photo').checked=false;
+  document.getElementById('remove-staff-photo-option').hidden=true;
   document.getElementById('add-full-name').value = '';
   document.getElementById('add-position').value = '';
   document.getElementById('add-head-of').value = '';
@@ -362,6 +303,9 @@ function resetFormToAddMode() {
 
 function startEdit(person) {
   _editingId = person.id;
+  editingVersion=person.updated_at;
+  document.getElementById('remove-staff-photo').checked=false;
+  document.getElementById('remove-staff-photo-option').hidden=!person.photo;
   document.getElementById('add-full-name').value = person.full_name || '';
   document.getElementById('add-position').value = person.position || '';
   document.getElementById('add-head-of').value = person.head_of || '';
@@ -397,6 +341,10 @@ function handleSaveStaff() {
     return;
   }
 
+  const editingId=_editingId;
+  const version=editingVersion;
+  const removePhoto=document.getElementById('remove-staff-photo').checked;
+  if(file&&removePhoto){msg.textContent='กรุณาเลือกอัปโหลดรูปใหม่หรือลบรูปอย่างใดอย่างหนึ่ง';return;}
   btn.disabled = true;
   msg.style.color = 'var(--ink-muted)';
   msg.textContent = 'กำลังบันทึก...';
@@ -405,28 +353,10 @@ function handleSaveStaff() {
   var isEdit = !!_editingId;
 
   photoPromise.then(function(photoDataUrl) {
-    // ตอนแก้ไข: ถ้าไม่เลือกไฟล์ใหม่ ส่ง null ไป — RPC ฝั่ง server จะ coalesce เก็บรูปเดิมไว้เอง (กันรูปหาย)
-    if (isEdit) {
-      return callRpc('staff_directory_update', {
-        p_password: _sessionPassword,
-        p_id: _editingId,
-        p_full_name: fullName,
-        p_position: position,
-        p_photo: photoDataUrl,
-        p_display_order: order,
-        p_head_of: headOf || null,
-        p_employment_type: empType || null
-      });
-    }
-    return callRpc('staff_directory_add', {
-      p_password: _sessionPassword,
-      p_full_name: fullName,
-      p_position: position,
-      p_photo: photoDataUrl,
-      p_display_order: order,
-      p_head_of: headOf || null,
-      p_employment_type: empType || null
-    });
+    if(!isEdit&&!addRecordId) addRecordId=crypto.randomUUID();
+    const data={full_name:fullName,position,display_order:order,head_of:headOf||null,employment_type:empType||null};
+    if(photoDataUrl || removePhoto) data.photo=photoDataUrl;
+    return saveGoogleDirectory(isEdit?'edit':'add',isEdit?editingId:addRecordId,isEdit?version:null,data);
   }).then(function(res) {
     btn.disabled = false;
     if (!res.success) {
@@ -435,8 +365,8 @@ function handleSaveStaff() {
       return;
     }
     msg.style.color = 'var(--green)';
-    msg.textContent = isEdit ? '✅ บันทึกการแก้ไขแล้ว' : '✅ เพิ่มบุคลากรแล้ว';
     resetFormToAddMode();
+    msg.textContent = isEdit ? '✅ บันทึกการแก้ไขแล้ว' : '✅ เพิ่มบุคลากรแล้ว';
     renderStaffList();
   }).catch(function(err) {
     btn.disabled = false;
@@ -450,12 +380,20 @@ document.getElementById('add-submit-btn').addEventListener('click', handleSaveSt
 /* ───────────── รายชื่อบุคลากรทั้งหมด (list + แก้ไข/ลบ) ───────────── */
 var _staffCache = [];
 
+function normalizeStaffPhoto(value) {
+  if (typeof value !== 'string') return '';
+  var prefix = 'data:image/jpeg;base64,';
+  if (!value.startsWith(prefix) || value.length > 2000000) return '';
+  var payload = value.slice(prefix.length);
+  return payload && /^[A-Za-z0-9+/]+={0,2}$/.test(payload) ? value : '';
+}
+
 function renderStaffList() {
   var statusEl = document.getElementById('staff-list-status');
   var listEl   = document.getElementById('staff-list-container');
   statusEl.textContent = 'กำลังโหลด...';
 
-  fetch(SUPABASE_URL + '/rest/v1/staff_directory?select=*&order=display_order.asc,full_name.asc', {
+  return fetch(SUPABASE_URL + '/rest/v1/staff_directory?select=*&order=display_order.asc,full_name.asc', {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
   })
     .then(function(r) { return r.json(); })
@@ -463,8 +401,9 @@ function renderStaffList() {
       _staffCache = rows || [];
       statusEl.textContent = 'ทั้งหมด ' + _staffCache.length + ' คน — ลากที่ไอคอน ⠿ เพื่อจัดลำดับใหม่';
       listEl.innerHTML = _staffCache.map(function(p) {
-        var photoHtml = p.photo
-          ? '<img class="staff-row-photo" src="' + p.photo + '" alt="">'
+        var safePhoto = normalizeStaffPhoto(p.photo);
+        var photoHtml = safePhoto
+          ? '<img class="staff-row-photo" src="' + escapeHtml(safePhoto) + '" alt="">'
           : '<div class="staff-row-photo-placeholder">🧑</div>';
         var metaParts = [p.position];
         if (p.head_of) metaParts.push(p.head_of);
@@ -535,6 +474,7 @@ function wireDragToReorder(listEl) {
 }
 
 function reorderStaff(sourceId, targetId) {
+  if(reorderInProgress||sourceId===targetId) return;
   var fromIdx = _staffCache.findIndex(function(p) { return p.id === sourceId; });
   var toIdx   = _staffCache.findIndex(function(p) { return p.id === targetId; });
   if (fromIdx === -1 || toIdx === -1) return;
@@ -543,36 +483,15 @@ function reorderStaff(sourceId, targetId) {
   var moved = newOrder.splice(fromIdx, 1)[0];
   newOrder.splice(toIdx, 0, moved);
 
-  var statusEl = document.getElementById('staff-list-status');
-  statusEl.textContent = 'กำลังบันทึกลำดับใหม่...';
-
-  // เฉพาะคนที่ display_order เปลี่ยนจริงเท่านั้นที่ต้อง update (ลดจำนวน request)
-  var updates = [];
-  newOrder.forEach(function(person, i) {
-    var newDisplayOrder = i + 1;
-    if (person.display_order !== newDisplayOrder) {
-      updates.push(callRpc('staff_directory_update', {
-        p_password: _sessionPassword,
-        p_id: person.id,
-        p_full_name: person.full_name,
-        p_position: person.position,
-        p_photo: null, // null → RPC coalesce เก็บรูปเดิมไว้ ไม่ต้องส่งรูปซ้ำ
-        p_display_order: newDisplayOrder,
-        p_head_of: person.head_of || null,
-        p_employment_type: person.employment_type || null // ต้องส่งซ้ำเสมอ — employment_type ไม่ coalesce เหมือน photo
-      }));
-    }
-  });
-
-  Promise.all(updates).then(function(results) {
-    var failed = results.find(function(r) { return !r.success; });
-    if (failed) {
-      statusEl.textContent = '❌ บันทึกลำดับไม่สำเร็จ: ' + failed.error;
-      renderStaffList(); // โหลดใหม่ให้ตรงกับฐานข้อมูลจริง (กันหน้าจอค้างค่าที่ยังไม่ได้บันทึก)
-      return;
-    }
-    renderStaffList();
-  });
+  if(!directoryCanWrite) return;
+  reorderInProgress=true;
+  const result=document.getElementById('staff-order-status');
+  result.textContent='กำลังบันทึกลำดับใหม่…';
+  PortalAdminAuth.rpc('gw_portal_reorder_directory',{
+    p_rows:newOrder.map(person=>({id:person.id,updated_at:person.updated_at}))
+  }).then(()=>{result.textContent='บันทึกลำดับแล้ว';})
+    .catch(error=>{result.textContent=PortalAdminAuth.message(error);})
+    .finally(()=>Promise.resolve(renderStaffList()).finally(()=>{reorderInProgress=false;}));
 }
 
 function handleDeleteStaff(id) {
@@ -580,7 +499,7 @@ function handleDeleteStaff(id) {
   var name = person ? person.full_name : 'คนนี้';
   if (!confirm('ยืนยันลบ "' + name + '" ออกจากทำเนียบบุคลากร?')) return;
 
-  callRpc('staff_directory_delete', { p_password: _sessionPassword, p_id: id }).then(function(res) {
+  saveGoogleDirectory('delete',id,person?.updated_at,null).then(function(res) {
     if (!res.success) {
       alert('❌ ' + res.error);
       return;
@@ -594,6 +513,19 @@ function escapeHtml(str) {
   return String(str == null ? '' : str)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+{
+  const account=document.getElementById('directory-admin-account');
+  const login=document.getElementById('login-card');
+  account.hidden=false;
+  const refresh=window.PortalAdminAuth?.mount(account,canWrite=>{
+    directoryCanWrite=canWrite;
+    login.classList.toggle('hide',canWrite);
+    document.getElementById('admin-panel').classList.toggle('show',canWrite);
+    if(canWrite){prefillNextDisplayOrder();renderStaffList();}
+  });
+  if(refresh) refresh();
+  else account.textContent='โหลดระบบบัญชีไม่ได้ กรุณาเปิดหน้าใหม่';
 }
 </script>
 </body>

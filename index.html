@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" data-portal-admin-api="enabled">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -657,8 +657,7 @@ a { color: inherit; text-decoration: none; }
      style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; padding:20px;">
   <div style="background:var(--canvas); border-radius:var(--radius-lg); padding:24px; max-width:380px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.25);">
     <h2 id="admin-modal-title" style="font-size:18px; font-weight:700; margin-bottom:14px; color:var(--ink);">🔧 จัดการสถานะระบบ</h2>
-    <input type="password" id="admin-pw-input" placeholder="รหัสผ่าน admin"
-           style="width:100%; padding:10px 12px; border:1px solid var(--hairline); border-radius:8px; font-size:15px; font-family:'Sarabun',sans-serif; margin-bottom:14px; box-sizing:border-box;">
+    <div id="portal-admin-account"></div>
     <div id="admin-sys-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
     <div id="admin-msg" style="font-size:13px; color:var(--ink-muted); min-height:18px; margin-bottom:10px;"></div>
 
@@ -666,22 +665,6 @@ a { color: inherit; text-decoration: none; }
        style="display:block; text-align:center; width:100%; padding:10px; border-radius:var(--radius-full); background:var(--canvas-soft); border:1px solid var(--hairline); font-family:'Sarabun',sans-serif; font-size:14px; font-weight:600; color:var(--ink); margin-bottom:10px; box-sizing:border-box; cursor:pointer;">
       🧑‍💼 จัดการทำเนียบบุคลากร →
     </button>
-
-    <button id="toggle-change-pw-btn" type="button"
-       style="display:block; text-align:center; width:100%; padding:8px; background:none; border:none; font-family:'Sarabun',sans-serif; font-size:13px; font-weight:600; color:var(--ink-muted); margin-bottom:6px; cursor:pointer;">
-      🔑 เปลี่ยนรหัสผ่าน
-    </button>
-    <div id="change-pw-box" style="display:none; margin-bottom:10px;">
-      <input type="password" id="new-pw-input" placeholder="รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)"
-             style="width:100%; padding:10px 12px; border:1px solid var(--hairline); border-radius:8px; font-size:15px; font-family:'Sarabun',sans-serif; margin-bottom:8px; box-sizing:border-box;">
-      <input type="password" id="new-pw-confirm-input" placeholder="ยืนยันรหัสผ่านใหม่อีกครั้ง"
-             style="width:100%; padding:10px 12px; border:1px solid var(--hairline); border-radius:8px; font-size:15px; font-family:'Sarabun',sans-serif; margin-bottom:8px; box-sizing:border-box;">
-      <button id="submit-change-pw-btn" type="button"
-         style="width:100%; padding:10px; border-radius:var(--radius-full); border:none; background:var(--primary); color:#fff; font-family:'Sarabun',sans-serif; font-size:14px; font-weight:600; cursor:pointer;">
-        บันทึกรหัสผ่านใหม่
-      </button>
-      <p id="change-pw-msg" style="font-size:13px; min-height:18px; margin-top:6px;"></p>
-    </div>
 
     <button id="admin-close-btn" type="button"
             style="width:100%; padding:10px; border-radius:var(--radius-full); border:1px solid var(--hairline); background:var(--canvas-soft); font-family:'Sarabun',sans-serif; font-size:14px; font-weight:600; color:var(--ink); cursor:pointer;">
@@ -697,10 +680,9 @@ a { color: inherit; text-decoration: none; }
 
   <header id="site-header" role="banner">
     <div class="header-inner">
-      <img src="assets/school-logo.jpg"
+      <img id="school-logo" src="assets/school-logo.jpg"
            alt="โลโก้โรงเรียนบ้านท่าชะอม"
-           class="school-logo"
-           onerror="handleLogoError()">
+           class="school-logo">
       <div id="logo-placeholder" class="school-logo-placeholder" aria-hidden="true">🏫</div>
       <div class="header-text">
         <h1 class="school-name">โรงเรียนบ้านท่าชะอม</h1>
@@ -895,6 +877,8 @@ a { color: inherit; text-decoration: none; }
 
 </div><!-- /#page-wrapper -->
 
+<script src="js/school-auth.js?v=20261206-portal-admin"></script>
+<script src="js/portal-admin-auth.js?v=20261206-portal-admin"></script>
 <script>
 /* ─────────────────────────────────────────────
    TIME & DATE
@@ -1136,18 +1120,22 @@ var SYSTEM_LABELS = {
   karod:        'เก็บค่ารถ',
   'student-care': 'ดูแลช่วยเหลือนักเรียน',
 };
-var _statusMap = {}; // { system_id: 'on'|'off' } — ว่างเปล่า = ทุกระบบถือว่า on (fail-open)
-
+var _statusMap = {};
+var _statusVersions = {}; // { system_id: 'on'|'off' } — ว่างเปล่า = ทุกระบบถือว่า on (fail-open)
 function loadSystemStatus() {
-  return fetch(SUPABASE_URL + '/rest/v1/portal_system_status?select=system_id,status', {
+  return fetch(SUPABASE_URL + '/rest/v1/portal_system_status?select=system_id,status,updated_at', {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
   })
-    .then(function(r) { return r.json(); })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(rows) {
       _statusMap = {};
-      (rows || []).forEach(function(row) { _statusMap[row.system_id] = row.status; });
+      _statusVersions = {};
+      (rows || []).forEach(function(row) {
+        _statusMap[row.system_id] = row.status;
+        _statusVersions[row.system_id] = row.updated_at;
+      });
     })
-    .catch(function() { _statusMap = {}; }); // เน็ตมีปัญหา/query พัง → ถือว่าทุกระบบ on
+    .catch(function() { _statusMap = {}; _statusVersions = {}; }); // เน็ตมีปัญหา/query พัง → ถือว่าทุกระบบ on
 }
 
 // เติม/ล้างสถานะ "ปิด" ให้การ์ด — เรียกซ้ำได้เรื่อยๆ ไม่ทำให้พัง (idempotent ทั้งสองทิศทาง)
@@ -1307,13 +1295,24 @@ if (footerSchoolEl) {
   });
 }
 
+let portalCanWrite=false;
+const adminAccount=document.getElementById('portal-admin-account');
+const refreshPortalAdmin=window.PortalAdminAuth?.mount(adminAccount,canWrite=>{
+  portalCanWrite=canWrite;
+  renderAdminList();
+});
+window.SchoolAuth?.handleOAuthCallback().catch(error=>{
+  document.getElementById('admin-msg').textContent=window.PortalAdminAuth?.message(error)||'เข้าสู่ระบบไม่ได้';
+});
+
 function openAdminModal() {
-  document.getElementById('admin-msg').textContent = '';
-  document.getElementById('admin-pw-input').value = '';
-  renderAdminList(); // โชว์ค่าที่มีอยู่ก่อน (เผื่อเน็ตช้า) แล้วค่อย refresh ให้ล่าสุดด้านล่าง
-  document.getElementById('admin-modal').style.display = 'flex';
-  document.getElementById('admin-pw-input').focus();
-  loadSystemStatus().then(renderAdminList); // ดึงค่าล่าสุดอีกที เผื่อมีคนแก้จากที่อื่นระหว่างที่หน้านี้เปิดค้างไว้
+  document.getElementById('admin-msg').textContent='';
+  document.getElementById('admin-modal').style.display='flex';
+  renderAdminList();
+  if(refreshPortalAdmin) refreshPortalAdmin();
+  else adminAccount.textContent='โหลดระบบบัญชีไม่ได้ กรุณาเปิดหน้าใหม่';
+  document.getElementById('admin-close-btn').focus();
+  loadSystemStatus().then(renderAdminList);
 }
 function closeAdminModal() {
   document.getElementById('admin-modal').style.display = 'none';
@@ -1328,7 +1327,7 @@ function renderAdminList() {
   el.innerHTML = Object.keys(SYSTEM_LABELS).map(function(id) {
     var isOn = (_statusMap[id] || 'on') === 'on';
     return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--hairline);border-radius:8px">' +
-      '<span style="font-size:14px;color:var(--ink)">' + SYSTEM_LABELS[id] + '</span>' +
+      '<span style="font-size:14px;color:var(--ink)">' + escapeHtmlStaff(SYSTEM_LABELS[id]) + '</span>' +
       '<button type="button" class="admin-toggle-btn" data-id="' + id + '" data-status="' + (isOn ? 'on' : 'off') + '" ' +
         'style="padding:6px 14px;border-radius:999px;border:none;font-family:\'Sarabun\',sans-serif;font-size:13px;font-weight:600;cursor:pointer;' +
         'background:' + (isOn ? 'var(--green-bg)' : 'var(--orange-bg)') + ';color:' + (isOn ? 'var(--badge-on-text)' : 'var(--badge-off-text)') + '">' +
@@ -1337,99 +1336,34 @@ function renderAdminList() {
     '</div>';
   }).join('');
   el.querySelectorAll('.admin-toggle-btn').forEach(function(btn) {
+    btn.disabled=!portalCanWrite||!_statusVersions[btn.dataset.id];
     btn.addEventListener('click', function() { handleAdminToggle(btn); });
   });
 }
 
-function handleAdminToggle(btn) {
-  var id        = btn.dataset.id;
-  var newStatus = btn.dataset.status === 'on' ? 'off' : 'on';
-  var pw        = document.getElementById('admin-pw-input').value;
-  var msg       = document.getElementById('admin-msg');
-
-  if (!pw) { msg.textContent = '⚠️ กรอกรหัสผ่านก่อนครับ'; return; }
-
-  msg.textContent = 'กำลังบันทึก...';
-  btn.disabled = true;
-
-  fetch(SUPABASE_URL + '/rest/v1/rpc/portal_toggle_status', {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_password: pw, p_system_id: id, p_status: newStatus })
-  })
-    .then(function(r) { return r.json(); })
-    .then(function(res) {
-      btn.disabled = false;
-      if (!res || res.ok !== true) {
-        msg.textContent = (res && res.error === 'wrong password') ? '❌ รหัสผ่านผิด' : '❌ เกิดข้อผิดพลาด ลองใหม่อีกครั้ง';
-        return;
-      }
-      msg.textContent = '✅ บันทึกแล้ว';
-      return loadSystemStatus().then(function() {
-        initCards();       // อัปเดตการ์ดจริงบนหน้า Portal ทันที ไม่ต้อง reload
-        renderAdminList(); // อัปเดตรายการในหน้าต่าง admin ให้ตรงกัน
-      });
-    })
-    .catch(function() {
-      btn.disabled = false;
-      msg.textContent = '❌ เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
+async function handleAdminToggle(btn) {
+  const id=btn.dataset.id;
+  const version=_statusVersions[id];
+  if(!portalCanWrite||!version) return;
+  const msg=document.getElementById('admin-msg');
+  btn.disabled=true;
+  try{
+    await PortalAdminAuth.rpc('gw_portal_set_status',{
+      p_system_id:id,p_version:version,p_status:btn.dataset.status==='on'?'off':'on'
     });
+    msg.textContent='บันทึกแล้ว';
+  }catch(error){
+    msg.textContent=PortalAdminAuth.message(error);
+  }finally{
+    await loadSystemStatus();
+    initCards();
+    renderAdminList();
+  }
 }
 
-/* ─────────────────────────────────────────────
-   เปิดหน้าจัดการทำเนียบบุคลากร — ใช้ iframe overlay เดิม ไม่เด้งหน้าใหม่
-   ส่งรหัสผ่านที่พิมพ์ไว้แล้วผ่าน query string ให้ auto-login ไม่ต้องพิมพ์ซ้ำ
-───────────────────────────────────────────── */
-document.getElementById('open-staff-directory-btn').addEventListener('click', function() {
-  var pw = document.getElementById('admin-pw-input').value;
+document.getElementById('open-staff-directory-btn').addEventListener('click',function(){
   closeAdminModal();
-  var url = 'ทำเนียบบุคลากร/index.html' + (pw ? ('?pw=' + encodeURIComponent(pw)) : '');
-  openSystem(url, 'จัดการทำเนียบบุคลากร');
-});
-
-/* ─────────────────────────────────────────────
-   เปลี่ยนรหัสผ่าน admin (ใช้ร่วมกันทั้ง toggle ระบบงาน และทำเนียบบุคลากร)
-───────────────────────────────────────────── */
-document.getElementById('toggle-change-pw-btn').addEventListener('click', function() {
-  var box = document.getElementById('change-pw-box');
-  box.style.display = box.style.display === 'none' ? 'block' : 'none';
-});
-
-document.getElementById('submit-change-pw-btn').addEventListener('click', function() {
-  var oldPw     = document.getElementById('admin-pw-input').value;
-  var newPw     = document.getElementById('new-pw-input').value;
-  var newPwConf = document.getElementById('new-pw-confirm-input').value;
-  var msg       = document.getElementById('change-pw-msg');
-
-  if (!oldPw) { msg.style.color = 'var(--red, #c0392b)'; msg.textContent = '⚠️ กรอกรหัสผ่านเดิมในช่องด้านบนสุดก่อนครับ'; return; }
-  if (!newPw || newPw.length < 6) { msg.style.color = 'var(--red, #c0392b)'; msg.textContent = '⚠️ รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร'; return; }
-  if (newPw !== newPwConf) { msg.style.color = 'var(--red, #c0392b)'; msg.textContent = '⚠️ รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน'; return; }
-
-  msg.style.color = 'var(--ink-muted)';
-  msg.textContent = 'กำลังบันทึก...';
-
-  fetch(SUPABASE_URL + '/rest/v1/rpc/portal_admin_change_password', {
-    method: 'POST',
-    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_old_password: oldPw, p_new_password: newPw })
-  })
-    .then(function(r) { return r.json(); })
-    .then(function(res) {
-      if (!res || res.ok !== true) {
-        msg.style.color = 'var(--red, #c0392b)';
-        msg.textContent = '❌ ' + ((res && res.error) || 'เกิดข้อผิดพลาด');
-        return;
-      }
-      msg.style.color = 'var(--green)';
-      msg.textContent = '✅ เปลี่ยนรหัสผ่านแล้ว — ใช้รหัสใหม่ตั้งแต่ครั้งหน้า';
-      document.getElementById('admin-pw-input').value = newPw; // อัปเดตช่องบนสุดให้ตรงกับรหัสใหม่ทันที
-      document.getElementById('new-pw-input').value = '';
-      document.getElementById('new-pw-confirm-input').value = '';
-    })
-    .catch(function() {
-      msg.style.color = 'var(--red, #c0392b)';
-      msg.textContent = '❌ เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
-    });
+  openSystem('ทำเนียบบุคลากร/index.html','จัดการทำเนียบบุคลากร');
 });
 
 /* ─────────────────────────────────────────────
@@ -1460,6 +1394,9 @@ document.addEventListener('keydown', e => {
    INIT
 ───────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', () => {
+  const logo=document.getElementById('school-logo');
+  logo.addEventListener('error',handleLogoError);
+  if(logo.complete && !logo.naturalWidth) handleLogoError();
   // Hide loading overlay
   setTimeout(() => {
     const ol = document.getElementById('loading-overlay');
