@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v46'; // Portal admin release
+const CACHE_NAME = 'banthacha-om-v46-budget-refresh-1'; // Portal admin release
 // ⚠️ พบว่า sw.js ใช้ stale-while-revalidate ทุกไฟล์ same-origin (ยกเว้น NO_CACHE_PATHS/HOSTS) รวมถึง
 // js/pdf-templates.js ด้วย — คืน cache เก่าทันทีเสมอ ค่อย update cache ใน background ไว้ใช้รอบถัดไป
 // ทำให้ push โค้ดใหม่ขึ้น GitHub Pages ไม่พอ ต้อง hard refresh ก็ยังไม่เห็นของใหม่ในรอบเดียว (Pam เจอจริง
@@ -38,6 +38,10 @@ const NO_CACHE_PATHS = [
   'js/portal-admin-auth.js',
   'runtime-config.json',
 ];
+
+// Read the budget bootstrap together with the network-only HTML.
+const BUDGET_BOOTSTRAP_PATHS = ['budget-actions.js','config.js','init.js']
+  .map(file => encodeURI('/ระบบบริหารงาน/js/' + file));
 
 // Query กลุ่มนี้อาจถือ credential/session ห้ามแตะ Cache Storage แม้เป็น same-origin
 const SENSITIVE_QUERY_PARAMS = ['pw', 'code', 'access_token', 'refresh_token'];
@@ -75,6 +79,11 @@ self.addEventListener('fetch', e => {
   if (url.searchParams.has('m04-test')) return;
 
   if (SENSITIVE_QUERY_PARAMS.some(name => url.searchParams.has(name))) {
+    e.respondWith(fetch(e.request, { cache: 'no-store' }));
+    return;
+  }
+
+  if (url.origin === self.location.origin && BUDGET_BOOTSTRAP_PATHS.some(path => url.pathname.endsWith(path))) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }));
     return;
   }

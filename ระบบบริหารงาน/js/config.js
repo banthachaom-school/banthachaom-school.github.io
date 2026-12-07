@@ -4,11 +4,13 @@
 const CFG_KEY = 'sb_config_v1';
 
 function budgetModeEnabled(){
-  return typeof BudgetActions!=='undefined'&&BudgetActions.enabled();
+  return document.documentElement.dataset.budgetApi==='enabled';
 }
 
 function getConfig(){
-  if(budgetModeEnabled()) return window.SchoolAuth ? {url:SchoolAuth.projectUrl} : null;
+  if(budgetModeEnabled()){
+    return typeof BudgetActions!=='undefined' && window.SchoolAuth ? {url:SchoolAuth.projectUrl} : null;
+  }
   try{ return JSON.parse(localStorage.getItem(CFG_KEY))||null }catch{ return null }
 }
 function setConfig(url,key){
