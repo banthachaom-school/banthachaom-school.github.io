@@ -4,6 +4,7 @@
 
 let procurementFormSnapshot;
 let procurementFormYear = null;
+let procurementSaving = false;
 
 // คืน true ถ้า dateStr อยู่ในช่วงปีที่เลือก
 function inYearRange(dateStr, yearType, yearBE) {
@@ -334,6 +335,7 @@ function editProc(id){
   document.getElementById('procOverlay').classList.add('open');
 }
 async function saveProcItem(){
+  if(procurementSaving) return;
   if(!adminGuard()) return;
   if(!canEditModule('procurement')){ alert('คุณไม่มีสิทธิ์แก้ไขหน้าพัสดุ'); return; }
   if(procurementFormYear===null || procurementFormYear!==CY){
@@ -403,6 +405,7 @@ async function saveProcItem(){
       (newStatus==='เบิกแล้ว'?document.getElementById('pWithdrawNo').value.trim()||null:null),
     remark:document.getElementById('pRemark').value.trim()||null
   };
+  procurementSaving = true;
   show('loadingOverlay','flex');
   try{
     const rpcParams = {
@@ -415,7 +418,7 @@ async function saveProcItem(){
     if(eid){
       if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
         const snapshot=procurementFormSnapshot;
-        if(!snapshot||snapshot.id!==eid||snapshot.updated_at!==original.updated_at){
+        if(!snapshot||String(snapshot.id)!==String(eid)||snapshot.updated_at!==original.updated_at){
           throw new Error('ข้อมูลรายการเปลี่ยนแล้ว กรุณาโหลดล่าสุดและเปิดฟอร์มใหม่');
         }
         const {year_id,withdraw_status,withdraw_no,...pending}=body;
@@ -468,5 +471,7 @@ async function saveProcItem(){
     } else {
       alert('บันทึกไม่ได้: '+e.message);
     }
+  }finally{
+    procurementSaving = false;
   }
 }

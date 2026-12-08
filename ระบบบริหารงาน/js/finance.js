@@ -222,6 +222,7 @@ function renderDailyReport(){
 let financeFormYear = null;
 let financeBudgetSnapshot;
 let procurementWithdrawal;
+let financeSaving = false;
 
 function financeRowInYear(rows,id,yearId){
   return rows.find(row=>String(row.id)===String(id)&&String(row.year_id)===String(yearId));
@@ -255,7 +256,8 @@ function populateProcDropdown(){
   var projId = document.getElementById('finProject').value;
   var sel    = document.getElementById('finProcItem');
   if(!sel) return;
-  var items = PROC.filter(function(i){ return String(i.year_id)===String(financeFormYear) && (!projId || i.project_id === projId); });
+  var prevVal = sel.value;
+  var items = PROC.filter(function(i){ return String(i.year_id)===String(financeFormYear) && (!projId || String(i.project_id) === String(projId)); });
   sel.innerHTML = '<option value="">— ไม่ระบุ —</option>';
   // แยกกลุ่ม: รอเบิก ก่อน แล้วค่อย เบิกแล้ว
   var pending = items.filter(function(i){ return i.withdraw_status === 'ยังไม่เบิก'; });
@@ -273,10 +275,27 @@ function populateProcDropdown(){
     var sep = document.createElement('option'); sep.disabled = true; sep.textContent = '── เบิกแล้ว ──'; sel.appendChild(sep);
   }
   done.forEach(addOpt);
+  // คงรายการพัสดุที่เลือกไว้หากยังอยู่ในรายการหลังสร้าง option ใหม่ (กันค่าหายเมื่อกดปุ่มจ่ายซ้ำหรือเปลี่ยนโครงการ)
+  if(prevVal && items.some(function(i){ return String(i.id) === String(prevVal); })){
+    sel.value = prevVal;
+  }
 }
 
 // ---------- TYPE TOGGLE ----------
+function setWithdrawalControlsLocked(locked){
+  var lock = Boolean(locked);
+  var projEl = document.getElementById('finProject');
+  var procEl = document.getElementById('finProcItem');
+  if(projEl) projEl.disabled = lock;
+  if(procEl) procEl.disabled = lock;
+  if(document.querySelectorAll){
+    document.querySelectorAll('.fin-type-btn').forEach(function(btn){ btn.disabled = lock; });
+    document.querySelectorAll('[data-ui-click="saveFinanceTransaction"][data-ui-arg="true"]').forEach(function(btn){ btn.hidden = lock; });
+  }
+}
+
 function setFinType(val){
+  if(procurementWithdrawal && val !== 'จ่าย') return;
   document.getElementById('finType').value = val;
   var colors = {รับ:'var(--up)',จ่าย:'var(--signal)',ยอดยกมา:'var(--slate)'};
   var bgs = {รับ:'rgba(var(--up-rgb),.12)',จ่าย:'rgba(var(--signal-rgb),.1)',ยอดยกมา:'rgba(var(--slate-rgb),.1)'}; // ใช้ตัวแปร CSS ไม่ hardcode ตรงๆ กันพื้นหลังจางหายตอน dark mode
@@ -303,8 +322,9 @@ function openFinanceForm(id){
   }
   financeFormYear=CY;
   procurementWithdrawal=null;
+  setWithdrawalControlsLocked(false);
   financeBudgetSnapshot=typeof BudgetActions!=='undefined'&&BudgetActions.enabled()?{
-    expense:tx&&{...tx}, purchases:new Map(PROC.map(item=>[item.id,{...item}]))
+    expense:tx&&{...tx}, purchases:new Map(PROC.map(item=>[String(item.id),{...item}]))
   }:null;
   var overlay = document.getElementById('finOverlay');
   var title   = document.getElementById('finFormTitle');
@@ -368,6 +388,7 @@ function closeFinanceForm(){
   financeFormYear=null;
   financeBudgetSnapshot=null;
   procurementWithdrawal=null;
+  setWithdrawalControlsLocked(false);
   document.getElementById('finOverlay').classList.remove('open');
 }
 
@@ -376,31 +397,34 @@ function openBudgetWithdrawal(item){
   openFinanceForm();
   procurementWithdrawal={...item};
   setFinType('จ่าย');
-  document.getElementById('finProcItem').value=item.id;
+  document.getElementById('finProcItem').value=String(item.id);
   syncFinanceProjectFromProcurement();
   document.getElementById('finFund').value=matchFundCategory(item.budget_source)||'';
   document.getElementById('finAmount').value=item.amount;
   document.getElementById('finDesc').value=item.title;
+  setWithdrawalControlsLocked(true);
   document.getElementById('finDocNo').focus();
 }
 
 async function writeLinkedFinance(payload,previous){
   if(!financeBudgetSnapshot) throw new Error('กรุณาเปิดฟอร์มใหม่เพื่อใช้คำสั่งบันทึกรุ่นนี้');
   const {procurement_id:targetId}=payload;
-  const linkedId=previous?.procurement_id;
-  const item=financeBudgetSnapshot.purchases.get(linkedId||targetId);
-  const old=financeBudgetSnapshot.expense;
-  if(!item || (previous && (!old || old.id!==previous.id || old.updated_at!==previous.updated_at))){
-    throw new Error('ข้อมูลรายการเปลี่ยนแล้ว กรุณาโหลดล่าสุดและเปิดฟอร์มใหม่');
-  }
+  // A withdrawal belongs to the item opened from the register, not the expense editor's lookup.
   if(procurementWithdrawal){
-    if(targetId!==procurementWithdrawal.id || payload.project_id!==procurementWithdrawal.project_id){
+    if(previous || String(targetId||'')!==String(procurementWithdrawal.id) || String(payload.project_id||'')!==String(procurementWithdrawal.project_id||'')){
       throw new Error('กรุณาเลือกพัสดุและโครงการเดิมที่เปิดจากทะเบียน');
     }
     return BudgetActions.write('withdraw',{
       ...BudgetActions.references(procurementWithdrawal),project_id:procurementWithdrawal.project_id,
       ...BudgetActions.paymentFields(payload)
     });
+  }
+  const linkedId=previous?.procurement_id;
+  const lookupKey=linkedId!=null&&linkedId!==''?String(linkedId):(targetId!=null&&targetId!==''?String(targetId):'');
+  const item=lookupKey?financeBudgetSnapshot.purchases.get(lookupKey):null;
+  const old=financeBudgetSnapshot.expense;
+  if(!item || (previous && (!old || String(old.id)!==String(previous.id) || old.updated_at!==previous.updated_at))){
+    throw new Error('ข้อมูลรายการเปลี่ยนแล้ว กรุณาโหลดล่าสุดและเปิดฟอร์มใหม่');
   }
   if(!previous){
     return BudgetActions.write('record',{...BudgetActions.references(item),...BudgetActions.paymentFields(payload)});
@@ -417,7 +441,7 @@ async function writeLinkedFinance(payload,previous){
     if(!confirm(targetId?'ผูกพัสดุโดยใช้รายจ่ายเดิมและยอดเดิมหรือไม่?':'ปลดลิงก์พัสดุและคงรายจ่ายไว้ในยอดเดิมหรือไม่?')) return false;
     return BudgetActions.write(targetId?'attach':'detach',BudgetActions.references(item,old));
   }
-  const target=financeBudgetSnapshot.purchases.get(targetId);
+  const target=financeBudgetSnapshot.purchases.get(String(targetId));
   if(!target) throw new Error('รายการปลายทางเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่');
   return BudgetActions.write('edit',{
     ...BudgetActions.references(item,old),target_procurement_id:targetId,
@@ -428,6 +452,7 @@ async function writeLinkedFinance(payload,previous){
 
 // ---------- SAVE ----------
 async function saveFinanceTransaction(keepOpen){
+  if(financeSaving) return;
   if(!adminGuard()) return;
   const useBudgetApi=typeof BudgetActions!=='undefined'&&BudgetActions.enabled();
   if(!canEditModule(useBudgetApi&&procurementWithdrawal?'procurement':'finance')){
@@ -482,6 +507,7 @@ async function saveFinanceTransaction(keepOpen){
     remark:           remark  || null
   };
 
+  financeSaving = true;
   show('loadingOverlay','flex');
   try{
     const linked=useBudgetApi&&(procurementWithdrawal||procId||previous?.procurement_id);
@@ -531,13 +557,15 @@ async function saveFinanceTransaction(keepOpen){
     }
     localStorage.setItem('fin_last_holding', holding);
     FINANCE_LOADED = false;
-    await loadFinanceData();
+    if(!useBudgetApi || typeof BudgetActions.canReadFinance!=='function' || BudgetActions.canReadFinance()){
+      await loadFinanceData();
+    }
     await loadAll();
-    if(FIN_TAB==='transactions') loadTransactions();
+    if(FIN_TAB==='transactions' && (!useBudgetApi || typeof BudgetActions.canReadFinance!=='function' || BudgetActions.canReadFinance())) loadTransactions();
     if(keepOpen && !procurementWithdrawal){
       // รีเซ็ตฟอร์มแต่ไม่ปิด — กรอกต่อเนื่องได้
       if(useBudgetApi){
-        financeBudgetSnapshot={expense:null,purchases:new Map(PROC.map(item=>[item.id,{...item}]))};
+        financeBudgetSnapshot={expense:null,purchases:new Map(PROC.map(item=>[String(item.id),{...item}]))};
         document.getElementById('finProcItem').value = '';
       }
       document.getElementById('finEditId').value = '';
@@ -552,6 +580,7 @@ async function saveFinanceTransaction(keepOpen){
   }catch(e){
     alert('บันทึกไม่สำเร็จ: '+e.message);
   }finally{
+    financeSaving = false;
     hide('loadingOverlay');
   }
 }
