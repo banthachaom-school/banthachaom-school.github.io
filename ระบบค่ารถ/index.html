@@ -522,7 +522,7 @@ function setSync(busy, text){
 }
 
 var DIRECT_API = String(window.TRANSPORT_DIRECT_API || '');
-var USE_GATEWAY = typeof window.SchoolAuth !== 'undefined' && window.SchoolAuth && typeof window.SchoolAuth.callGateway === 'function';
+var USE_GATEWAY = false; // ชั่วคราวระหว่างรอขึ้น SQL 36 + school-gas-gateway
 var RETRYABLE_WRITE_ACTIONS = { setRider:1, setRoute:1, payMonth:1, unpayMonth:1, payTerm:1 };
 
 function makeReqId(){
