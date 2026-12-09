@@ -250,7 +250,16 @@ async function toggleStatus(id, current){
     if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
       const item=PROC.find(row=>row.id===id&&String(row.year_id)===String(CY));
       if(!item||item.withdraw_status!==current) throw new Error('กรุณาโหลดรายการพัสดุล่าสุด');
-      if(current!=='เบิกแล้ว'){ openBudgetWithdrawal(item); return; }
+      if(current!=='เบิกแล้ว'){
+        if(!item.project_id){
+          alert('รายการนี้ยังไม่ได้ผูกโครงการ กรุณาเลือกโครงการในฟอร์มแก้ไข บันทึก แล้วกดเบิกอีกครั้ง');
+          editProc(item.id);
+          document.getElementById('pProject').focus();
+          return;
+        }
+        openBudgetWithdrawal(item);
+        return;
+      }
       const expense=await BudgetActions.expenseFor(item);
       if(!confirm('ยกเลิกเบิกและนำรายจ่ายเลขที่ '+expense.document_no+' ออกจากยอดปัจจุบันหรือไม่?')) return;
       await BudgetActions.write('unwithdraw',{...BudgetActions.references(item,expense),project_id:item.project_id});
