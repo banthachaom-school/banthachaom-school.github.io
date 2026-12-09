@@ -450,6 +450,78 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   color: var(--badge-on-text);
   border: 1px solid var(--glass-border);
 }
+#admin-modal-box {
+  background: var(--canvas);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  max-width: 440px;
+  width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: 0 20px 60px rgba(0,0,0,.28);
+  box-sizing: border-box;
+}
+.admin-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.admin-modal-x {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--hairline);
+  background: var(--canvas-soft);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#portal-admin-account {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: var(--canvas-soft);
+  border: 1px solid var(--hairline);
+}
+#portal-admin-account p { margin: 0; font-size: 13.5px; color: var(--ink); line-height: 1.45; }
+#portal-admin-account form { display: flex; flex-direction: column; gap: 8px; }
+#portal-admin-account select,
+#portal-admin-account input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 15px 'Sarabun', sans-serif;
+  box-sizing: border-box;
+}
+#portal-admin-account button {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font: 600 14px 'Sarabun', sans-serif;
+  cursor: pointer;
+}
+#portal-admin-account button:disabled { opacity: .6; cursor: not-allowed; }
+#admin-sys-list[hidden] { display: none !important; }
 
 /* ─────────────────────────────────────────────
    VISITOR PORTAL SECTION (2-MODE: VISITOR / STAFF)
@@ -825,7 +897,9 @@ html.dark-mode .card-icon-band {
    RESPONSIVE
 ───────────────────────────────────────────── */
 @media (max-width: 767px) {
-  #site-header { padding: 14px 18px; }
+  #site-header { padding: 14px 16px; }
+  .header-inner { flex-wrap: wrap; row-gap: 10px; }
+  .auth-pill { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
   .auth-pill-label { display:none; }
   #greeting-section { padding: 14px 16px; gap: 10px; }
   .greeting-main { font-size: 17px; }
@@ -917,11 +991,14 @@ html.dark-mode .card-icon-band {
 
 <!-- Admin modal — ปิด/เปิดระบบชั่วคราว (เข้าถึงผ่านคลิกลับที่ชื่อโรงเรียนในท้ายหน้า 5 ครั้งติดกันเท่านั้น) -->
 <div id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"
-     style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; padding:20px;">
-  <div style="background:var(--canvas); border-radius:var(--radius-lg); padding:24px; max-width:380px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.25);">
-    <h2 id="admin-modal-title" style="font-size:18px; font-weight:700; margin-bottom:14px; color:var(--ink);">🔧 จัดการสถานะระบบ</h2>
+     style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div id="admin-modal-box">
+    <div class="admin-modal-head">
+      <h2 id="admin-modal-title" style="font-size:18px; font-weight:700; margin:0; color:var(--ink);">🔧 จัดการระบบและหน้าแรก</h2>
+      <button id="admin-close-x" type="button" class="admin-modal-x" aria-label="ปิดหน้าต่าง">×</button>
+    </div>
     <div id="portal-admin-account"></div>
-    <div id="admin-sys-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+    <div id="admin-sys-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;" hidden></div>
     <div id="admin-msg" style="font-size:13px; color:var(--ink-muted); min-height:18px; margin-bottom:10px;"></div>
 
     <button id="open-staff-directory-btn" type="button"
@@ -1765,12 +1842,18 @@ function closeAdminModal() {
   document.getElementById('admin-modal').style.display = 'none';
 }
 document.getElementById('admin-close-btn').addEventListener('click', closeAdminModal);
+document.getElementById('admin-close-x').addEventListener('click', closeAdminModal);
 document.getElementById('admin-modal').addEventListener('click', function(e) {
   if (e.target === this) closeAdminModal();
 });
 
 function renderAdminList() {
   var el = document.getElementById('admin-sys-list');
+  el.hidden = !portalCanWrite;
+  if (!portalCanWrite) {
+    el.innerHTML = '';
+    return;
+  }
   function renderGroup(title, subtitle, labels, onLabel, offLabel) {
     var rows = Object.keys(labels).map(function(id) {
       var isOn = (_statusMap[id] || 'on') === 'on';
