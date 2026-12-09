@@ -63,7 +63,9 @@
     var result = await response.json().catch(function() { return {}; });
     if (!response.ok) {
       var message = result.msg || result.message || result.error_description || 'เข้าสู่ระบบไม่สำเร็จ';
-      throw authError(message, response.status === 401 ? 'AUTH_REQUIRED' : 'AUTH_ERROR');
+      var err = authError(message, response.status === 401 ? 'AUTH_REQUIRED' : 'AUTH_ERROR');
+      err.httpStatus = response.status;
+      throw err;
     }
     return result;
   }
@@ -150,8 +152,12 @@
       try {
         return writeSession(await authFetch('/auth/v1/token?grant_type=refresh_token', { refresh_token: current.refresh_token }));
       } catch (error) {
-        clearSession();
-        throw authError('สิทธิ์เข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'AUTH_REQUIRED');
+        var status = error && Number(error.httpStatus);
+        if (status === 400 || status === 401 || status === 403) {
+          clearSession();
+          throw authError('สิทธิ์เข้าสู่ระบบหมดอายุ กรุณาเข้าสู่ระบบใหม่', 'AUTH_REQUIRED');
+        }
+        throw authError('เชื่อมต่อระบบยืนยันตัวตนไม่สำเร็จชั่วคราว กรุณาลองใหม่เมื่ออินเทอร์เน็ตพร้อม', 'AUTH_TRANSIENT');
       } finally {
         refreshPromise = null;
       }
