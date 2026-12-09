@@ -14,9 +14,18 @@
     ['portal_system_status_changed','สถานะระบบเปลี่ยนแล้ว กรุณาโหลดล่าสุด'],
     ['portal_block_changed','ข้อมูลการ์ดหน้าแรกเปลี่ยนแล้ว กรุณาโหลดล่าสุด'],
     ['invalid_portal_block_fields','กรุณาตรวจหัวข้อ ข้อความ และค่าที่กรอกให้ครบถ้วน'],
-    ['invalid_portal_block_url','ลิงก์ปลายทางไม่ถูกต้อง (ใช้ https://... หรือพาธภายในระบบ)']
+    ['invalid_portal_block_url','ลิงก์ปลายทางไม่ถูกต้อง (ใช้ https://... หรือพาธภายในระบบ)'],
+    ['invalid_announcement_fields','กรุณากรอกหัวข้อและรายละเอียดประกาศให้ครบถ้วน'],
+    ['invalid_announcement_command','คำสั่งจัดการประกาศไม่ถูกต้อง'],
+    ['announcement_changed','ข้อมูลประกาศถูกแก้ไขจากที่อื่นแล้ว กรุณาโหลดรายการล่าสุด'],
+    ['announcement_status_changed','สถานะประกาศเปลี่ยนไปแล้ว กรุณาโหลดรายการล่าสุด'],
+    ['announcement_image_retired','ไฟล์รูปภาพนี้ถูกยกเลิกใช้งานแล้ว กรุณาเลือกรูปใหม่'],
+    ['announcement_image_missing','ไม่พบไฟล์รูปภาพบนระบบ กรุณาอัปโหลดใหม่อีกครั้ง']
   ]);
-  const message = error => errors.get(error.code) || errors.get(error.message) || 'ทำรายการไม่สำเร็จ กรุณาลองใหม่';
+  const message = error => {
+    if (!error) return 'ทำรายการไม่สำเร็จ กรุณาลองใหม่';
+    return errors.get(error.code) || errors.get(error.message) || 'ทำรายการไม่สำเร็จ กรุณาลองใหม่';
+  };
   async function rpc(name,args) {
     try { return await SchoolAuth.callRpc(name,args,'api'); }
     catch (error) {
@@ -84,7 +93,7 @@
         const mfaPending = caps.admin_mfa_pending === true;
         const isAdmin = canWrite || mfaPending;
         onState(canWrite, { isAdmin, mfaPending });
-        state.textContent = canWrite ? 'พร้อมจัดการด้วยบัญชีผู้ดูแล (ยืนยัน MFA แล้ว)' : 'บัญชีนี้ไม่มีสิทธิ์จัดการ Portal';
+        state.textContent = canWrite ? 'พร้อมจัดการด้วยบัญชีผู้ดูแล (ยืนยันตัวตนสองขั้นแล้ว)' : 'บัญชีนี้ไม่มีสิทธิ์จัดการ Portal';
         if (!mfaPending) return;
         const factors = await SchoolAuth.listTotpFactors();
         if (version !== run) return;

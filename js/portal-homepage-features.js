@@ -18,6 +18,9 @@
   var detailOpenSeq = 0;
   var feedLoadSeq = 0;
   var returnToAdminModal = false;
+  var editingAnnouncement = null;
+  var removeExistingImage = false;
+  var adminItemsCache = [];
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -95,8 +98,22 @@
   }
 
   function setPageInert(active) {
-    var wrapper = global.document && global.document.getElementById('page-wrapper');
-    if (wrapper && 'inert' in wrapper) wrapper.inert = Boolean(active);
+    if (!global.document || !global.document.getElementById) return;
+    ['site-header', 'page-wrapper', 'site-footer'].forEach(function(id) {
+      var node = global.document.getElementById(id);
+      if (node && 'inert' in node) node.inert = Boolean(active);
+    });
+  }
+
+  function hasOtherOpenDialog() {
+    var doc = global.document;
+    if (!doc) return false;
+    if (doc.querySelector && doc.querySelector('.hp-modal-backdrop.open')) return true;
+    var adminModal = doc.getElementById && doc.getElementById('admin-modal');
+    if (adminModal && adminModal.style && adminModal.style.display === 'flex') return true;
+    var errModal = doc.getElementById && doc.getElementById('error-modal');
+    if (errModal && errModal.classList && errModal.classList.contains('show')) return true;
+    return false;
   }
 
   function openModal(id) {
@@ -116,20 +133,21 @@
     var el = global.document.getElementById(id);
     if (!el) return;
     el.classList.remove('open');
-    if (!global.document.querySelector('.hp-modal-backdrop.open')) {
-      if (global.document.body && global.document.body.style) {
-        global.document.body.style.overflow = '';
-      }
-      setPageInert(false);
-    }
     if (id === 'hp-admin-news-modal' && returnToAdminModal) {
       returnToAdminModal = false;
+      lastFocused = null;
       if (typeof global.openAdminModal === 'function') {
-        global.openAdminModal();
+        global.openAdminModal(true);
         return;
       }
       var adminModal = global.document.getElementById('admin-modal');
       if (adminModal && adminModal.style) adminModal.style.display = 'flex';
+    }
+    if (!hasOtherOpenDialog()) {
+      if (global.document.body && global.document.body.style) {
+        global.document.body.style.overflow = '';
+      }
+      setPageInert(false);
     }
     if (lastFocused && typeof lastFocused.focus === 'function') {
       lastFocused.focus();
@@ -444,23 +462,123 @@
     var title = (titleEl && titleEl.value.trim()) || 'หัวข้อประกาศตัวอย่าง';
     var body = (bodyEl && bodyEl.value.trim()) || 'ข้อความรายละเอียดประกาศจะแสดงตรงนี้แบบสด...';
     var pinned = !!(pinEl && pinEl.checked);
+    var hasStoredImageNote = !selectedImagePreviewUrl && editingAnnouncement && editingAnnouncement.image_path && !removeExistingImage;
     box.innerHTML =
       '<div class="hp-news-card lg-glass" style="pointer-events:none;">' +
-        (selectedImagePreviewUrl ? '<img class="hp-news-cover" src="' + esc(selectedImagePreviewUrl) + '" alt="">' : '<div class="hp-news-cover" aria-hidden="true">📣</div>') +
+        (selectedImagePreviewUrl
+          ? '<img class="hp-news-cover" src="' + esc(selectedImagePreviewUrl) + '" alt="">'
+          : '<div class="hp-news-cover" aria-hidden="true">' + (hasStoredImageNote ? '🖼️' : '📣') + '</div>') +
         '<div class="hp-news-body">' +
-          '<div class="hp-news-meta">' + (pinned ? '<span class="hp-pin-tag">ปักหมุด</span>' : '') + '<span>' + esc(formatThaiDate(new Date().toISOString())) + '</span></div>' +
+          '<div class="hp-news-meta">' + (pinned ? '<span class="hp-pin-tag">ปักหมุด</span>' : '') + '<span>' + esc(formatThaiDate((editingAnnouncement && (editingAnnouncement.published_at || editingAnnouncement.updated_at)) || new Date().toISOString())) + '</span></div>' +
           '<div class="hp-news-title">' + esc(title) + '</div>' +
           '<div class="hp-news-excerpt">' + esc(body) + '</div>' +
         '</div>' +
       '</div>';
   }
 
+  function syncAdminEditButtons() {
+    var doc = global.document;
+    var cancelBtn = doc.getElementById('hp-btn-cancel-edit');
+    var clearImgBtn = doc.getElementById('hp-an-img-clear');
+    var draftBtn = doc.getElementById('hp-btn-save-draft');
+    var form = doc.getElementById('hp-admin-news-form');
+    var submitBtn = form && form.querySelector ? form.querySelector('button[type="submit"]') : null;
+    var isEdit = Boolean(editingAnnouncement && editingAnnouncement.id);
+    var isPublishedEdit = Boolean(isEdit && editingAnnouncement.status === 'published');
+    if (cancelBtn) cancelBtn.hidden = !isEdit;
+    if (clearImgBtn) {
+      clearImgBtn.hidden = !(isEdit && editingAnnouncement.image_path && !selectedImageFile);
+      clearImgBtn.textContent = removeExistingImage ? 'ยกเลิกการลบรูปภาพเดิม' : 'ลบรูปภาพเดิม';
+    }
+    if (draftBtn) draftBtn.hidden = isPublishedEdit;
+    if (submitBtn) {
+      submitBtn.textContent = isPublishedEdit ? 'บันทึกการแก้ไข' : (isEdit ? 'บันทึกและเผยแพร่' : 'เผยแพร่ขึ้นหน้าแรก');
+    }
+  }
+
+  function resetAnnouncementForm(clearMessage) {
+    imgReadSeq++;
+    editingAnnouncement = null;
+    removeExistingImage = false;
+    selectedImageFile = null;
+    selectedImagePreviewUrl = '';
+    var form = global.document.getElementById('hp-admin-news-form');
+    if (form && form.reset) form.reset();
+    if (clearMessage) {
+      var msgEl = global.document.getElementById('hp-admin-news-msg');
+      if (msgEl) msgEl.textContent = '';
+    }
+    syncAdminEditButtons();
+    updateAdminPreview();
+  }
+
+  async function fetchAdminImagePreviewUrl(item, cfg) {
+    if (!item || !item.id || !item.image_path || !cfg || !cfg.supabaseUrl || !cfg.anonKey) return '';
+    try {
+      var session = global.SchoolAuth && global.SchoolAuth.getSession ? await global.SchoolAuth.getSession() : null;
+      var jwt = session && session.access_token ? session.access_token : '';
+      if (!jwt) return '';
+      var res = await fetch(cfg.supabaseUrl + '/functions/v1/portal-announcement-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + jwt },
+        body: JSON.stringify({ id: item.id, mode: 'admin' })
+      });
+      if (!res.ok) return '';
+      var data = await res.json().catch(function() { return null; });
+      return (data && isAllowedSignedUrl(data.url, cfg.supabaseUrl)) ? data.url : '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function startEditAnnouncement(item) {
+    if (!item || !item.id) return;
+    imgReadSeq++;
+    var seq = imgReadSeq;
+    editingAnnouncement = {
+      id: item.id,
+      updated_at: item.updated_at || null,
+      published_at: item.published_at || null,
+      status: item.status || 'draft',
+      image_path: item.image_path || null,
+      image_alt: item.image_alt || ''
+    };
+    removeExistingImage = false;
+    selectedImageFile = null;
+    selectedImagePreviewUrl = '';
+    var titleEl = global.document.getElementById('hp-an-title');
+    var bodyEl = global.document.getElementById('hp-an-body');
+    var pinEl = global.document.getElementById('hp-an-pin');
+    var imgEl = global.document.getElementById('hp-an-img');
+    var msgEl = global.document.getElementById('hp-admin-news-msg');
+    if (titleEl) titleEl.value = item.title || '';
+    if (bodyEl) bodyEl.value = item.body || '';
+    if (pinEl) pinEl.checked = Boolean(item.pinned);
+    if (imgEl) imgEl.value = '';
+    if (msgEl) msgEl.textContent = 'กำลังแก้ไขประกาศ: ' + (item.title || '');
+    syncAdminEditButtons();
+    updateAdminPreview();
+    if (item.image_path) {
+      fetchAdminImagePreviewUrl(item, getConfig()).then(function(url) {
+        if (seq !== imgReadSeq || !editingAnnouncement || editingAnnouncement.id !== item.id || !url) return;
+        selectedImagePreviewUrl = url;
+        updateAdminPreview();
+      });
+    }
+    var modal = global.document.getElementById('hp-admin-news-modal');
+    var sheet = modal && modal.querySelector ? modal.querySelector('.hp-modal-sheet') : null;
+    if (sheet) sheet.scrollTop = 0;
+    if (titleEl && titleEl.focus) titleEl.focus();
+  }
+
   function handleAdminImageChange(e) {
     var seq = ++imgReadSeq;
+    var msgEl = global.document.getElementById('hp-admin-news-msg');
     var file = e.target.files && e.target.files[0];
     if (!file) {
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
+      syncAdminEditButtons();
       updateAdminPreview();
       return;
     }
@@ -468,11 +586,14 @@
       e.target.value = '';
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
+      syncAdminEditButtons();
       updateAdminPreview();
-      alert('รองรับเฉพาะไฟล์ JPEG หรือ WebP ขนาดไม่เกิน 1 MB ครับ');
+      if (msgEl) msgEl.textContent = '❌ รองรับเฉพาะไฟล์ JPEG หรือ WebP ขนาดไม่เกิน 1 MB';
       return;
     }
+    removeExistingImage = false;
     selectedImageFile = file;
+    syncAdminEditButtons();
     var reader = new FileReader();
     reader.onload = function(ev) {
       if (seq !== imgReadSeq) return;
@@ -483,8 +604,9 @@
       if (seq !== imgReadSeq) return;
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
+      syncAdminEditButtons();
       updateAdminPreview();
-      alert('ไม่สามารถอ่านไฟล์รูปภาพได้ กรุณาลองใหม่อีกครั้ง');
+      if (msgEl) msgEl.textContent = '❌ อ่านไฟล์รูปภาพไม่ได้ กรุณาลองเลือกไฟล์ใหม่อีกครั้ง';
     };
     reader.readAsDataURL(file);
   }
@@ -511,19 +633,25 @@
     isSubmittingAnnouncement = true;
     var submitBtn = form.querySelector ? form.querySelector('button[type="submit"]') : null;
     var draftBtnEl = global.document.getElementById('hp-btn-save-draft');
+    var cancelBtnEl = global.document.getElementById('hp-btn-cancel-edit');
     if (submitBtn) submitBtn.disabled = true;
     if (draftBtnEl) draftBtnEl.disabled = true;
-    if (msgEl) msgEl.textContent = 'กำลังบันทึกประกาศ...';
+    if (cancelBtnEl) cancelBtnEl.disabled = true;
+    var isEdit = Boolean(editingAnnouncement && editingAnnouncement.id);
+    var editStatus = editingAnnouncement ? editingAnnouncement.status : '';
+    var shouldPublishAfterSave = Boolean(publishNow && editStatus !== 'published');
+    if (msgEl) msgEl.textContent = isEdit ? 'กำลังบันทึกการแก้ไขประกาศ...' : 'กำลังบันทึกประกาศ...';
     var saved = null;
     try {
-      var id = (global.crypto && global.crypto.randomUUID) ? global.crypto.randomUUID() : null;
-      if (!id) throw new Error('เบราว์เซอร์ไม่รองรับ randomUUID');
+      var id = isEdit ? editingAnnouncement.id : ((global.crypto && global.crypto.randomUUID) ? global.crypto.randomUUID() : null);
+      if (!id) throw new Error('เบราว์เซอร์ไม่รองรับการสร้างรหัสอ้างอิง');
+      var version = isEdit ? (editingAnnouncement.updated_at || null) : null;
       var pData = { title: title, body: body, pinned: !!(pinEl && pinEl.checked) };
       if (selectedImageFile) {
         var ext = ALLOWED_IMG_TYPES[selectedImageFile.type];
         var session = global.SchoolAuth && global.SchoolAuth.getSession ? await global.SchoolAuth.getSession() : null;
         var jwt = session && session.access_token ? session.access_token : '';
-        if (!jwt) throw new Error('กรุณาเข้าสู่ระบบและยืนยันตัวตนสองขั้นในแผงผู้ดูแลก่อนอัปโหลดรูปภาพ');
+        if (!jwt) throw new Error('AUTH_REQUIRED');
         var prepRes = await fetch(cfg.supabaseUrl + '/functions/v1/portal-announcement-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + jwt },
@@ -532,24 +660,27 @@
         var prep = await prepRes.json().catch(function() { return null; });
         var uploadedPath = prep && (prep.path || prep.image_path);
         if (!prepRes.ok || !prep || !prep.upload_url || !uploadedPath) {
-          throw new Error('เตรียมพื้นที่อัปโหลดรูปภาพไม่สำเร็จ');
+          throw new Error('announcement_image_missing');
         }
         var putRes = await fetch(prep.upload_url, {
           method: 'PUT',
           headers: { 'Content-Type': selectedImageFile.type },
           body: selectedImageFile
         });
-        if (!putRes.ok) throw new Error('อัปโหลดรูปภาพขึ้นระบบไม่สำเร็จ');
+        if (!putRes.ok) throw new Error('announcement_image_missing');
         pData.image_path = uploadedPath;
         pData.image_alt = title.slice(0, 200);
+      } else if (isEdit && removeExistingImage) {
+        pData.image_path = null;
+        pData.image_alt = null;
       }
       saved = await global.PortalAdminAuth.rpc('portal_announcement_manage', {
         p_action: 'save',
         p_id: id,
-        p_version: null,
+        p_version: version,
         p_data: pData
       });
-      if (publishNow && saved && saved.updated_at) {
+      if (shouldPublishAfterSave && saved && saved.updated_at) {
         await global.PortalAdminAuth.rpc('portal_announcement_manage', {
           p_action: 'publish',
           p_id: id,
@@ -557,12 +688,16 @@
           p_data: null
         });
       }
-      imgReadSeq++;
-      selectedImageFile = null;
-      selectedImagePreviewUrl = '';
-      form.reset();
-      updateAdminPreview();
-      if (msgEl) msgEl.textContent = publishNow ? '✅ เผยแพร่ประกาศเรียบร้อยแล้ว' : '✅ บันทึกแบบร่างเรียบร้อยแล้ว';
+      resetAnnouncementForm(false);
+      if (msgEl) {
+        if (isEdit) {
+          msgEl.textContent = shouldPublishAfterSave
+            ? '✅ บันทึกการแก้ไขและเผยแพร่แล้ว'
+            : '✅ บันทึกการแก้ไขประกาศเรียบร้อยแล้ว';
+        } else {
+          msgEl.textContent = publishNow ? '✅ เผยแพร่ประกาศเรียบร้อยแล้ว' : '✅ บันทึกแบบร่างเรียบร้อยแล้ว';
+        }
+      }
       loadPublicAnnouncements();
       loadAdminAnnouncements();
     } catch (err) {
@@ -572,6 +707,7 @@
       isSubmittingAnnouncement = false;
       if (submitBtn) submitBtn.disabled = false;
       if (draftBtnEl) draftBtnEl.disabled = false;
+      if (cancelBtnEl) cancelBtnEl.disabled = false;
     }
   }
 
@@ -592,6 +728,7 @@
         p_data: null
       });
       var items = Array.isArray(rows) ? rows : [];
+      adminItemsCache = items;
       if (!items.length) {
         listEl.innerHTML = '<div style="font-size:12.5px;color:var(--ink-muted);">ยังไม่มีประกาศในระบบ</div>';
         return;
@@ -602,17 +739,24 @@
           var isPub = item.status === 'published';
           var toggleAction = isPub ? 'withdraw' : 'publish';
           var toggleLabel = isPub ? 'ถอนประกาศ' : 'เผยแพร่';
-          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid var(--hairline);border-radius:10px;margin-bottom:6px;">' +
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--hairline);border-radius:10px;margin-bottom:6px;">' +
             '<div style="min-width:0;flex:1;">' +
               '<div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(item.title) + '</div>' +
               '<div style="font-size:11.5px;color:var(--ink-muted);">' + esc(statusLabels[item.status] || item.status) + (item.pinned ? ' · ปักหมุด' : '') + '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:8px;flex-shrink:0;">' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="min-height:44px;padding:8px 12px;font-size:13px;">' + toggleLabel + '</button>' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="min-height:44px;padding:8px 12px;font-size:13px;color:var(--danger-text);">ลบ</button>' +
+            '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">' +
+              '<button type="button" class="auth-secondary" data-hp-an-edit="1" data-hp-an-id="' + esc(item.id) + '" aria-label="แก้ไขประกาศ: ' + esc(item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;">แก้ไข</button>' +
+              '<button type="button" class="auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="' + esc(toggleLabel + ': ' + item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;">' + toggleLabel + '</button>' +
+              '<button type="button" class="auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="ลบประกาศ: ' + esc(item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;color:var(--danger-text);">ลบ</button>' +
             '</div>' +
           '</div>';
         }).join('');
+      listEl.querySelectorAll('[data-hp-an-edit]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+          var item = adminItemsCache.find(function(x) { return String(x.id) === btn.dataset.hpAnId; });
+          if (item) startEditAnnouncement(item);
+        });
+      });
       listEl.querySelectorAll('[data-hp-an-act]').forEach(function(btn) {
         btn.addEventListener('click', async function() {
           var act = btn.dataset.hpAnAct;
@@ -620,12 +764,12 @@
           if (act === 'delete' && btn.dataset.confirmDelete !== '1') {
             btn.dataset.confirmDelete = '1';
             btn.textContent = 'กดซ้ำเพื่อลบ';
-            if (msgEl) msgEl.textContent = 'กดปุ่ม "กดซ้ำเพื่อลบ" อีกครั้งภายใน 4 วินาทีเพื่อยืนยันการลบถาวร';
+            if (msgEl) msgEl.textContent = 'กดปุ่ม "กดซ้ำเพื่อลบ" อีกครั้งภายใน 8 วินาทีเพื่อยืนยันการลบถาวร';
             if (btn._confirmTimer) clearTimeout(btn._confirmTimer);
             btn._confirmTimer = setTimeout(function() {
               btn.dataset.confirmDelete = '';
               btn.textContent = 'ลบ';
-            }, 4000);
+            }, 8000);
             return;
           }
           if (btn._confirmTimer) { clearTimeout(btn._confirmTimer); btn._confirmTimer = null; }
@@ -637,6 +781,9 @@
               p_version: btn.dataset.hpAnVer,
               p_data: null
             });
+            if (act === 'delete' && editingAnnouncement && String(editingAnnouncement.id) === String(btn.dataset.hpAnId)) {
+              resetAnnouncementForm(false);
+            }
             if (msgEl) msgEl.textContent = act === 'withdraw' ? '✅ ถอนประกาศแล้ว' : (act === 'delete' ? '✅ ลบประกาศแล้ว' : '✅ เผยแพร่ประกาศแล้ว');
             loadPublicAnnouncements();
             loadAdminAnnouncements();
@@ -667,7 +814,7 @@
         var adminModal = global.document.getElementById('admin-modal');
         returnToAdminModal = Boolean(adminModal && adminModal.style && adminModal.style.display === 'flex');
         if (adminModal) adminModal.style.display = 'none';
-        updateAdminPreview();
+        resetAnnouncementForm(true);
         openModal('hp-admin-news-modal');
         loadAdminAnnouncements();
       });
@@ -681,6 +828,26 @@
     if (pinEl) pinEl.addEventListener('change', updateAdminPreview);
     var imgEl = global.document.getElementById('hp-an-img');
     if (imgEl) imgEl.addEventListener('change', handleAdminImageChange);
+    var cancelEditBtn = global.document.getElementById('hp-btn-cancel-edit');
+    if (cancelEditBtn) cancelEditBtn.addEventListener('click', function() { resetAnnouncementForm(true); });
+    var clearImgBtn = global.document.getElementById('hp-an-img-clear');
+    if (clearImgBtn) {
+      clearImgBtn.addEventListener('click', function() {
+        removeExistingImage = !removeExistingImage;
+        selectedImageFile = null;
+        selectedImagePreviewUrl = '';
+        if (!removeExistingImage && editingAnnouncement && editingAnnouncement.image_path) {
+          var seq = imgReadSeq;
+          fetchAdminImagePreviewUrl(editingAnnouncement, getConfig()).then(function(url) {
+            if (seq !== imgReadSeq || !editingAnnouncement || removeExistingImage || !url) return;
+            selectedImagePreviewUrl = url;
+            updateAdminPreview();
+          });
+        }
+        syncAdminEditButtons();
+        updateAdminPreview();
+      });
+    }
 
     var adminForm = global.document.getElementById('hp-admin-news-form');
     if (adminForm) adminForm.addEventListener('submit', function(e) { e.preventDefault(); submitAdminAnnouncement(true); });
@@ -707,10 +874,14 @@
         if (!focusables.length) return;
         var first = focusables[0];
         var last = focusables[focusables.length - 1];
-        if (e.shiftKey && global.document.activeElement === first) {
+        var activeEl = global.document.activeElement;
+        if (focusables.indexOf(activeEl) === -1) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        } else if (e.shiftKey && activeEl === first) {
           e.preventDefault();
           last.focus();
-        } else if (!e.shiftKey && global.document.activeElement === last) {
+        } else if (!e.shiftKey && activeEl === last) {
           e.preventDefault();
           first.focus();
         }
