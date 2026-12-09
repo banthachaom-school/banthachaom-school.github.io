@@ -461,3 +461,28 @@ textarea.fc{resize:vertical;min-height:60px}
   h2.page-title{font-size:22px}
   .nav-right .btn-outline-sm{display:none} /* ซ่อนปุ่ม ⚙ บนจอเล็กมาก */
 }
+
+/* Shared 4-phase Clear Liquid Glass bridge (CSP-safe external CSS) */
+body { background: transparent !important; }
+.nav-pill, .stat-card, .table-card, .proj-card {
+  background: var(--lg-glass-bg);
+  backdrop-filter: var(--lg-filter);
+  -webkit-backdrop-filter: var(--lg-filter);
+  border: 1px solid var(--lg-glass-border);
+  box-shadow: var(--lg-shadow-card), var(--lg-glass-rim);
+}
+.table-card .table-meta, .table-card th { background: var(--lg-glass-pill); }
+.modal, .sm-modal, .confirm-modal {
+  background: var(--lg-glass-bg-strong);
+  backdrop-filter: blur(var(--lg-blur-strong)) saturate(195%);
+  -webkit-backdrop-filter: blur(var(--lg-blur-strong)) saturate(195%);
+  border: 1px solid var(--lg-glass-border);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .nav-pill, .stat-card, .table-card, .proj-card, .modal, .sm-modal, .confirm-modal {
+    background: var(--lg-canvas-solid);
+  }
+}
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}

@@ -102,9 +102,22 @@
   .pin-key:hover{background:var(--grade-bg-hover)}
   .pin-key-ok{background:var(--pri);color:#fff}
   .pin-key-ok:hover{background:var(--pri-dark)}
+/* Shared 4-phase Clear Liquid Glass bridge */
+:root, html.dark-mode {
+  --glass-bg: var(--lg-glass-bg);
+  --glass-bg-strong: var(--lg-glass-bg-strong);
+  --glass-border: var(--lg-glass-border);
+  --glass-highlight: var(--lg-glass-rim);
+}
+body { background: transparent !important; }
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
 </style>
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
 <body>
+<div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
 <header>
   <button id="back-btn" class="hidden" onclick="goList()">←</button>
@@ -639,5 +652,6 @@ async function triggerSync(){
 
 showOnly('pg-login');
 </script>
+<script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

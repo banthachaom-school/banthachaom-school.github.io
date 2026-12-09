@@ -309,9 +309,29 @@ body{font-family:'Sarabun','Helvetica Neue',Helvetica,Arial,sans-serif;backgroun
   background:linear-gradient(90deg,#00754A,#cba258);
   opacity:0;transition:width 0.4s ease,opacity 0.3s ease;z-index:9999;
 }
+/* Shared 4-phase Clear Liquid Glass bridge */
+:root, html.dark-mode {
+  --lg-glass: var(--lg-glass-bg);
+  --lg-glass-strong: var(--lg-glass-bg-strong);
+  --lg-border: var(--lg-glass-border);
+  --lg-hl: var(--lg-glass-rim);
+}
+body { background: transparent !important; background-image: none !important; }
+.gc, .sc, .mb {
+  backdrop-filter: var(--lg-filter);
+  -webkit-backdrop-filter: var(--lg-filter);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .gc, .sc, .mb { background: var(--lg-canvas-solid); }
+}
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
 </style>
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
 <body>
+<div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 <div id="api-loading-bar"></div>
 
 <!-- MANUAL MODAL -->
@@ -2910,5 +2930,6 @@ if ('serviceWorker' in navigator) {
 }
 
 </script>
+<script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css">
+<link rel="stylesheet" href="./css/styles.css?v=20261209-liquid-glass">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -29,8 +29,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
 <body>
+<div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
 <!-- ======= LOADING ======= -->
 <div class="loading-overlay" id="loadingOverlay">
@@ -1405,5 +1407,6 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/events.js?v=20261205-budget"></script>
 <script src="./js/app.js?v=20261205-budget"></script>
 <script src="./js/register-sw.js"></script>
+<script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

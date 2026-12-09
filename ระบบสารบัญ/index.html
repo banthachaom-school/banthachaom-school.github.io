@@ -437,9 +437,22 @@
       /* กัน iOS Safari auto-zoom ตอน focus input (เกิดเมื่อ font-size < 16px) */
       input[type="text"], select, textarea { font-size: 16px; }
     }
-  </style>
+  /* Shared 4-phase Clear Liquid Glass bridge */
+:root, html.dark-mode {
+  --glass: var(--lg-glass-bg);
+  --glass-strong: var(--lg-glass-bg-strong);
+  --glass-border: var(--lg-glass-border);
+  --glass-hl: var(--lg-glass-rim);
+}
+body { background: transparent !important; }
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+</style>
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
 <body>
+<div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
 <header>
   <div class="hdr-icon">📁</div>
@@ -1223,5 +1236,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>
