@@ -705,6 +705,11 @@ a { color: inherit; text-decoration: none; }
       <p class="greeting-sub" id="greeting-date">—</p>
     </section>
 
+    <section class="school-account" aria-label="บัญชีบุคลากร">
+      <button type="button" class="staff-directory-toggle" id="school-account-button">เข้าสู่ระบบด้วย Google</button>
+      <p id="school-account-status" class="greeting-sub" role="status"></p>
+    </section>
+
     <section id="staff-directory-section" aria-label="ทำเนียบบุคลากร">
       <button type="button" id="staff-directory-toggle" class="staff-directory-toggle"
               aria-expanded="false" aria-controls="staff-directory-body">
@@ -879,6 +884,58 @@ a { color: inherit; text-decoration: none; }
 
 <script src="js/school-auth.js?v=20261206-portal-admin"></script>
 <script src="js/portal-admin-auth.js?v=20261206-portal-admin"></script>
+<script>
+(function () {
+  const button = document.getElementById('school-account-button');
+  const status = document.getElementById('school-account-status');
+  let session = null;
+  let busy = true;
+
+  function render() {
+    button.disabled = busy;
+    button.textContent = session ? 'ออกจากระบบ' : 'เข้าสู่ระบบด้วย Google';
+  }
+
+  async function refresh() {
+    busy = true;
+    render();
+    try {
+      session = await SchoolAuth.getSession();
+      status.textContent = session ? 'เข้าสู่ระบบบัญชีโรงเรียนแล้ว' : '';
+    } catch (error) {
+      session = null;
+      status.textContent = error.message || 'ตรวจสถานะบัญชีไม่ได้ กรุณาลองใหม่';
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  button.addEventListener('click', async function () {
+    if (busy) return;
+    busy = true;
+    render();
+    try {
+      if (session) {
+        await SchoolAuth.signOut();
+        await refresh();
+        return;
+      }
+      await SchoolAuth.signInWithGoogle();
+    } catch (error) {
+      status.textContent = error.message || 'เข้าสู่ระบบไม่ได้ กรุณาลองใหม่';
+    } finally {
+      busy = false;
+      render();
+    }
+  });
+
+  window.addEventListener('school-auth-changed', function () {
+    if (!busy) refresh();
+  });
+  refresh();
+})();
+</script>
 <script>
 /* ─────────────────────────────────────────────
    TIME & DATE
