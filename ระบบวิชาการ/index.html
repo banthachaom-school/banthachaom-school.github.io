@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="th" data-academic-backend="enabled">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ฝ่ายวิชาการ — โรงเรียนบ้านท่าชะอม</title>
+<meta http-equiv="Content-Security-Policy" content="script-src 'self'; script-src-attr 'none'; object-src 'none'; base-uri 'self'">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/liquid-glass.css">
+<script src="../js/theme-sync.js"></script>
+<style>
+html[data-academic-backend="enabled"] #academic-workspace:not([data-auth-ready]) { display: none; }
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 16.5px; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+  color: var(--lg-ink);
+  background: transparent;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--lg-primary); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 16px 16px calc(48px + env(safe-area-inset-bottom, 0px));
+}
+.topbar {
+  border-radius: var(--lg-radius-lg);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.topbar h1 { font-size: 20px; font-weight: 700; line-height: 1.25; }
+.topbar p { font-size: 13px; color: var(--lg-ink-muted); }
+
+.tabs {
+  margin-top: 14px;
+  border-radius: var(--lg-radius-full);
+  padding: 6px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.tab-btn {
+  flex: 1;
+  min-width: 140px;
+  min-height: 42px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lg-ink-secondary);
+  border-radius: var(--lg-radius-full);
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, transform 140ms ease;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, #0077ed, #0058b0);
+  color: #fff;
+  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.25);
+}
+.tab-btn:active { transform: scale(0.97); }
+
+.panel { margin-top: 16px; border-radius: var(--lg-radius-lg); padding: 18px; }
+.panel[hidden] { display: none; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.panel-head h2 { font-size: 18px; font-weight: 700; }
+
+.btn {
+  border: 1px solid var(--lg-glass-border);
+  background: var(--lg-glass-pill);
+  color: var(--lg-ink);
+  border-radius: var(--lg-radius-full);
+  padding: 9px 15px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 180ms var(--lg-ease-spring), background-color 160ms ease;
+}
+.btn-primary {
+  border-color: rgba(255, 255, 255, 0.34);
+  background: linear-gradient(135deg, #0077ed, #0058b0);
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(0, 113, 227, 0.24);
+}
+.btn-emerald {
+  border-color: var(--lg-emerald-edge);
+  background: var(--lg-emerald-soft);
+  color: var(--lg-emerald);
+}
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.row-flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
+.field label { font-size: 12.5px; font-weight: 600; color: var(--lg-ink-muted); }
+.inp, .sel {
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-glass-pill);
+  color: var(--lg-ink);
+  border-radius: var(--lg-radius-sm);
+  padding: 9px 12px;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+.stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-box { border-radius: var(--lg-radius-md); padding: 12px 14px; background: var(--lg-glass-pill); border: 1px solid var(--lg-hairline); }
+.stat-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-lbl { font-size: 12.5px; color: var(--lg-ink-muted); }
+
+.alert-box {
+  margin: 10px 0;
+  padding: 11px 14px;
+  border-radius: var(--lg-radius-md);
+  border: 1px solid var(--lg-hairline);
+  background: var(--lg-glass-pill);
+  font-size: 13.5px;
+}
+.alert-warn { border-color: rgba(245, 158, 11, 0.45); background: var(--lg-amber-soft); color: var(--lg-amber); font-weight: 600; }
+.alert-ok { border-color: var(--lg-emerald-edge); background: var(--lg-emerald-soft); color: var(--lg-emerald); font-weight: 600; }
+
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 12px; border-radius: var(--lg-radius-md); border: 1px solid var(--lg-hairline); }
+table { width: 100%; border-collapse: collapse; min-width: 620px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--lg-hairline); font-size: 14px; }
+th { background: var(--lg-glass-pill); font-size: 12.5px; font-weight: 700; color: var(--lg-ink-secondary); }
+td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--lg-radius-full); font-size: 12px; font-weight: 700; }
+.chip-kg { background: var(--lg-emerald-soft); color: var(--lg-emerald); }
+.chip-pr { background: rgba(0, 113, 227, 0.14); color: var(--lg-primary); }
+.chip-duty { background: var(--lg-amber-soft); color: var(--lg-amber); }
+
+.sub-slot-card {
+  margin-top: 10px;
+  padding: 14px;
+  border-radius: var(--lg-radius-md);
+  background: var(--lg-glass-pill);
+  border: 1px solid var(--lg-hairline);
+  display: grid;
+  grid-template-columns: 1.2fr 1.6fr;
+  gap: 12px;
+  align-items: center;
+}
+.card-preview-wrap {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: var(--lg-radius-md);
+  border: 1px dashed var(--lg-hairline);
+  background: var(--lg-glass-pill);
+}
+#sub-card-canvas { display: block; width: 100%; border-radius: 14px; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12); }
+
+@media (max-width: 767px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sub-slot-card { grid-template-columns: 1fr; }
+  input, select, textarea { font-size: 16px !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="lg-ambient-backdrop" aria-hidden="true">
+  <div class="lg-ambient-orb lg-orb-1"></div>
+  <div class="lg-ambient-orb lg-orb-2"></div>
+  <div class="lg-ambient-orb lg-orb-3"></div>
+</div>
+
+<section class="wrap" id="academic-access" hidden aria-labelledby="academic-access-title">
+  <div class="panel lg-glass">
+    <h1 id="academic-access-title">ระบบฝ่ายวิชาการ</h1>
+    <p id="academic-access-status" role="status">กำลังตรวจบัญชีโรงเรียน</p>
+    <button type="button" class="btn" id="academic-access-login" hidden>เข้าสู่ระบบด้วย Google</button>
+  </div>
+</section>
+
+<div class="wrap" id="academic-workspace">
+  <header class="topbar lg-glass">
+    <div>
+      <h1>📚 ฝ่ายวิชาการ — โรงเรียนบ้านท่าชะอม</h1>
+      <p>ทะเบียนนักเรียนกลาง (นำเข้า Excel Q-Info) · จัดตารางสอนแทน 6 คาบ/อนุบาล + การ์ดรูปภาพ PNG ส่ง LINE</p>
+    </div>
+    <div class="row-flex">
+      <span class="chip chip-pr" id="mode-badge">โหมดทดสอบในเครื่อง</span>
+      <button type="button" class="btn" id="btn-load-demo">✨ โหลดข้อมูลตัวอย่าง</button>
+    </div>
+  </header>
+
+  <nav class="tabs lg-glass" role="tablist" aria-label="หมวดงานฝ่ายวิชาการ">
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry">📋 ทะเบียนนักเรียน (Q-Info)</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute">🔄 จัดตารางสอนแทน + การ์ด PNG</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="setup">⚙️ ตารางสอนปกติ & เวรอาหารกลางวัน</button>
+  </nav>
+
+  <!-- TAB 1: STUDENT REGISTRY + Q-INFO EXCEL IMPORT -->
+  <section class="panel lg-glass" id="tab-registry">
+    <div class="panel-head">
+      <h2>ทะเบียนนักเรียนกลาง (นำเข้าจากไฟล์ Excel Q-Info)</h2>
+      <div class="row-flex">
+        <select class="sel" id="reg-year" aria-label="ปีการศึกษา">
+          <option value="2569">ปีการศึกษา 2569</option>
+          <option value="2570">ปีการศึกษา 2570</option>
+        </select>
+        <select class="sel" id="reg-level-filter" aria-label="กรองระดับชั้น">
+          <option value="">ทุกระดับชั้น</option>
+          <option value="kindergarten">สายอนุบาล</option>
+          <option value="primary">สายประถม</option>
+        </select>
+        <input class="inp" id="reg-search" type="search" placeholder="ค้นหารหัส / ชื่อนักเรียน / ห้อง...">
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">นักเรียนกำลังเรียน</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-kg">0</div><div class="stat-lbl">สายอนุบาล</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-pr">0</div><div class="stat-lbl">สายประถม</div></div>
+      <div class="stat-box"><div class="stat-val" id="st-inactive">0</div><div class="stat-lbl">ย้ายออก / จบ (Soft Status)</div></div>
+    </div>
+
+    <div class="alert-box">
+      <strong>นำเข้าไฟล์ Excel จาก Q-Info (คงเลขศูนย์นำหน้า 100%)</strong>
+      <p style="font-size:13px;color:var(--lg-ink-muted);margin:4px 0 10px;">รองรับไฟล์ .xlsx, .xls และ .csv (UTF-8 / ภาษาไทย) — ระบบจะแสดงพรีวิว Diff ก่อนบันทึกเสมอ และไม่ลบประวัตินักเรียนเดิมทิ้ง</p>
+      <div class="row-flex">
+        <input class="inp" id="qinfo-file-input" type="file" accept=".xlsx,.xls,.csv" multiple style="flex:1;">
+        <select class="sel" id="missing-status-sel" aria-label="สถานะรายชื่อที่หายไปจากไฟล์ใหม่">
+          <option value="">คงสถานะเดิมสำหรับรายชื่อที่ไม่มีในไฟล์นี้</option>
+          <option value="transferred">เปลี่ยนรายชื่อที่หายไปเป็น "ย้ายออก"</option>
+          <option value="graduated">เปลี่ยนรายชื่อที่หายไปเป็น "จบการศึกษา"</option>
+        </select>
+      </div>
+      <div id="import-preview-area"></div>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>เลขประจำตัว</th>
+            <th>ชื่อ–สกุล</th>
+            <th>ระดับ</th>
+            <th>ห้อง</th>
+            <th>เลขที่</th>
+            <th>สถานะ</th>
+          </tr>
+        </thead>
+        <tbody id="reg-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 2: SUBSTITUTE SCHEDULER + VISUAL PNG CARD -->
+  <section class="panel lg-glass" id="tab-substitute" hidden>
+    <div class="panel-head">
+      <h2>จัดตารางสอนแทนรายวัน & การ์ดรูปภาพส่ง LINE</h2>
+      <div class="row-flex">
+        <input class="inp" id="sub-date" type="date" aria-label="วันที่จัดสอนแทน">
+        <button type="button" class="btn" id="btn-sync-leave">🔄 ดึงใบลาจากระบบลงเวลา</button>
+      </div>
+    </div>
+
+    <div class="alert-box">
+      <div class="row-flex">
+        <div class="field">
+          <label for="add-absent-teacher">เพิ่มครูที่ไม่อยู่ (กรณีไปราชการด่วน)</label>
+          <select class="sel" id="add-absent-teacher"></select>
+        </div>
+        <div class="field" style="max-width:180px;">
+          <label for="add-absent-cat">สถานะ (ตาม PDPA)</label>
+          <select class="sel" id="add-absent-cat">
+            <option value="ลา">ลา</option>
+            <option value="ไปราชการ">ไปราชการ</option>
+            <option value="ติดภารกิจ">ติดภารกิจ</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-add-absent" style="align-self:flex-end;">+ เพิ่มครูไม่อยู่</button>
+      </div>
+      <div class="row-flex" id="absent-chips" style="margin-top:10px;"></div>
+    </div>
+
+    <div id="lunch-duty-alerts"></div>
+    <div id="sub-slots-container"></div>
+
+    <div class="card-preview-wrap">
+      <div class="panel-head" style="margin-bottom:10px;">
+        <h3 style="font-size:16px;">🖼️ ตัวอย่างการ์ดตารางสอนแทน (PNG 2x พร้อมส่งกลุ่ม LINE)</h3>
+        <div class="row-flex">
+          <button type="button" class="btn btn-primary" id="btn-share-png">📤 แชร์เข้า LINE / มือถือ</button>
+          <button type="button" class="btn btn-emerald" id="btn-download-png">⬇️ บันทึกรูปภาพ PNG</button>
+          <button type="button" class="btn" id="btn-copy-png">📋 คัดลอกรูปภาพ</button>
+          <button type="button" class="btn" id="btn-copy-text">📝 คัดลอกข้อความสำรอง</button>
+        </div>
+      </div>
+      <canvas id="sub-card-canvas"></canvas>
+      <p id="export-status" style="font-size:13px;color:var(--lg-ink-muted);margin-top:8px;min-height:18px;"></p>
+    </div>
+  </section>
+
+  <!-- TAB 3: BASE TIMETABLE & MORNING LUNCH-PREP DUTY BLOCKS -->
+  <section class="panel lg-glass" id="tab-setup" hidden>
+    <div class="panel-head">
+      <h2>ตั้งค่าตารางสอนปกติ (6 คาบประถม / เช้า–บ่ายอนุบาล) & เวรอาหารกลางวัน</h2>
+    </div>
+
+    <div class="alert-box">
+      <strong>เพิ่มรายการเวรทำอาหารกลางวันช่วงเช้า (Duty Block รายวัน จันทร์–ศุกร์)</strong>
+      <div class="row-flex" style="margin-top:8px;">
+        <select class="sel" id="duty-teacher" aria-label="ครูติดเวร"></select>
+        <select class="sel" id="duty-day" aria-label="วัน">
+          <option value="1">วันจันทร์</option><option value="2">วันอังคาร</option>
+          <option value="3">วันพุธ</option><option value="4">วันพฤหัสบดี</option><option value="5">วันศุกร์</option>
+        </select>
+        <select class="sel" id="duty-slot" aria-label="ช่วงคาบ">
+          <option value="P1">คาบ 1 (08:30–09:30)</option>
+          <option value="P2">คาบ 2 (09:30–10:30)</option>
+          <option value="P3">คาบ 3 (10:30–11:30)</option>
+          <option value="AM">อนุบาล ช่วงเช้า</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;">
+          <input type="checkbox" id="duty-cover-own"> ต้องจัดคนแทนคาบของครูนี้ด้วย
+        </label>
+        <button type="button" class="btn btn-primary" id="btn-add-duty">+ เพิ่มเวรครัว</button>
+      </div>
+      <div id="duty-list" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="alert-box">
+      <strong>เพิ่มคาบสอนปกติประจำภาคเรียน (รองรับครู 1 คนดูแลหลายห้อง เช่น คาบลูกเสือ/ชุมนุม)</strong>
+      <div class="row-flex" style="margin-top:8px;">
+        <select class="sel" id="tt-level" aria-label="ระดับชั้น">
+          <option value="primary">สายประถม (6 คาบ)</option>
+          <option value="kindergarten">สายอนุบาล (เช้า/บ่าย)</option>
+        </select>
+        <select class="sel" id="tt-day" aria-label="วันสอน">
+          <option value="1">วันจันทร์</option><option value="2">วันอังคาร</option>
+          <option value="3">วันพุธ</option><option value="4">วันพฤหัสบดี</option><option value="5">วันศุกร์</option>
+        </select>
+        <select class="sel" id="tt-slot" aria-label="คาบเรียน">
+          <option value="P1">คาบ 1 (08:30–09:30)</option>
+          <option value="P2">คาบ 2 (09:30–10:30)</option>
+          <option value="P3">คาบ 3 (10:30–11:30)</option>
+          <option value="P4">คาบ 4 (12:30–13:30)</option>
+          <option value="P5">คาบ 5 (13:30–14:30)</option>
+          <option value="P6">คาบ 6 (14:30–15:30)</option>
+          <option value="AM">อนุบาล ช่วงเช้า (08:30–11:30)</option>
+          <option value="PM">อนุบาล ช่วงบ่าย (12:30–15:00)</option>
+        </select>
+        <input class="inp" id="tt-room" type="text" placeholder="ชั้น เช่น ป.4 หรือ อ.3" style="max-width:130px;">
+        <input class="inp" id="tt-subject" type="text" placeholder="วิชา/กิจกรรม เช่น คณิต, ลูกเสือ" style="min-width:170px;flex:1;">
+        <select class="sel" id="tt-teacher" aria-label="ครูผู้สอน"></select>
+        <button type="button" class="btn btn-primary" id="btn-add-timetable">+ เพิ่มคาบสอน</button>
+      </div>
+      <div class="row-flex" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--lg-hairline);">
+        <button type="button" class="btn" id="btn-dl-tt-template">📥 ดาวน์โหลดแม่แบบตารางสอน (CSV)</button>
+        <input class="inp" id="tt-file-input" type="file" accept=".xlsx,.xls,.csv" style="flex:1;">
+      </div>
+      <p id="tt-import-status" style="font-size:12.5px;color:var(--lg-ink-muted);margin-top:6px;"></p>
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>ระดับ</th><th>วัน</th><th>คาบ</th><th>ชั้น</th><th>วิชา / กิจกรรม</th><th>ครูผู้สอน</th><th>จัดการ</th></tr>
+        </thead>
+        <tbody id="timetable-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script src="../ระบบบริหารงาน/vendor/xlsx-0.18.5.min.js"></script>
+<script src="../js/school-auth.js"></script>
+<script src="../shared/time-phase.js"></script>
+<script src="./js/academic-core.js"></script>
+<script src="./js/substitute-card.js"></script>
+<script src="./js/academic-backend.js"></script>
+<script src="./js/academic-app.js"></script>
+</body>
+</html>
