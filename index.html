@@ -422,7 +422,7 @@ a { color: inherit; text-decoration: none; }
   font: inherit;
   cursor: pointer;
 }
-#department-grid[hidden], #card-grid .sys-card[hidden], #staff-workspace[hidden], #visitor-staff-cta[hidden] { display: none; }
+#department-grid[hidden], #card-grid .sys-card[hidden] { display: none; }
 
 /* ─────────────────────────────────────────────
    VISITOR PORTAL SECTION (2-MODE: VISITOR / STAFF)
@@ -960,7 +960,7 @@ html.dark-mode .card-icon-band {
       </div>
     </section>
 
-    <div id="staff-workspace" hidden>
+    <div id="staff-workspace">
     <h2 id="department-picker-title" class="section-label" hidden>เลือกฝ่ายงาน</h2>
     <div id="department-grid" role="group" aria-labelledby="department-picker-title" hidden>
       <button type="button" class="department-card" data-department-choice="academic" aria-controls="department-systems">
@@ -1153,12 +1153,6 @@ html.dark-mode .card-icon-band {
           <h2 class="visitor-card-title"><span aria-hidden="true">🏫</span> ข้อมูลโรงเรียน</h2>
           <p class="visitor-card-desc">โรงเรียนบ้านท่าชะอม ต.เขากวางทอง อ.หนองฉาง จ.อุทัยธานี — ดูรายชื่อบุคลากรได้จากแถบทำเนียบบุคลากรด้านบน</p>
         </article>
-
-        <article class="visitor-card visitor-card--full" id="visitor-staff-cta" aria-label="เข้าสู่ระบบสำหรับบุคลากร">
-          <h2 class="visitor-card-title"><span aria-hidden="true">🔐</span> สำหรับบุคลากรโรงเรียน</h2>
-          <p class="visitor-card-desc">เข้าสู่ระบบด้วยบัญชี Google เพียงครั้งเดียวเพื่อเปิดเมนูระบบงานทั้ง 4 ฝ่าย (วิชาการ ทั่วไป บุคคล งบประมาณ)</p>
-          <button type="button" id="visitor-login-btn" class="visitor-action-btn">เข้าสู่ระบบบุคลากรด้วย Google</button>
-        </article>
       </div>
     </section>
 
@@ -1180,9 +1174,6 @@ html.dark-mode .card-icon-band {
 <script>
 (function () {
   const button = document.getElementById('school-account-button');
-  const visitorLoginBtn = document.getElementById('visitor-login-btn');
-  const staffWorkspace = document.getElementById('staff-workspace');
-  const visitorStaffCta = document.getElementById('visitor-staff-cta');
   const status = document.getElementById('school-account-status');
   let session = null;
   let busy = true;
@@ -1191,9 +1182,6 @@ html.dark-mode .card-icon-band {
     const loggedIn = Boolean(session);
     button.disabled = busy;
     button.textContent = loggedIn ? 'ออกจากระบบ' : 'เข้าสู่ระบบด้วย Google';
-    if (visitorLoginBtn) visitorLoginBtn.disabled = busy;
-    if (staffWorkspace) staffWorkspace.hidden = !loggedIn;
-    if (visitorStaffCta) visitorStaffCta.hidden = loggedIn;
     window.dispatchEvent(new CustomEvent('school-portal-auth-mode', { detail: { loggedIn, session } }));
   }
 
@@ -1213,11 +1201,17 @@ html.dark-mode .card-icon-band {
     }
   }
 
-  async function triggerSignIn() {
-    if (busy || session) return;
+  button.addEventListener('click', async function () {
+    if (busy) return;
     busy = true;
     render();
     try {
+      if (session) {
+        await SchoolAuth.signOut();
+        if (typeof window.closeSystem === 'function') window.closeSystem();
+        await refresh();
+        return;
+      }
       await SchoolAuth.signInWithGoogle();
     } catch (error) {
       status.textContent = error.message || 'เข้าสู่ระบบไม่ได้ กรุณาลองใหม่';
@@ -1225,31 +1219,7 @@ html.dark-mode .card-icon-band {
       busy = false;
       render();
     }
-  }
-
-  button.addEventListener('click', async function () {
-    if (busy) return;
-    if (!session) {
-      await triggerSignIn();
-      return;
-    }
-    busy = true;
-    render();
-    try {
-      await SchoolAuth.signOut();
-      if (typeof window.closeSystem === 'function') window.closeSystem();
-      await refresh();
-    } catch (error) {
-      status.textContent = error.message || 'ออกจากระบบไม่ได้ กรุณาลองใหม่';
-    } finally {
-      busy = false;
-      render();
-    }
   });
-
-  if (visitorLoginBtn) {
-    visitorLoginBtn.addEventListener('click', triggerSignIn);
-  }
 
   window.addEventListener('school-auth-changed', function () {
     if (!busy) refresh();
