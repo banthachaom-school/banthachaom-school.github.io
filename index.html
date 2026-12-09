@@ -136,9 +136,10 @@ html.dark-mode #system-overlay { background: var(--canvas); }
 #theme-toggle-btn:active { transform: scale(0.95); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 17px; min-height: 100%; background: var(--lg-canvas-base); -webkit-text-size-adjust: 100%; transition: background-color .35s ease; }
+html { font-size: 16px; min-height: 100%; background: var(--lg-canvas-base); -webkit-text-size-adjust: 100%; transition: background-color .35s ease; }
 body {
   font-family: 'Sarabun', sans-serif;
+  font-size: 14px;
   background: transparent;
 
   color: var(--ink);
@@ -276,7 +277,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 30px; flex-shrink: 0;
 }
 .header-text { flex: 1; min-width: 0; }
-.school-name { font-size: 20px; font-weight: 700; color: var(--ink); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.school-name { font-size: 22px; font-weight: 700; color: var(--ink); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .school-tagline { font-size: 14px; color: var(--ink-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auth-pill { display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .auth-pill-label { max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--ink-muted); }
@@ -356,7 +357,7 @@ a { color: inherit; text-decoration: none; }
    SECTION LABEL
 ───────────────────────────────────────────── */
 .section-label {
-  font-size: 17px; font-weight: 700;
+  font-size: 16.5px; font-weight: 700;
   color: var(--ink-secondary);
   margin: 24px 0 12px;
 }
@@ -523,7 +524,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   padding: 12px;
   margin-bottom: 14px;
   border-radius: 12px;
-  background: var(--canvas-soft);
+  background: var(--lg-glass-pill);
   border: 1px solid var(--hairline);
 }
 #portal-admin-account p { margin: 0; font-size: 13.5px; color: var(--ink); line-height: 1.45; }
@@ -531,11 +532,11 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
 #portal-admin-account select,
 #portal-admin-account input {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid var(--hairline);
-  background: var(--canvas);
+  background: var(--lg-glass-pill);
   color: var(--ink);
   font: 15px 'Sarabun', sans-serif;
   box-sizing: border-box;
@@ -560,7 +561,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   margin-bottom: 12px;
   padding: 4px;
   border-radius: 12px;
-  background: var(--canvas-soft);
+  background: var(--lg-glass-pill);
   border: 1px solid var(--hairline);
 }
 .admin-tab-btn {
@@ -604,7 +605,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   padding: 10px 12px;
   border: 1px solid var(--hairline);
   border-radius: 10px;
-  background: var(--canvas-soft);
+  background: var(--lg-glass-pill);
 }
 .admin-block-row-top {
   display: flex;
@@ -652,7 +653,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   margin-bottom: 12px;
   border-radius: 12px;
   border: 1px solid var(--primary);
-  background: var(--canvas-soft);
+  background: var(--lg-glass-pill);
 }
 .admin-block-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .admin-block-form input,
@@ -941,7 +942,7 @@ html.dark-mode .card-icon-band {
   padding: 14px 16px; margin-top: 20px;
 }
 .help-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
-.help-text { font-size: 14px; color: var(--ink-muted); line-height: 1.6; }
+.help-text { font-size: 14px; color: var(--ink-muted); line-height: 1.65; max-width: 62ch; }
 .help-text strong { color: var(--ink); }
 
 /* ─────────────────────────────────────────────
@@ -1100,7 +1101,7 @@ html.dark-mode .card-icon-band {
   .card-btn, .card-btn-inactive { font-size: 12px; }
   .greeting-right { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; border-top: 1px solid var(--hairline); padding-top: 10px; }
   .school-logo, .school-logo-placeholder { width: 48px; height: 48px; font-size: 20px; }
-  .school-name { font-size: 18px; }
+  .school-name { font-size: 21px; }
   .school-tagline { font-size: 12.5px; }
   .auth-pill button { padding: 9px 14px; font-size: 13.5px; }
   #theme-toggle-btn { width: 44px; height: 44px; padding: 0; font-size: 19px; }
@@ -1161,6 +1162,10 @@ html.dark-mode .card-icon-band {
 .hp-input, .hp-textarea { width: 100%; border-radius: var(--lg-radius-sm); border: 1px solid var(--hairline); background: var(--lg-glass-pill); color: var(--ink); padding: 11px 13px; font: 16px 'Sarabun', sans-serif; box-sizing: border-box; }
 .hp-textarea { min-height: 86px; resize: vertical; }
 .hp-preview-box { margin-top: 12px; padding: 12px; border-radius: var(--lg-radius-md); border: 1px dashed var(--hairline); background: var(--lg-glass-pill); }
+.hp-row-btn { min-height: 44px; padding: 8px 14px; border-radius: var(--radius-full); font: 600 13px 'Sarabun', sans-serif; cursor: pointer; transition: transform .12s var(--ease-out), opacity .15s ease; }
+.hp-row-btn:active { transform: scale(0.97); }
+.hp-savings-hero { margin-top: 14px; padding: 16px; border-radius: var(--lg-radius-md); background: var(--green-bg); border: 1px solid var(--glass-border); }
+.hp-savings-amount { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--badge-on-text); margin: 4px 0; }
 @media (max-width: 767px) { .hp-news-grid { grid-template-columns: 1fr; } }
 html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 #open-admin-news-btn[hidden] { display: none !important; }
@@ -1176,7 +1181,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 </div>
 
 <!-- System iframe overlay -->
-<div id="system-overlay" role="region" aria-label="ระบบที่เลือก" aria-hidden="true">
+<div id="system-overlay" role="dialog" aria-modal="true" aria-label="ระบบที่เลือก" aria-hidden="true">
   <div id="system-bar">
     <button id="back-btn" aria-label="กลับหน้าหลัก">
       ← กลับหน้าหลัก
@@ -1204,7 +1209,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 
 <!-- Admin modal — ปิด/เปิดระบบชั่วคราว (เข้าถึงผ่านคลิกลับที่ชื่อโรงเรียนในท้ายหน้า 5 ครั้งติดกันเท่านั้น) -->
 <div id="admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-modal-title"
-     style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+     style="display:none; position:fixed; inset:0; background:rgba(8, 14, 26, 0.48); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); z-index:1000; align-items:center; justify-content:center; padding:16px;">
   <div id="admin-modal-box">
     <div class="admin-modal-head">
       <h2 id="admin-modal-title" style="font-size:18px; font-weight:700; margin:0; color:var(--ink);">🔧 จัดการระบบและหน้าแรก</h2>
@@ -1547,7 +1552,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
     <aside id="help-note" aria-label="คำแนะนำการใช้งานและติดต่อผู้ดูแล">
       <span class="help-icon" aria-hidden="true">💡</span>
       <div class="help-text">
-        <strong>คำแนะนำ:</strong> คุณครูเลือกฝ่ายงาน 4 ฝ่ายด้านบนเพื่อเข้าใช้งานระบบประจำวันได้ทันที และกด <strong>เข้าสู่ระบบด้วย Google</strong> เมื่อได้รับสิทธิ์บัญชีโรงเรียน · พบปัญหาการใช้งาน กรุณาติดต่อครูผู้ดูแลระบบเทคโนโลยีสารสนเทศ โรงเรียนบ้านท่าชะอม (ต.เขากวางทอง อ.หนองฉาง จ.อุทัยธานี)
+        <strong>คำแนะนำ:</strong> คุณครูเลือกฝ่ายงาน 4 ฝ่ายด้านบนเพื่อเข้าใช้งานระบบประจำวันได้ทันที และกด <strong>เข้าสู่ระบบด้วย Google</strong> เมื่อได้รับสิทธิ์บัญชีโรงเรียน · ผู้ปกครองตรวจสอบยอดออมทรัพย์ด้วยเลขประจำตัวนักเรียนได้ที่บริการผู้ปกครองด้านบน · พบปัญหาการใช้งาน กรุณาแจ้งครูผู้ดูแลระบบเทคโนโลยีสารสนเทศของโรงเรียน
       </div>
     </aside>
 
@@ -1567,7 +1572,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 </footer>
 
 <script src="js/school-auth.js?v=20261206-portal-admin"></script>
-<script src="js/portal-admin-auth.js?v=52-portal-polish"></script>
+<script src="js/portal-admin-auth.js?v=53-portal-polish"></script>
 <script>
 (function () {
   const button = document.getElementById('school-account-button');
@@ -1835,6 +1840,8 @@ function openSystem(url, title) {
   overlay.setAttribute('aria-hidden', 'false');
   overlay.classList.add('active');
   wrapper.classList.add('hidden');
+  setChromeInert(true);
+  document.body.style.overflow = 'hidden';
   window.scrollTo(0, 0);
 
   // Move focus to back button for keyboard users
@@ -1850,9 +1857,13 @@ function closeSystem() {
   overlay.setAttribute('aria-hidden', 'true');
   overlay.classList.remove('active');
   wrapper.classList.remove('hidden');
+  if (!hasAnyModalOpen()) {
+    setChromeInert(false);
+    document.body.style.overflow = '';
+  }
 
   // Restore focus to the card that was clicked
-  if (_lastFocused) { _lastFocused.focus(); _lastFocused = null; }
+  if (_lastFocused && typeof _lastFocused.focus === 'function') { _lastFocused.focus(); _lastFocused = null; }
 }
 
 /* ─────────────────────────────────────────────
@@ -1925,7 +1936,7 @@ function isSafeBlockUrl(url) {
   var trimmed = url.trim();
   if (!trimmed || trimmed.length > 500) return false;
   if (/^\s*(javascript|data|vbscript):/i.test(trimmed) || /^\/\//.test(trimmed)) return false;
-  return /^(https?:\/\/\S+|[^\s:]\S*)$/.test(trimmed);
+  return /^(https?:\/\/\S+|(?![a-z][a-z0-9+.-]*:)[^\s:]\S*)$/i.test(trimmed);
 }
 
 function loadHomepageBlocks() {
@@ -1977,7 +1988,8 @@ function renderHomepageBlocks() {
       card.appendChild(p);
     }
 
-    if (block.action_label && isSafeBlockUrl(block.action_url)) {
+    var useDirectParentSavings = block.slug === 'savings_card' || String(block.action_url || '').indexOf('ระบบออมทรัพย์') !== -1;
+    if (block.action_label && (useDirectParentSavings || isSafeBlockUrl(block.action_url))) {
       var btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'visitor-action-btn' + (block.slug === 'savings_card' ? ' visitor-action-btn--savings' : '');
@@ -1986,6 +1998,10 @@ function renderHomepageBlocks() {
       btn.textContent = isSavingsOff ? 'ปิดปรับปรุงชั่วคราว' : block.action_label;
       btn.addEventListener('click', function() {
         if (btn.disabled) return;
+        if (useDirectParentSavings && window.PortalHomepageFeatures && window.PortalHomepageFeatures.openSavingsModal) {
+          window.PortalHomepageFeatures.openSavingsModal();
+          return;
+        }
         if (block.action_mode === 'internal') {
           openSystem(block.action_url, block.title || '');
         } else {
@@ -2229,19 +2245,40 @@ function setAdminTab(tab) {
   if (sysList) sysList.hidden = !portalCanWrite || _adminActiveTab !== 'systems';
 }
 
-document.querySelectorAll('.admin-tab-btn').forEach(function(btn) {
+var _adminTabButtons = Array.from(document.querySelectorAll('.admin-tab-btn'));
+_adminTabButtons.forEach(function(btn, idx) {
   btn.addEventListener('click', function() { setAdminTab(btn.dataset.adminTab); });
+  btn.addEventListener('keydown', function(e) {
+    var next = null;
+    if (e.key === 'ArrowRight') next = _adminTabButtons[(idx + 1) % _adminTabButtons.length];
+    else if (e.key === 'ArrowLeft') next = _adminTabButtons[(idx - 1 + _adminTabButtons.length) % _adminTabButtons.length];
+    else if (e.key === 'Home') next = _adminTabButtons[0];
+    else if (e.key === 'End') next = _adminTabButtons[_adminTabButtons.length - 1];
+    if (!next) return;
+    e.preventDefault();
+    setAdminTab(next.dataset.adminTab);
+    next.focus();
+  });
 });
 
 async function loadAdminBlocks() {
   if (!portalCanWrite) { _adminBlocks = []; renderAdminBlocks(); return; }
+  var list = document.getElementById('admin-blocks-list');
   try {
     var rows = await PortalAdminAuth.rpc('gw_portal_list_blocks', {});
     _adminBlocks = Array.isArray(rows) ? rows : [];
+    renderAdminBlocks();
   } catch (error) {
     document.getElementById('admin-msg').textContent = PortalAdminAuth.message(error);
+    if (list) {
+      list.innerHTML = '<div class="hp-empty-box hp-error-box" style="margin-top:0;">' +
+        '<span>โหลดรายการการ์ดหน้าแรกไม่สำเร็จ</span>' +
+        '<button type="button" class="hp-retry-btn" id="admin-blocks-retry-btn">ลองโหลดใหม่</button>' +
+      '</div>';
+      var retryBtn = document.getElementById('admin-blocks-retry-btn');
+      if (retryBtn) retryBtn.addEventListener('click', loadAdminBlocks);
+    }
   }
-  renderAdminBlocks();
 }
 
 function closeBlockEditor() {
@@ -2289,6 +2326,11 @@ document.getElementById('admin-block-form').addEventListener('submit', async fun
   if (cleanActionLabel && !cleanActionUrl) {
     msg.textContent = 'กรุณาระบุลิงก์ปลายทางเมื่อกรอกข้อความปุ่ม';
     document.getElementById('blk-action-url').focus();
+    return;
+  }
+  if (cleanActionUrl && !cleanActionLabel) {
+    msg.textContent = 'กรุณากรอกข้อความปุ่มเมื่อระบุลิงก์ปลายทาง';
+    document.getElementById('blk-action-label').focus();
     return;
   }
   if (cleanActionUrl && !isSafeBlockUrl(cleanActionUrl)) {
@@ -2392,13 +2434,18 @@ function renderAdminBlocks() {
   });
 }
 
+var _adminBlockBusy = false;
 async function moveAdminBlock(index, delta) {
   var target = index + delta;
-  if (!portalCanWrite || target < 0 || target >= _adminBlocks.length) return;
+  if (_adminBlockBusy || !portalCanWrite || target < 0 || target >= _adminBlocks.length) return;
+  _adminBlockBusy = true;
   var ordered = _adminBlocks.map(function(b) { return b.id; });
   var moved = ordered.splice(index, 1)[0];
   ordered.splice(target, 0, moved);
   var msg = document.getElementById('admin-msg');
+  var list = document.getElementById('admin-blocks-list');
+  if (list) list.querySelectorAll('button').forEach(function(b) { b.disabled = true; });
+  if (msg) msg.textContent = 'กำลังจัดลำดับการ์ด...';
   try {
     await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
       p_action: 'reorder', p_id: null, p_version: null, p_data: ordered
@@ -2408,12 +2455,19 @@ async function moveAdminBlock(index, delta) {
     renderHomepageBlocks();
   } catch (error) {
     msg.textContent = PortalAdminAuth.message(error);
+    renderAdminBlocks();
+  } finally {
+    _adminBlockBusy = false;
   }
 }
 
 async function toggleAdminBlockVisible(block) {
-  if (!portalCanWrite) return;
+  if (_adminBlockBusy || !portalCanWrite) return;
+  _adminBlockBusy = true;
   var msg = document.getElementById('admin-msg');
+  var list = document.getElementById('admin-blocks-list');
+  if (list) list.querySelectorAll('button').forEach(function(b) { b.disabled = true; });
+  if (msg) msg.textContent = block.is_visible ? 'กำลังซ่อนการ์ด...' : 'กำลังแสดงการ์ด...';
   try {
     await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
       p_action: 'edit', p_id: block.id, p_version: block.updated_at,
@@ -2430,6 +2484,9 @@ async function toggleAdminBlockVisible(block) {
     renderHomepageBlocks();
   } catch (error) {
     msg.textContent = PortalAdminAuth.message(error);
+    renderAdminBlocks();
+  } finally {
+    _adminBlockBusy = false;
   }
 }
 
@@ -2437,13 +2494,17 @@ async function deleteAdminBlock(block, btn) {
   if (!portalCanWrite) return;
   var msg = document.getElementById('admin-msg');
   if (btn && btn.dataset.confirmDelete !== '1') {
+    var baseLabel = btn.dataset.origAriaLabel || btn.getAttribute('aria-label') || 'ลบการ์ด';
+    btn.dataset.origAriaLabel = baseLabel;
     btn.dataset.confirmDelete = '1';
     btn.textContent = 'กดซ้ำเพื่อลบ';
+    btn.setAttribute('aria-label', 'กดซ้ำเพื่อยืนยัน' + baseLabel);
     if (msg) msg.textContent = 'กด "กดซ้ำเพื่อลบ" อีกครั้งภายใน 8 วินาทีเพื่อยืนยันลบการ์ด "' + block.title + '"';
     if (btn._confirmTimer) clearTimeout(btn._confirmTimer);
     btn._confirmTimer = setTimeout(function() {
       btn.dataset.confirmDelete = '';
       btn.textContent = 'ลบ';
+      btn.setAttribute('aria-label', baseLabel);
     }, 8000);
     return;
   }
@@ -2490,6 +2551,10 @@ window.SchoolAuth?.handleOAuthCallback().catch(error=>{
 });
 
 function setChromeInert(active) {
+  if (window.PortalHomepageFeatures && typeof window.PortalHomepageFeatures.setPageInert === 'function') {
+    window.PortalHomepageFeatures.setPageInert(active);
+    return;
+  }
   ['site-header', 'page-wrapper', 'site-footer'].forEach(function(id) {
     var node = document.getElementById(id);
     if (node && 'inert' in node) node.inert = Boolean(active);
@@ -2499,7 +2564,8 @@ function hasAnyModalOpen() {
   return Boolean(
     document.querySelector('.hp-modal-backdrop.open') ||
     document.getElementById('admin-modal').style.display === 'flex' ||
-    document.getElementById('error-modal').classList.contains('show')
+    document.getElementById('error-modal').classList.contains('show') ||
+    document.getElementById('system-overlay').classList.contains('active')
   );
 }
 function trapContainerTab(e, container) {
@@ -2706,6 +2772,21 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<div class="hp-modal-backdrop" id="hp-savings-modal" role="dialog" aria-modal="true" aria-labelledby="hp-savings-title">
+  <div class="hp-modal-sheet lg-glass-strong">
+    <div class="hp-modal-head">
+      <h2 id="hp-savings-title">🐖 เช็กยอดออมทรัพย์นักเรียน</h2>
+      <button type="button" class="hp-close-btn" data-hp-close="hp-savings-modal" aria-label="ปิด">×</button>
+    </div>
+    <form id="hp-savings-form">
+      <label class="hp-field-label" for="hp-student-code">เลขประจำตัวนักเรียน (รองรับเลขศูนย์นำหน้า เช่น 00142)</label>
+      <input class="hp-input" id="hp-student-code" type="text" inputmode="numeric" pattern="[0-9]{1,24}" maxlength="24" autocomplete="off" required placeholder="กรอกเลขประจำตัวนักเรียน 1–24 หลัก">
+      <button type="submit" class="visitor-action-btn visitor-action-btn--savings" style="width:100%;margin-top:12px;text-align:center;">ตรวจสอบยอดเงินออม</button>
+    </form>
+    <div id="hp-savings-result" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
 <div class="hp-modal-backdrop" id="hp-news-detail-modal" role="dialog" aria-modal="true" aria-labelledby="hp-news-detail-title">
   <div class="hp-modal-sheet lg-glass-strong">
     <div class="hp-modal-head">
@@ -2748,7 +2829,7 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
-<script src="js/portal-homepage-features.js?v=52-portal-polish"></script>
+<script src="js/portal-homepage-features.js?v=53-portal-polish"></script>
 <script src="shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

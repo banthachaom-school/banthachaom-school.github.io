@@ -113,7 +113,20 @@
     if (adminModal && adminModal.style && adminModal.style.display === 'flex') return true;
     var errModal = doc.getElementById && doc.getElementById('error-modal');
     if (errModal && errModal.classList && errModal.classList.contains('show')) return true;
+    var sysOverlay = doc.getElementById && doc.getElementById('system-overlay');
+    if (sysOverlay && sysOverlay.classList && sysOverlay.classList.contains('active')) return true;
     return false;
+  }
+
+  function openSavingsModal() {
+    var out = global.document && global.document.getElementById('hp-savings-result');
+    var cfg = getConfig();
+    if (out && !cfg.parentSavingsEnabled) {
+      out.innerHTML = '<div class="hp-hint-box">ระบบตรวจยอดออมทรัพย์ด้วยเลขประจำตัวนักเรียนกำลังเตรียมเปิดใช้งาน หลังโรงเรียนยืนยันทะเบียนเลขประจำตัวแล้ว จะใช้เลขประจำตัวตรวจจากหน้านี้ได้โดยตรง (ระหว่างนี้ติดต่อสอบถามครูประจำชั้นได้ครับ)</div>';
+    } else if (out) {
+      out.innerHTML = '';
+    }
+    openModal('hp-savings-modal');
   }
 
   function openModal(id) {
@@ -125,7 +138,10 @@
       global.document.body.style.overflow = 'hidden';
     }
     setPageInert(true);
-    var focusTarget = el.querySelector && el.querySelector('input:not([type="hidden"]), textarea, button');
+    var focusTarget = el.querySelector && (
+      el.querySelector('input:not([type="hidden"]):not([disabled]), textarea:not([disabled])') ||
+      el.querySelector('button:not([disabled])')
+    );
     if (focusTarget) focusTarget.focus();
   }
 
@@ -578,6 +594,13 @@
     if (!file) {
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
+      if (editingAnnouncement && editingAnnouncement.image_path && !removeExistingImage) {
+        fetchAdminImagePreviewUrl(editingAnnouncement, getConfig()).then(function(url) {
+          if (seq !== imgReadSeq || !editingAnnouncement || removeExistingImage || !url) return;
+          selectedImagePreviewUrl = url;
+          updateAdminPreview();
+        });
+      }
       syncAdminEditButtons();
       updateAdminPreview();
       return;
@@ -680,6 +703,19 @@
         p_version: version,
         p_data: pData
       });
+      if (saved && saved.updated_at) {
+        editingAnnouncement = {
+          id: id,
+          updated_at: saved.updated_at,
+          published_at: saved.published_at || (editingAnnouncement && editingAnnouncement.published_at) || null,
+          status: saved.status || editStatus || 'draft',
+          image_path: ('image_path' in pData) ? pData.image_path : ((editingAnnouncement && editingAnnouncement.image_path) || null),
+          image_alt: ('image_alt' in pData) ? pData.image_alt : ((editingAnnouncement && editingAnnouncement.image_alt) || '')
+        };
+        selectedImageFile = null;
+        removeExistingImage = false;
+        syncAdminEditButtons();
+      }
       if (shouldPublishAfterSave && saved && saved.updated_at) {
         await global.PortalAdminAuth.rpc('portal_announcement_manage', {
           p_action: 'publish',
@@ -745,9 +781,9 @@
               '<div style="font-size:11.5px;color:var(--ink-muted);">' + esc(statusLabels[item.status] || item.status) + (item.pinned ? ' · ปักหมุด' : '') + '</div>' +
             '</div>' +
             '<div style="display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0;">' +
-              '<button type="button" class="auth-secondary" data-hp-an-edit="1" data-hp-an-id="' + esc(item.id) + '" aria-label="แก้ไขประกาศ: ' + esc(item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;">แก้ไข</button>' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="' + esc(toggleLabel + ': ' + item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;">' + toggleLabel + '</button>' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="ลบประกาศ: ' + esc(item.title) + '" style="min-height:44px;padding:8px 12px;font-size:13px;color:var(--danger-text);">ลบ</button>' +
+              '<button type="button" class="hp-row-btn auth-secondary" data-hp-an-edit="1" data-hp-an-id="' + esc(item.id) + '" aria-label="แก้ไขประกาศ: ' + esc(item.title) + '">แก้ไข</button>' +
+              '<button type="button" class="hp-row-btn auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="' + esc(toggleLabel + ': ' + item.title) + '">' + toggleLabel + '</button>' +
+              '<button type="button" class="hp-row-btn auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" aria-label="ลบประกาศ: ' + esc(item.title) + '" style="color:var(--danger-text);">ลบ</button>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -762,27 +798,37 @@
           var act = btn.dataset.hpAnAct;
           var msgEl = global.document.getElementById('hp-admin-news-msg');
           if (act === 'delete' && btn.dataset.confirmDelete !== '1') {
+            var baseDeleteLabel = btn.dataset.origAriaLabel || btn.getAttribute('aria-label') || 'ลบประกาศ';
+            btn.dataset.origAriaLabel = baseDeleteLabel;
             btn.dataset.confirmDelete = '1';
             btn.textContent = 'กดซ้ำเพื่อลบ';
+            btn.setAttribute('aria-label', 'กดซ้ำเพื่อยืนยัน' + baseDeleteLabel);
             if (msgEl) msgEl.textContent = 'กดปุ่ม "กดซ้ำเพื่อลบ" อีกครั้งภายใน 8 วินาทีเพื่อยืนยันการลบถาวร';
             if (btn._confirmTimer) clearTimeout(btn._confirmTimer);
             btn._confirmTimer = setTimeout(function() {
               btn.dataset.confirmDelete = '';
               btn.textContent = 'ลบ';
+              btn.setAttribute('aria-label', baseDeleteLabel);
             }, 8000);
             return;
           }
           if (btn._confirmTimer) { clearTimeout(btn._confirmTimer); btn._confirmTimer = null; }
           btn.disabled = true;
           try {
-            await global.PortalAdminAuth.rpc('portal_announcement_manage', {
+            var actionRes = await global.PortalAdminAuth.rpc('portal_announcement_manage', {
               p_action: act,
               p_id: btn.dataset.hpAnId,
               p_version: btn.dataset.hpAnVer,
               p_data: null
             });
-            if (act === 'delete' && editingAnnouncement && String(editingAnnouncement.id) === String(btn.dataset.hpAnId)) {
-              resetAnnouncementForm(false);
+            if (editingAnnouncement && String(editingAnnouncement.id) === String(btn.dataset.hpAnId)) {
+              if (act === 'delete') {
+                resetAnnouncementForm(false);
+              } else if (actionRes && actionRes.updated_at) {
+                editingAnnouncement.updated_at = actionRes.updated_at;
+                editingAnnouncement.status = actionRes.status || (act === 'publish' ? 'published' : 'withdrawn');
+                syncAdminEditButtons();
+              }
             }
             if (msgEl) msgEl.textContent = act === 'withdraw' ? '✅ ถอนประกาศแล้ว' : (act === 'delete' ? '✅ ลบประกาศแล้ว' : '✅ เผยแพร่ประกาศแล้ว');
             loadPublicAnnouncements();
@@ -794,7 +840,14 @@
         });
       });
     } catch (err) {
-      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--danger-text);">โหลดรายการประกาศไม่สำเร็จ: ' + esc((global.PortalAdminAuth && global.PortalAdminAuth.message ? global.PortalAdminAuth.message(err) : err && err.message) || '') + '</div>';
+      listEl.innerHTML = '<div class="hp-empty-box hp-error-box" style="margin-top:0;">' +
+        '<span>โหลดรายการประกาศไม่สำเร็จ: ' + esc((global.PortalAdminAuth && global.PortalAdminAuth.message ? global.PortalAdminAuth.message(err) : err && err.message) || '') + '</span>' +
+        '<button type="button" class="hp-retry-btn" data-hp-admin-retry>ลองโหลดใหม่</button>' +
+      '</div>';
+      var adminRetryBtn = listEl.querySelector && listEl.querySelector('[data-hp-admin-retry]');
+      if (adminRetryBtn && adminRetryBtn.addEventListener) {
+        adminRetryBtn.addEventListener('click', function() { loadAdminAnnouncements(); });
+      }
     }
   }
 
@@ -803,7 +856,7 @@
     captureParentLinkToken();
 
     var openSavingsBtn = global.document.getElementById('hp-open-savings-btn');
-    if (openSavingsBtn) openSavingsBtn.addEventListener('click', function() { openModal('hp-savings-modal'); });
+    if (openSavingsBtn) openSavingsBtn.addEventListener('click', openSavingsModal);
 
     var savingsForm = global.document.getElementById('hp-savings-form');
     if (savingsForm) savingsForm.addEventListener('submit', handleParentSavingsSubmit);
@@ -889,7 +942,7 @@
     });
 
     loadPublicAnnouncements();
-    if (parentLinkToken) openModal('hp-savings-modal');
+    if (parentLinkToken) openSavingsModal();
   }
 
   if (global.document) {
@@ -904,6 +957,8 @@
     isValidStudentCode: isValidStudentCode,
     formatThaiDate: formatThaiDate,
     esc: esc,
+    openSavingsModal: openSavingsModal,
+    setPageInert: setPageInert,
     isHex64: function(v) { return HEX64_RE.test(String(v || '')); }
   });
 })(typeof window !== 'undefined' ? window : globalThis);
