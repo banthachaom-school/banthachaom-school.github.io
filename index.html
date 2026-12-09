@@ -422,7 +422,83 @@ a { color: inherit; text-decoration: none; }
   font: inherit;
   cursor: pointer;
 }
-#department-grid[hidden], #card-grid .sys-card[hidden] { display: none; }
+#department-grid[hidden], #card-grid .sys-card[hidden], #staff-workspace[hidden], #visitor-staff-cta[hidden] { display: none; }
+
+/* ─────────────────────────────────────────────
+   VISITOR PORTAL SECTION (2-MODE: VISITOR / STAFF)
+───────────────────────────────────────────── */
+#visitor-portal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+.visitor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.visitor-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: var(--glass-bg);
+  color: var(--ink);
+  box-shadow: var(--lg-shadow-card), var(--lg-glass-rim);
+  backdrop-filter: var(--lg-filter);
+  -webkit-backdrop-filter: var(--lg-filter);
+}
+.visitor-card--full { grid-column: 1 / -1; }
+.visitor-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.visitor-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.visitor-card-desc {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+.visitor-action-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--glass-border);
+  background: var(--primary);
+  color: #fff;
+  font: 600 14px 'Sarabun', sans-serif;
+  cursor: pointer;
+  transition: transform .12s var(--ease-out), opacity .15s ease;
+}
+.visitor-action-btn:hover { opacity: .92; }
+.visitor-action-btn:active { transform: scale(0.97); }
+.visitor-action-btn:disabled { opacity: .55; cursor: not-allowed; }
+.visitor-action-btn--savings { background: #16a34a; }
+.visitor-action-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+@media (max-width: 639px) {
+  .visitor-grid { grid-template-columns: 1fr; }
+}
 
 /* ─────────────────────────────────────────────
    SYSTEM CARD
@@ -846,7 +922,7 @@ html.dark-mode .card-icon-band {
       <div id="logo-placeholder" class="school-logo-placeholder" aria-hidden="true">🏫</div>
       <div class="header-text">
         <h1 class="school-name">โรงเรียนบ้านท่าชะอม</h1>
-        <p class="school-tagline">ระบบงานออนไลน์สำหรับบุคลากร</p>
+        <p class="school-tagline">ระบบงานและข้อมูลออนไลน์โรงเรียน</p>
       </div>
       <div class="auth-pill" aria-label="บัญชีบุคลากร">
         <span id="school-account-status" class="auth-pill-label" role="status"></span>
@@ -884,6 +960,7 @@ html.dark-mode .card-icon-band {
       </div>
     </section>
 
+    <div id="staff-workspace" hidden>
     <h2 id="department-picker-title" class="section-label" hidden>เลือกฝ่ายงาน</h2>
     <div id="department-grid" role="group" aria-labelledby="department-picker-title" hidden>
       <button type="button" class="department-card" data-department-choice="academic" aria-controls="department-systems">
@@ -1054,6 +1131,36 @@ html.dark-mode .card-icon-band {
         <strong>เข้าไม่ได้?</strong> ติดต่อผู้ดูแลระบบ หรือตรวจสอบการเชื่อมต่ออินเทอร์เน็ต
       </p>
     </aside>
+    </div><!-- /#staff-workspace -->
+
+    <section id="visitor-portal-section" aria-label="ข้อมูลสำหรับผู้ปกครองและผู้เยี่ยมชม">
+      <div class="visitor-grid">
+        <article class="visitor-card visitor-card--full" id="visitor-announcements-card" aria-label="ประชาสัมพันธ์โรงเรียน">
+          <div class="visitor-card-head">
+            <h2 class="visitor-card-title"><span aria-hidden="true">📢</span> ประชาสัมพันธ์โรงเรียน</h2>
+            <span class="badge badge-active">ข่าวสาร</span>
+          </div>
+          <p class="visitor-card-desc">ติดตามข่าวสาร กิจกรรม และประกาศสำคัญจากโรงเรียนบ้านท่าชะอม (ระบบประกาศออนไลน์กำลังเตรียมเปิดใช้งาน)</p>
+        </article>
+
+        <article class="visitor-card" id="visitor-savings-card" aria-label="เช็กยอดออมทรัพย์นักเรียน">
+          <h2 class="visitor-card-title"><span aria-hidden="true">🐖</span> ออมทรัพย์นักเรียน</h2>
+          <p class="visitor-card-desc">ตรวจสอบยอดเงินออมทรัพย์นักเรียนสำหรับผู้ปกครองและครู</p>
+          <button type="button" id="visitor-savings-btn" class="visitor-action-btn visitor-action-btn--savings">เช็กยอดออมทรัพย์นักเรียน →</button>
+        </article>
+
+        <article class="visitor-card" id="visitor-info-card" aria-label="ข้อมูลทั่วไปโรงเรียน">
+          <h2 class="visitor-card-title"><span aria-hidden="true">🏫</span> ข้อมูลโรงเรียน</h2>
+          <p class="visitor-card-desc">โรงเรียนบ้านท่าชะอม ต.เขากวางทอง อ.หนองฉาง จ.อุทัยธานี — ดูรายชื่อบุคลากรได้จากแถบทำเนียบบุคลากรด้านบน</p>
+        </article>
+
+        <article class="visitor-card visitor-card--full" id="visitor-staff-cta" aria-label="เข้าสู่ระบบสำหรับบุคลากร">
+          <h2 class="visitor-card-title"><span aria-hidden="true">🔐</span> สำหรับบุคลากรโรงเรียน</h2>
+          <p class="visitor-card-desc">เข้าสู่ระบบด้วยบัญชี Google เพียงครั้งเดียวเพื่อเปิดเมนูระบบงานทั้ง 4 ฝ่าย (วิชาการ ทั่วไป บุคคล งบประมาณ)</p>
+          <button type="button" id="visitor-login-btn" class="visitor-action-btn">เข้าสู่ระบบบุคลากรด้วย Google</button>
+        </article>
+      </div>
+    </section>
 
   </main>
 
@@ -1073,13 +1180,21 @@ html.dark-mode .card-icon-band {
 <script>
 (function () {
   const button = document.getElementById('school-account-button');
+  const visitorLoginBtn = document.getElementById('visitor-login-btn');
+  const staffWorkspace = document.getElementById('staff-workspace');
+  const visitorStaffCta = document.getElementById('visitor-staff-cta');
   const status = document.getElementById('school-account-status');
   let session = null;
   let busy = true;
 
   function render() {
+    const loggedIn = Boolean(session);
     button.disabled = busy;
-    button.textContent = session ? 'ออกจากระบบ' : 'เข้าสู่ระบบด้วย Google';
+    button.textContent = loggedIn ? 'ออกจากระบบ' : 'เข้าสู่ระบบด้วย Google';
+    if (visitorLoginBtn) visitorLoginBtn.disabled = busy;
+    if (staffWorkspace) staffWorkspace.hidden = !loggedIn;
+    if (visitorStaffCta) visitorStaffCta.hidden = loggedIn;
+    window.dispatchEvent(new CustomEvent('school-portal-auth-mode', { detail: { loggedIn, session } }));
   }
 
   async function refresh() {
@@ -1087,7 +1202,8 @@ html.dark-mode .card-icon-band {
     render();
     try {
       session = await SchoolAuth.getSession();
-      status.textContent = session ? 'เข้าสู่ระบบบัญชีโรงเรียนแล้ว' : '';
+      const email = session && session.user && session.user.email ? session.user.email : '';
+      status.textContent = session ? (email || 'เข้าสู่ระบบบัญชีโรงเรียนแล้ว') : '';
     } catch (error) {
       session = null;
       status.textContent = error.message || 'ตรวจสถานะบัญชีไม่ได้ กรุณาลองใหม่';
@@ -1097,16 +1213,11 @@ html.dark-mode .card-icon-band {
     }
   }
 
-  button.addEventListener('click', async function () {
-    if (busy) return;
+  async function triggerSignIn() {
+    if (busy || session) return;
     busy = true;
     render();
     try {
-      if (session) {
-        await SchoolAuth.signOut();
-        await refresh();
-        return;
-      }
       await SchoolAuth.signInWithGoogle();
     } catch (error) {
       status.textContent = error.message || 'เข้าสู่ระบบไม่ได้ กรุณาลองใหม่';
@@ -1114,7 +1225,31 @@ html.dark-mode .card-icon-band {
       busy = false;
       render();
     }
+  }
+
+  button.addEventListener('click', async function () {
+    if (busy) return;
+    if (!session) {
+      await triggerSignIn();
+      return;
+    }
+    busy = true;
+    render();
+    try {
+      await SchoolAuth.signOut();
+      if (typeof window.closeSystem === 'function') window.closeSystem();
+      await refresh();
+    } catch (error) {
+      status.textContent = error.message || 'ออกจากระบบไม่ได้ กรุณาลองใหม่';
+    } finally {
+      busy = false;
+      render();
+    }
   });
+
+  if (visitorLoginBtn) {
+    visitorLoginBtn.addEventListener('click', triggerSignIn);
+  }
 
   window.addEventListener('school-auth-changed', function () {
     if (!busy) refresh();
@@ -1405,6 +1540,12 @@ function applyCardStatus(card) {
 
 function initCards() {
   document.querySelectorAll('.sys-card').forEach(applyCardStatus);
+  var visitorSavingsBtn = document.getElementById('visitor-savings-btn');
+  if (visitorSavingsBtn) {
+    var savingsOff = _statusMap && _statusMap.savings === 'off';
+    visitorSavingsBtn.disabled = savingsOff;
+    visitorSavingsBtn.textContent = savingsOff ? 'ปิดปรับปรุงชั่วคราว' : 'เช็กยอดออมทรัพย์นักเรียน →';
+  }
 }
 
 // ผูก click/keydown "ครั้งเดียว" ตอนโหลดหน้า — handler เช็คสถานะปัจจุบันตอนกดจริงเสมอ
@@ -1449,6 +1590,20 @@ function initDepartmentPicker() {
     pickerTitle.hidden = false;
     selectedButton?.focus();
   });
+  window.addEventListener('school-portal-auth-mode', event => {
+    if (!event.detail || !event.detail.loggedIn) {
+      systems.hidden = true;
+      picker.hidden = false;
+      pickerTitle.hidden = false;
+    }
+  });
+  const visitorSavingsBtn = document.getElementById('visitor-savings-btn');
+  if (visitorSavingsBtn) {
+    visitorSavingsBtn.addEventListener('click', () => {
+      if (_statusMap && _statusMap.savings === 'off') return;
+      openSystem('ระบบออมทรัพย์/', 'ระบบออมทรัพย์นักเรียน');
+    });
+  }
   systems.hidden = true;
   back.hidden = false;
   pickerTitle.hidden = false;
