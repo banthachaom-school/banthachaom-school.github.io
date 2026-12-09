@@ -11,7 +11,10 @@
     ['invalid_portal_directory_photo','รูปถ่ายไม่ตรงตามรูปแบบหรือขนาดที่รองรับ'],
     ['invalid_portal_directory_fields','กรุณาตรวจชื่อ ตำแหน่ง และข้อมูลทำเนียบ'],
     ['portal_directory_changed','ข้อมูลทำเนียบเปลี่ยนแล้ว กรุณาโหลดรายการล่าสุด'],
-    ['portal_system_status_changed','สถานะระบบเปลี่ยนแล้ว กรุณาโหลดล่าสุด']
+    ['portal_system_status_changed','สถานะระบบเปลี่ยนแล้ว กรุณาโหลดล่าสุด'],
+    ['portal_block_changed','ข้อมูลการ์ดหน้าแรกเปลี่ยนแล้ว กรุณาโหลดล่าสุด'],
+    ['invalid_portal_block_fields','กรุณาตรวจหัวข้อ ข้อความ และค่าที่กรอกให้ครบถ้วน'],
+    ['invalid_portal_block_url','ลิงก์ปลายทางไม่ถูกต้อง (ใช้ https://... หรือพาธภายในระบบ)']
   ]);
   const message = error => errors.get(error.code) || errors.get(error.message) || 'ทำรายการไม่สำเร็จ กรุณาลองใหม่';
   async function rpc(name,args) {

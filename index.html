@@ -521,7 +521,127 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   cursor: pointer;
 }
 #portal-admin-account button:disabled { opacity: .6; cursor: not-allowed; }
-#admin-sys-list[hidden] { display: none !important; }
+#admin-sys-list[hidden], #admin-tabs[hidden], #admin-blocks-panel[hidden], #admin-block-form[hidden] { display: none !important; }
+.admin-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--canvas-soft);
+  border: 1px solid var(--hairline);
+}
+.admin-tab-btn {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-muted);
+  font: 600 13.5px 'Sarabun', sans-serif;
+  cursor: pointer;
+}
+.admin-tab-btn.active {
+  background: var(--canvas);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0,0,0,.08);
+}
+.admin-block-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.admin-block-note { font-size: 12px; color: var(--ink-muted); }
+.admin-add-btn {
+  padding: 7px 13px;
+  border-radius: var(--radius-full);
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font: 600 13px 'Sarabun', sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.admin-block-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: var(--canvas-soft);
+}
+.admin-block-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.admin-block-row-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-block-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.admin-mini-btn {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 600 12.5px 'Sarabun', sans-serif;
+  cursor: pointer;
+}
+.admin-mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+.admin-mini-btn--danger { color: var(--danger-text); }
+.admin-block-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--primary);
+  background: var(--canvas-soft);
+}
+.admin-block-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+.admin-block-form input,
+.admin-block-form textarea,
+.admin-block-form select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 14px 'Sarabun', sans-serif;
+  box-sizing: border-box;
+}
+.admin-block-form textarea { min-height: 70px; resize: vertical; }
+.admin-form-row { display: grid; grid-template-columns: 78px 1fr; gap: 8px; }
+.admin-form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.admin-form-check { flex-direction: row !important; align-items: center; gap: 8px !important; }
+.admin-form-check input { width: auto; }
+.admin-form-btns { display: flex; gap: 8px; margin-top: 4px; }
+.admin-form-btns button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: var(--radius-full);
+  font: 600 13.5px 'Sarabun', sans-serif;
+  cursor: pointer;
+}
+.admin-form-save { border: none; background: var(--primary); color: #fff; }
+.admin-form-cancel { border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); }
 
 /* ─────────────────────────────────────────────
    VISITOR PORTAL SECTION (2-MODE: VISITOR / STAFF)
@@ -998,6 +1118,50 @@ html.dark-mode .card-icon-band {
       <button id="admin-close-x" type="button" class="admin-modal-x" aria-label="ปิดหน้าต่าง">×</button>
     </div>
     <div id="portal-admin-account"></div>
+    <div id="admin-tabs" class="admin-tabs" hidden>
+      <button type="button" class="admin-tab-btn active" data-admin-tab="blocks">การ์ดหน้าแรก</button>
+      <button type="button" class="admin-tab-btn" data-admin-tab="systems">ระบบงาน</button>
+    </div>
+    <div id="admin-blocks-panel" hidden>
+      <div class="admin-block-toolbar">
+        <span class="admin-block-note">ปรับแต่งอิสระ (การ์ด 4 ฝ่ายคงเดิม)</span>
+        <button type="button" id="admin-add-block-btn" class="admin-add-btn">+ เพิ่มการ์ดใหม่</button>
+      </div>
+      <form id="admin-block-form" class="admin-block-form" hidden>
+        <input type="hidden" id="blk-id">
+        <input type="hidden" id="blk-version">
+        <div class="admin-form-row">
+          <label>ไอคอน<input type="text" id="blk-icon" maxlength="16" placeholder="📢"></label>
+          <label>หัวข้อ *<input type="text" id="blk-title" maxlength="120" required placeholder="เช่น ประชาสัมพันธ์โรงเรียน"></label>
+        </div>
+        <label>ข้อความ<textarea id="blk-body" maxlength="1500" placeholder="รายละเอียดที่ต้องการแสดงบนหน้าแรก"></textarea></label>
+        <div class="admin-form-row-2">
+          <label>ป้ายกำกับ (ไม่บังคับ)<input type="text" id="blk-badge" maxlength="30" placeholder="เช่น ข่าวสาร, ด่วน"></label>
+          <label>ขนาดการ์ด
+            <select id="blk-layout">
+              <option value="full">เต็มแถว</option>
+              <option value="half">ครึ่งแถว</option>
+            </select>
+          </label>
+        </div>
+        <div class="admin-form-row-2">
+          <label>ข้อความปุ่ม (ไม่บังคับ)<input type="text" id="blk-action-label" maxlength="60" placeholder="เช่น เปิดดูรายละเอียด →"></label>
+          <label>การเปิดลิงก์
+            <select id="blk-action-mode">
+              <option value="external">เปิดแท็บใหม่</option>
+              <option value="internal">เปิดในหน้านี้</option>
+            </select>
+          </label>
+        </div>
+        <label>ลิงก์ปลายทาง (ไม่บังคับ)<input type="text" id="blk-action-url" maxlength="500" placeholder="https://... หรือ ระบบออมทรัพย์/"></label>
+        <label class="admin-form-check"><input type="checkbox" id="blk-visible" checked> แสดงการ์ดนี้บนหน้าแรก</label>
+        <div class="admin-form-btns">
+          <button type="submit" id="blk-save-btn" class="admin-form-save">บันทึกการ์ด</button>
+          <button type="button" id="blk-cancel-btn" class="admin-form-cancel">ยกเลิก</button>
+        </div>
+      </form>
+      <div id="admin-blocks-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;"></div>
+    </div>
     <div id="admin-sys-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;" hidden></div>
     <div id="admin-msg" style="font-size:13px; color:var(--ink-muted); min-height:18px; margin-bottom:10px;"></div>
 
@@ -1238,27 +1402,8 @@ html.dark-mode .card-icon-band {
     </aside>
     </div><!-- /#staff-workspace -->
 
-    <section id="visitor-portal-section" aria-label="ข้อมูลสำหรับผู้ปกครองและผู้เยี่ยมชม">
-      <div class="visitor-grid">
-        <article class="visitor-card visitor-card--full" id="visitor-announcements-card" aria-label="ประชาสัมพันธ์โรงเรียน">
-          <div class="visitor-card-head">
-            <h2 class="visitor-card-title"><span aria-hidden="true">📢</span> ประชาสัมพันธ์โรงเรียน</h2>
-            <span class="badge badge-active">ข่าวสาร</span>
-          </div>
-          <p class="visitor-card-desc">ติดตามข่าวสาร กิจกรรม และประกาศสำคัญจากโรงเรียนบ้านท่าชะอม (ระบบประกาศออนไลน์กำลังเตรียมเปิดใช้งาน)</p>
-        </article>
-
-        <article class="visitor-card" id="visitor-savings-card" aria-label="เช็กยอดออมทรัพย์นักเรียน">
-          <h2 class="visitor-card-title"><span aria-hidden="true">🐖</span> ออมทรัพย์นักเรียน</h2>
-          <p class="visitor-card-desc">ตรวจสอบยอดเงินออมทรัพย์นักเรียนสำหรับผู้ปกครองและครู</p>
-          <button type="button" id="visitor-savings-btn" class="visitor-action-btn visitor-action-btn--savings">เช็กยอดออมทรัพย์นักเรียน →</button>
-        </article>
-
-        <article class="visitor-card" id="visitor-info-card" aria-label="ข้อมูลทั่วไปโรงเรียน">
-          <h2 class="visitor-card-title"><span aria-hidden="true">🏫</span> ข้อมูลโรงเรียน</h2>
-          <p class="visitor-card-desc">โรงเรียนบ้านท่าชะอม ต.เขากวางทอง อ.หนองฉาง จ.อุทัยธานี — ดูรายชื่อบุคลากรได้จากแถบทำเนียบบุคลากรด้านบน</p>
-        </article>
-      </div>
+    <section id="visitor-portal-section" aria-label="ข้อมูลสำหรับผู้ปกครองและผู้เยี่ยมชม" hidden>
+      <div class="visitor-grid" id="visitor-blocks-grid"></div>
     </section>
 
   </main>
@@ -1618,26 +1763,92 @@ function applyCardStatus(card) {
   card.setAttribute('aria-label', card.dataset.origLabel + (isOff ? ' — ปิดปรับปรุงชั่วคราว ยังกดเข้าไม่ได้ตอนนี้' : ''));
 }
 
-function applyHomeSections() {
-  var ann = document.getElementById('visitor-announcements-card');
-  var sav = document.getElementById('visitor-savings-card');
-  var inf = document.getElementById('visitor-info-card');
+var _homeBlocks = [];
+var _adminBlocks = [];
+var _adminActiveTab = 'blocks';
+
+function isSafeBlockUrl(url) {
+  if (!url || typeof url !== 'string') return false;
+  var trimmed = url.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  if (/^\s*(javascript|data|vbscript):/i.test(trimmed) || /^\/\//.test(trimmed)) return false;
+  return /^(https?:\/\/\S+|[^\s:]\S*)$/.test(trimmed);
+}
+
+function loadHomepageBlocks() {
+  return fetch(SUPABASE_URL + '/rest/v1/portal_homepage_blocks?select=id,slug,icon,title,body,badge_text,action_label,action_url,action_mode,layout,display_order&order=display_order.asc,updated_at.asc', {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
+  })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+    .then(function(rows) { _homeBlocks = Array.isArray(rows) ? rows : []; })
+    .catch(function() { _homeBlocks = []; });
+}
+
+function renderHomepageBlocks() {
   var sec = document.getElementById('visitor-portal-section');
-  if (ann) ann.hidden = (_statusMap.home_announcements === 'off');
-  if (sav) sav.hidden = (_statusMap.home_savings_card === 'off');
-  if (inf) inf.hidden = (_statusMap.home_school_info === 'off');
-  if (sec) sec.hidden = Boolean((!ann || ann.hidden) && (!sav || sav.hidden) && (!inf || inf.hidden));
+  var grid = document.getElementById('visitor-blocks-grid');
+  if (!sec || !grid) return;
+  grid.replaceChildren();
+  if (!_homeBlocks.length) {
+    sec.hidden = true;
+    return;
+  }
+  sec.hidden = false;
+  _homeBlocks.forEach(function(block) {
+    var card = document.createElement('article');
+    card.className = 'visitor-card' + (block.layout === 'full' ? ' visitor-card--full' : '');
+    card.dataset.blockId = block.id || '';
+    if (block.slug) card.dataset.blockSlug = block.slug;
+
+    var head = document.createElement('div');
+    head.className = 'visitor-card-head';
+    var h2 = document.createElement('h2');
+    h2.className = 'visitor-card-title';
+    var iconSpan = document.createElement('span');
+    iconSpan.setAttribute('aria-hidden', 'true');
+    iconSpan.textContent = block.icon || '📢';
+    h2.append(iconSpan, document.createTextNode(' ' + (block.title || '')));
+    head.appendChild(h2);
+    if (block.badge_text) {
+      var badge = document.createElement('span');
+      badge.className = 'badge badge-active';
+      badge.textContent = block.badge_text;
+      head.appendChild(badge);
+    }
+    card.appendChild(head);
+
+    if (block.body) {
+      var p = document.createElement('p');
+      p.className = 'visitor-card-desc';
+      p.textContent = block.body;
+      card.appendChild(p);
+    }
+
+    if (block.action_label && isSafeBlockUrl(block.action_url)) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'visitor-action-btn' + (block.slug === 'savings_card' ? ' visitor-action-btn--savings' : '');
+      var isSavingsOff = block.slug === 'savings_card' && _statusMap && _statusMap.savings === 'off';
+      btn.disabled = isSavingsOff;
+      btn.textContent = isSavingsOff ? 'ปิดปรับปรุงชั่วคราว' : block.action_label;
+      btn.addEventListener('click', function() {
+        if (btn.disabled) return;
+        if (block.action_mode === 'internal') {
+          openSystem(block.action_url, block.title || '');
+        } else {
+          window.open(block.action_url, '_blank', 'noopener,noreferrer');
+        }
+      });
+      card.appendChild(btn);
+    }
+
+    grid.appendChild(card);
+  });
 }
 
 function initCards() {
   document.querySelectorAll('.sys-card').forEach(applyCardStatus);
-  applyHomeSections();
-  var visitorSavingsBtn = document.getElementById('visitor-savings-btn');
-  if (visitorSavingsBtn) {
-    var savingsOff = _statusMap && _statusMap.savings === 'off';
-    visitorSavingsBtn.disabled = savingsOff;
-    visitorSavingsBtn.textContent = savingsOff ? 'ปิดปรับปรุงชั่วคราว' : 'เช็กยอดออมทรัพย์นักเรียน →';
-  }
+  renderHomepageBlocks();
 }
 
 // ผูก click/keydown "ครั้งเดียว" ตอนโหลดหน้า — handler เช็คสถานะปัจจุบันตอนกดจริงเสมอ
@@ -1689,13 +1900,6 @@ function initDepartmentPicker() {
       pickerTitle.hidden = false;
     }
   });
-  const visitorSavingsBtn = document.getElementById('visitor-savings-btn');
-  if (visitorSavingsBtn) {
-    visitorSavingsBtn.addEventListener('click', () => {
-      if (_statusMap && _statusMap.savings === 'off') return;
-      openSystem('ระบบออมทรัพย์/', 'ระบบออมทรัพย์นักเรียน');
-    });
-  }
   systems.hidden = true;
   back.hidden = false;
   pickerTitle.hidden = false;
@@ -1704,7 +1908,7 @@ function initDepartmentPicker() {
 
 initDepartmentPicker();
 initCardHandlers();
-loadSystemStatus().then(initCards);
+Promise.all([loadSystemStatus(), loadHomepageBlocks()]).then(initCards);
 
 /* ─────────────────────────────────────────────
    STAFF DIRECTORY (ทำเนียบบุคลากร) — read-only, fail-safe
@@ -1807,10 +2011,220 @@ function updateAdminPill(canWrite, meta) {
     adminPillBtn.textContent = 'ยืนยันตัวตนผู้ดูแล';
   }
 }
+function setAdminTab(tab) {
+  _adminActiveTab = tab === 'systems' ? 'systems' : 'blocks';
+  document.querySelectorAll('.admin-tab-btn').forEach(function(btn) {
+    btn.classList.toggle('active', btn.dataset.adminTab === _adminActiveTab);
+  });
+  var tabsEl = document.getElementById('admin-tabs');
+  var blocksPanel = document.getElementById('admin-blocks-panel');
+  var sysList = document.getElementById('admin-sys-list');
+  if (tabsEl) tabsEl.hidden = !portalCanWrite;
+  if (blocksPanel) blocksPanel.hidden = !portalCanWrite || _adminActiveTab !== 'blocks';
+  if (sysList) sysList.hidden = !portalCanWrite || _adminActiveTab !== 'systems';
+}
+
+document.querySelectorAll('.admin-tab-btn').forEach(function(btn) {
+  btn.addEventListener('click', function() { setAdminTab(btn.dataset.adminTab); });
+});
+
+async function loadAdminBlocks() {
+  if (!portalCanWrite) { _adminBlocks = []; renderAdminBlocks(); return; }
+  try {
+    var rows = await PortalAdminAuth.rpc('gw_portal_list_blocks', {});
+    _adminBlocks = Array.isArray(rows) ? rows : [];
+  } catch (error) {
+    document.getElementById('admin-msg').textContent = PortalAdminAuth.message(error);
+  }
+  renderAdminBlocks();
+}
+
+function closeBlockEditor() {
+  var form = document.getElementById('admin-block-form');
+  if (form) { form.hidden = true; form.reset(); }
+}
+
+function openBlockEditor(block) {
+  var form = document.getElementById('admin-block-form');
+  if (!form) return;
+  document.getElementById('blk-id').value = block ? block.id : '';
+  document.getElementById('blk-version').value = block ? block.updated_at : '';
+  document.getElementById('blk-icon').value = block ? (block.icon || '📢') : '📢';
+  document.getElementById('blk-title').value = block ? (block.title || '') : '';
+  document.getElementById('blk-body').value = block ? (block.body || '') : '';
+  document.getElementById('blk-badge').value = block ? (block.badge_text || '') : '';
+  document.getElementById('blk-layout').value = block ? (block.layout || 'half') : 'full';
+  document.getElementById('blk-action-label').value = block ? (block.action_label || '') : '';
+  document.getElementById('blk-action-mode').value = block ? (block.action_mode || 'external') : 'external';
+  document.getElementById('blk-action-url').value = block ? (block.action_url || '') : '';
+  document.getElementById('blk-visible').checked = block ? Boolean(block.is_visible) : true;
+  form.hidden = false;
+  document.getElementById('blk-title').focus();
+}
+
+document.getElementById('admin-add-block-btn').addEventListener('click', function() { openBlockEditor(null); });
+document.getElementById('blk-cancel-btn').addEventListener('click', closeBlockEditor);
+
+document.getElementById('admin-block-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  if (!portalCanWrite) return;
+  var saveBtn = document.getElementById('blk-save-btn');
+  var msg = document.getElementById('admin-msg');
+  var id = document.getElementById('blk-id').value || null;
+  var version = document.getElementById('blk-version').value || null;
+  var data = {
+    icon: document.getElementById('blk-icon').value.trim() || '📢',
+    title: document.getElementById('blk-title').value.trim(),
+    body: document.getElementById('blk-body').value.trim(),
+    badge_text: document.getElementById('blk-badge').value.trim() || null,
+    layout: document.getElementById('blk-layout').value,
+    action_label: document.getElementById('blk-action-label').value.trim() || null,
+    action_mode: document.getElementById('blk-action-mode').value,
+    action_url: document.getElementById('blk-action-url').value.trim() || null,
+    is_visible: document.getElementById('blk-visible').checked,
+    display_order: id ? ((_adminBlocks.find(function(b){ return b.id === id; }) || {}).display_order || 100) : ((_adminBlocks.length + 1) * 10)
+  };
+  saveBtn.disabled = true;
+  msg.textContent = 'กำลังบันทึกการ์ด...';
+  try {
+    await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
+      p_action: id ? 'edit' : 'add',
+      p_id: id,
+      p_version: version,
+      p_data: data
+    });
+    closeBlockEditor();
+    msg.textContent = 'บันทึกการ์ดหน้าแรกแล้ว';
+    await Promise.all([loadAdminBlocks(), loadHomepageBlocks()]);
+    renderHomepageBlocks();
+  } catch (error) {
+    msg.textContent = PortalAdminAuth.message(error);
+  } finally {
+    saveBtn.disabled = false;
+  }
+});
+
+function renderAdminBlocks() {
+  var list = document.getElementById('admin-blocks-list');
+  if (!list) return;
+  list.replaceChildren();
+  if (!portalCanWrite) return;
+  if (!_adminBlocks.length) {
+    var empty = document.createElement('p');
+    empty.className = 'admin-block-note';
+    empty.textContent = 'ยังไม่มีการ์ดหน้าแรก กด "+ เพิ่มการ์ดใหม่" เพื่อสร้าง';
+    list.appendChild(empty);
+    return;
+  }
+  _adminBlocks.forEach(function(block, index) {
+    var row = document.createElement('div');
+    row.className = 'admin-block-row';
+    var top = document.createElement('div');
+    top.className = 'admin-block-row-top';
+    var title = document.createElement('span');
+    title.className = 'admin-block-row-title';
+    title.textContent = (block.icon || '📢') + ' ' + block.title;
+    var badge = document.createElement('span');
+    badge.className = 'badge ' + (block.is_visible ? 'badge-active' : 'badge-off');
+    badge.textContent = block.is_visible ? 'แสดงอยู่' : 'ซ่อนอยู่';
+    top.append(title, badge);
+
+    var actions = document.createElement('div');
+    actions.className = 'admin-block-actions';
+
+    var upBtn = document.createElement('button');
+    upBtn.type = 'button'; upBtn.className = 'admin-mini-btn'; upBtn.textContent = '↑';
+    upBtn.disabled = index === 0;
+    upBtn.addEventListener('click', function() { moveAdminBlock(index, -1); });
+
+    var downBtn = document.createElement('button');
+    downBtn.type = 'button'; downBtn.className = 'admin-mini-btn'; downBtn.textContent = '↓';
+    downBtn.disabled = index === _adminBlocks.length - 1;
+    downBtn.addEventListener('click', function() { moveAdminBlock(index, 1); });
+
+    var visBtn = document.createElement('button');
+    visBtn.type = 'button'; visBtn.className = 'admin-mini-btn';
+    visBtn.textContent = block.is_visible ? 'ซ่อน' : 'แสดง';
+    visBtn.addEventListener('click', function() { toggleAdminBlockVisible(block); });
+
+    var editBtn = document.createElement('button');
+    editBtn.type = 'button'; editBtn.className = 'admin-mini-btn'; editBtn.textContent = 'แก้ไข';
+    editBtn.addEventListener('click', function() { openBlockEditor(block); });
+
+    var delBtn = document.createElement('button');
+    delBtn.type = 'button'; delBtn.className = 'admin-mini-btn admin-mini-btn--danger'; delBtn.textContent = 'ลบ';
+    delBtn.addEventListener('click', function() { deleteAdminBlock(block); });
+
+    actions.append(upBtn, downBtn, visBtn, editBtn, delBtn);
+    row.append(top, actions);
+    list.appendChild(row);
+  });
+}
+
+async function moveAdminBlock(index, delta) {
+  var target = index + delta;
+  if (!portalCanWrite || target < 0 || target >= _adminBlocks.length) return;
+  var ordered = _adminBlocks.map(function(b) { return b.id; });
+  var moved = ordered.splice(index, 1)[0];
+  ordered.splice(target, 0, moved);
+  var msg = document.getElementById('admin-msg');
+  try {
+    await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
+      p_action: 'reorder', p_id: null, p_version: null, p_data: ordered
+    });
+    msg.textContent = 'จัดลำดับใหม่แล้ว';
+    await Promise.all([loadAdminBlocks(), loadHomepageBlocks()]);
+    renderHomepageBlocks();
+  } catch (error) {
+    msg.textContent = PortalAdminAuth.message(error);
+  }
+}
+
+async function toggleAdminBlockVisible(block) {
+  if (!portalCanWrite) return;
+  var msg = document.getElementById('admin-msg');
+  try {
+    await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
+      p_action: 'edit', p_id: block.id, p_version: block.updated_at,
+      p_data: {
+        icon: block.icon, title: block.title, body: block.body,
+        badge_text: block.badge_text, action_label: block.action_label,
+        action_url: block.action_url, action_mode: block.action_mode,
+        layout: block.layout, is_visible: !block.is_visible,
+        display_order: block.display_order
+      }
+    });
+    msg.textContent = block.is_visible ? 'ซ่อนการ์ดแล้ว' : 'แสดงการ์ดแล้ว';
+    await Promise.all([loadAdminBlocks(), loadHomepageBlocks()]);
+    renderHomepageBlocks();
+  } catch (error) {
+    msg.textContent = PortalAdminAuth.message(error);
+  }
+}
+
+async function deleteAdminBlock(block) {
+  if (!portalCanWrite) return;
+  if (!confirm('ลบการ์ด "' + block.title + '" ออกจากหน้าแรกหรือไม่?')) return;
+  var msg = document.getElementById('admin-msg');
+  try {
+    await PortalAdminAuth.rpc('gw_portal_manage_blocks', {
+      p_action: 'delete', p_id: block.id, p_version: block.updated_at, p_data: null
+    });
+    msg.textContent = 'ลบการ์ดแล้ว';
+    await Promise.all([loadAdminBlocks(), loadHomepageBlocks()]);
+    renderHomepageBlocks();
+  } catch (error) {
+    msg.textContent = PortalAdminAuth.message(error);
+  }
+}
+
 const refreshPortalAdmin=window.PortalAdminAuth?.mount(adminAccount,(canWrite, meta)=>{
   portalCanWrite=canWrite;
   updateAdminPill(canWrite, meta);
+  setAdminTab(_adminActiveTab);
   renderAdminList();
+  if (canWrite) loadAdminBlocks();
+  else { _adminBlocks = []; renderAdminBlocks(); closeBlockEditor(); }
 },{ allowEnrollment: true });
 if (adminPillBtn) {
   adminPillBtn.addEventListener('click', openAdminModal);
@@ -1849,29 +2263,23 @@ document.getElementById('admin-modal').addEventListener('click', function(e) {
 
 function renderAdminList() {
   var el = document.getElementById('admin-sys-list');
-  el.hidden = !portalCanWrite;
+  el.hidden = !portalCanWrite || _adminActiveTab !== 'systems';
   if (!portalCanWrite) {
     el.innerHTML = '';
     return;
   }
-  function renderGroup(title, subtitle, labels, onLabel, offLabel) {
-    var rows = Object.keys(labels).map(function(id) {
+  el.innerHTML = '<div style="font-size:12px;color:var(--ink-muted);margin-bottom:4px">เปิด/ปิดระบบงาน (การ์ด 4 ฝ่ายแสดงอยู่เสมอ)</div>' +
+    Object.keys(SYSTEM_LABELS).map(function(id) {
       var isOn = (_statusMap[id] || 'on') === 'on';
       return '<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border:1px solid var(--hairline);border-radius:8px">' +
-        '<span style="font-size:14px;color:var(--ink)">' + escapeHtmlStaff(labels[id]) + '</span>' +
+        '<span style="font-size:14px;color:var(--ink)">' + escapeHtmlStaff(SYSTEM_LABELS[id]) + '</span>' +
         '<button type="button" class="admin-toggle-btn" data-id="' + id + '" data-status="' + (isOn ? 'on' : 'off') + '" ' +
           'style="padding:6px 14px;border-radius:999px;border:none;font-family:\'Sarabun\',sans-serif;font-size:13px;font-weight:600;cursor:pointer;' +
           'background:' + (isOn ? 'var(--green-bg)' : 'var(--orange-bg)') + ';color:' + (isOn ? 'var(--badge-on-text)' : 'var(--badge-off-text)') + '">' +
-          (isOn ? onLabel : offLabel) +
+          (isOn ? 'ใช้งานได้' : 'ปิดอยู่') +
         '</button>' +
       '</div>';
     }).join('');
-    return '<div style="font-size:12px;font-weight:700;color:var(--ink-muted);margin-top:4px">' + escapeHtmlStaff(title) +
-      (subtitle ? ' <span style="font-weight:400">(' + escapeHtmlStaff(subtitle) + ')</span>' : '') + '</div>' + rows;
-  }
-  el.innerHTML =
-    renderGroup('ส่วนประกอบหน้าแรก', 'การ์ด 4 ฝ่ายแสดงอยู่เสมอ', HOME_SECTION_LABELS, 'แสดงอยู่', 'ซ่อนอยู่') +
-    renderGroup('ระบบงาน', '', SYSTEM_LABELS, 'ใช้งานได้', 'ปิดอยู่');
   el.querySelectorAll('.admin-toggle-btn').forEach(function(btn) {
     btn.disabled=!portalCanWrite||!_statusVersions[btn.dataset.id];
     btn.addEventListener('click', function() { handleAdminToggle(btn); });
