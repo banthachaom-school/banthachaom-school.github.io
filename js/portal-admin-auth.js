@@ -24,7 +24,8 @@
     }
   }
 
-  function mount(container, onState) {
+  function mount(container, onState, { redirectTo = portalUrl, testEnrollment = false, allowEnrollment = false } = {}) {
+    const canEnroll = Boolean(allowEnrollment || testEnrollment);
     const state = document.createElement('p');
     state.setAttribute('role','status');
     const signIn = document.createElement('button');
@@ -37,6 +38,7 @@
     code.inputMode = 'numeric';
     code.autocomplete = 'one-time-code';
     code.maxLength = 6;
+    code.placeholder = 'รหัส 6 หลัก';
     code.setAttribute('aria-label','รหัส 6 หลักจาก Authenticator');
     const submit = document.createElement('button');
     submit.type = 'submit';
@@ -45,14 +47,26 @@
     form.hidden = true;
     form.append(factor,code,submit);
     container.append(state,signIn,form);
+    const enroll = document.createElement('button');
+    enroll.type = 'button';
+    enroll.textContent = allowEnrollment ? 'ตั้งค่า Authenticator' : 'ตั้งค่า Authenticator สำหรับ TEST';
+    enroll.hidden = true;
+    const qr = document.createElement('img');
+    qr.alt = 'QR สำหรับตั้งค่า Authenticator';
+    qr.style.cssText = 'max-width:220px;width:100%;height:auto;border-radius:12px;margin:8px auto;display:block;background:#fff;padding:8px;';
+    qr.hidden = true;
+    if (canEnroll) container.append(enroll,qr);
 
     let run = 0;
     async function refresh() {
       const version = ++run;
-      onState(false);
+      onState(false, { isAdmin: false, mfaPending: false });
       state.textContent = 'กำลังตรวจสิทธิ์';
       form.hidden = true;
       signIn.hidden = true;
+      enroll.hidden = true;
+      qr.hidden = true;
+      qr.removeAttribute('src');
       try {
         const session = await SchoolAuth.getSession();
         if (version !== run) return;
@@ -64,15 +78,19 @@
         const caps = await SchoolAuth.callRpc('gw_budget_read',{p_resource:'capabilities'},'api');
         if (version !== run) return;
         const canWrite = caps.staff_write === true;
-        onState(canWrite);
-        state.textContent = canWrite ? 'พร้อมจัดการด้วยบัญชี Google' : 'บัญชีนี้ไม่มีสิทธิ์จัดการ Portal';
-        if (!caps.admin_mfa_pending) return;
+        const mfaPending = caps.admin_mfa_pending === true;
+        const isAdmin = canWrite || mfaPending;
+        onState(canWrite, { isAdmin, mfaPending });
+        state.textContent = canWrite ? 'พร้อมจัดการด้วยบัญชีผู้ดูแล (ยืนยัน MFA แล้ว)' : 'บัญชีนี้ไม่มีสิทธิ์จัดการ Portal';
+        if (!mfaPending) return;
         const factors = await SchoolAuth.listTotpFactors();
         if (version !== run) return;
         factor.replaceChildren(...factors.map(item=>new Option(item.friendly_name || 'Authenticator',item.id)));
         form.hidden = !factors.length;
-        state.textContent = factors.length ? 'กรุณากรอกรหัสจาก Authenticator'
-          : 'กรุณาตั้งค่า Authenticator ในระบบการเงินและพัสดุก่อน';
+        enroll.hidden = !canEnroll || factors.length > 0;
+        state.textContent = factors.length
+          ? 'กรุณากรอกรหัส 6 หลักจากแอป Authenticator'
+          : (canEnroll ? 'ยังไม่ได้ตั้งค่า Authenticator กดปุ่มด้านล่างเพื่อสแกน QR' : 'กรุณาตั้งค่า Authenticator ในระบบการเงินและพัสดุก่อน');
       } catch (error) {
         if (version === run) state.textContent = message(error);
       }
@@ -80,8 +98,33 @@
 
     signIn.addEventListener('click',async () => {
       // SchoolAuth navigates the top window. Both entry points return to Portal.
-      try { await SchoolAuth.signInWithGoogle({redirectTo:portalUrl}); }
+      try { await SchoolAuth.signInWithGoogle({redirectTo}); }
       catch (error) { state.textContent = message(error); }
+    });
+    enroll.addEventListener('click',async () => {
+      const version = run;
+      enroll.disabled = true;
+      try {
+        const item = await SchoolAuth.enrollTotp();
+        if (version !== run) return;
+        const source = item.totp?.qr_code?.trim() ?? '';
+        const dataPrefix = /^data:image\/svg\+xml(?:;charset=utf-8|;utf-8)?,/i;
+        const svg = dataPrefix.test(source) ? source.replace(dataPrefix,'') : source;
+        const imageUrl = /<svg(?:\s|>)/i.test(svg)
+          ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+          : dataPrefix.test(source) ? source : null;
+        if (!imageUrl) throw new Error('ไม่พบ QR สำหรับ Authenticator');
+        qr.src = imageUrl;
+        qr.hidden = false;
+        enroll.hidden = true;
+        factor.replaceChildren(new Option(item.friendly_name || 'Authenticator ใหม่',item.id));
+        form.hidden = false;
+        state.textContent = 'สแกน QR ด้วยแอป Authenticator แล้วกรอกรหัส 6 หลักในหน้านี้';
+      } catch (error) {
+        if (version === run) state.textContent = error.message || message(error);
+      } finally {
+        enroll.disabled = false;
+      }
     });
     form.addEventListener('submit',async event => {
       event.preventDefault();
