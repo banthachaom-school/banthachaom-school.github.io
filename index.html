@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+<link rel="stylesheet" href="shared/liquid-glass.css?v=20261209">
 <style>
 /* ─────────────────────────────────────────────
    DESIGN TOKENS
@@ -614,6 +615,27 @@ a { color: inherit; text-decoration: none; }
 
   .school-logo, .school-logo-placeholder { width: 56px; height: 56px; font-size: 24px; }
   .school-name { font-size: 18px; }
+}
+@supports (backdrop-filter: blur(1px)) {
+  #site-header, #greeting-section, .department-card, .sys-card, #help-note,
+  #site-footer, .staff-directory-toggle, .staff-directory-body {
+    backdrop-filter: var(--lg-filter);
+    -webkit-backdrop-filter: var(--lg-filter);
+  }
+  .department-card, .sys-card {
+    background: var(--lg-glass-bg);
+    box-shadow: var(--lg-shadow-card), var(--lg-glass-rim);
+  }
+  .department-card:hover, .sys-card:not(.sys-card--inactive):hover {
+    background: var(--lg-glass-bg-hover);
+  }
+}
+body {
+  background:
+    radial-gradient(ellipse at top left, var(--lg-orb-1), transparent 52%),
+    radial-gradient(ellipse at top right, var(--lg-orb-2), transparent 58%),
+    radial-gradient(ellipse at bottom center, var(--lg-orb-3), transparent 58%),
+    var(--lg-canvas-base, var(--canvas));
 }
 </style>
 </head>
@@ -1485,5 +1507,6 @@ if ('serviceWorker' in navigator) {
   });
 }
 </script>
+<script src="shared/time-phase.js?v=20261209"></script>
 </body>
 </html>
