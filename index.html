@@ -24,11 +24,13 @@
   --canvas:        #ffffff;
   --ink:           #1a1a1a;
   --ink-secondary: #31302e;
-  --ink-muted:     #615d59;
-  --ink-faint:     #a39e98;
+  --ink-muted:     #54504c;
+  --ink-faint:     #4c4844;
   --hairline:      #e6e6e6;
   --primary:       #0075de;
   --primary-dark:  #005bab;
+  --primary-fill:  #0066c4;
+  --primary-fill-hover: #00519e;
 
   --teal:          #2a9d99;
   --teal-bg:       #ddf3f2;
@@ -82,11 +84,13 @@ html.dark-mode {
   --canvas:        #1d2128;
   --ink:           #f0efed;
   --ink-secondary: #d5d2ce;
-  --ink-muted:     #a8a39d;
-  --ink-faint:     #7d7872;
+  --ink-muted:     #b6c2d1;
+  --ink-faint:     #a8b3c2;
   --hairline:      rgba(255,255,255,0.12);
   --primary:       #5cb0ff;
   --primary-dark:  #82c4ff;
+  --primary-fill:  #0b63b8;
+  --primary-fill-hover: #0d72d1;
   --danger-text:   #ff8a80;
   --glass-bg:        var(--lg-glass-bg);
   --glass-bg-strong: var(--lg-glass-bg-strong);
@@ -113,30 +117,25 @@ html.dark-mode {
 }
 html.dark-mode #system-overlay { background: var(--canvas); }
 
-/* ปุ่มสลับ dark/light — ลอยมุมขวาล่าง เห็นได้ทั้งจอกว้าง/มือถือ
-   ซ่อนอัตโนมัติตอนเปิดระบบงานย่อย เพราะปุ่มอยู่ใต้ #page-wrapper ซึ่งโดน display:none
-   (ดู wrapper.classList.add('hidden') ใน openSystem()) ไม่เกี่ยวกับ z-index ของ #system-overlay */
+/* ปุ่มสลับ dark/light ในหัวเว็บ — ขนาด 44x44px ไม่ทับการ์ดบนมือถือ */
 #theme-toggle-btn {
-  position: fixed;
-  right: 18px; bottom: calc(18px + env(safe-area-inset-bottom, 0px));
-  width: 48px; height: 48px;
+  width: 44px; height: 44px;
+  padding: 0;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: var(--glass-bg-strong);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  background: var(--glass-stat);
   border: 1px solid var(--glass-border);
-  box-shadow: var(--shadow-hover), var(--glass-highlight);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 21px;
+  box-shadow: var(--glass-highlight);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 19px;
   cursor: pointer;
-  z-index: 50;
   transition: background-color .25s ease, border-color .25s ease, transform .14s var(--ease-out);
 }
 @media (hover: hover) and (pointer: fine) { #theme-toggle-btn:hover { transform: scale(1.07); } }
 #theme-toggle-btn:active { transform: scale(0.95); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { font-size: 17px; -webkit-text-size-adjust: 100%; transition: background-color .35s ease; }
+html { font-size: 17px; min-height: 100%; background: var(--lg-canvas-base); -webkit-text-size-adjust: 100%; transition: background-color .35s ease; }
 body {
   font-family: 'Sarabun', sans-serif;
   background: transparent;
@@ -274,9 +273,10 @@ a { color: inherit; text-decoration: none; }
 .school-tagline { font-size: 14px; color: var(--ink-muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auth-pill { display:flex; align-items:center; gap:8px; flex-shrink:0; }
 .auth-pill-label { max-width:170px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; color:var(--ink-muted); }
-.auth-pill button, .auth-dialog button { font:600 14px 'Sarabun',sans-serif; border-radius:var(--radius-full); padding:8px 15px; cursor:pointer; white-space:nowrap; transition: transform .12s var(--ease-out), opacity .15s ease; }
+.auth-pill-label:empty { display:none; }
+.auth-pill button, .auth-dialog button { font:600 14px 'Sarabun',sans-serif; min-height:44px; border-radius:var(--radius-full); padding:9px 16px; cursor:pointer; white-space:nowrap; transition: transform .12s var(--ease-out), opacity .15s ease; }
 .auth-pill button:active, .auth-dialog button:active { transform: scale(0.97); }
-.auth-primary { border:1px solid rgba(255,255,255,0.28); background:linear-gradient(135deg, #0075de, #005bab); color:#fff; box-shadow:0 6px 16px rgba(0,117,222,.28), inset 0 1px 0 rgba(255,255,255,.32); }
+.auth-primary { border:1px solid rgba(255,255,255,0.28); background:linear-gradient(135deg, var(--primary-fill), var(--primary-fill-hover)); color:#fff; box-shadow:0 6px 16px rgba(15,23,42,.22), inset 0 1px 0 rgba(255,255,255,.32); }
 .auth-secondary { border:1px solid var(--hairline); background:var(--glass-stat); color:var(--ink); }
 .auth-overlay { display:none; position:fixed; inset:0; z-index:1200; background:rgba(10,14,22,.48); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding:20px; align-items:center; justify-content:center; }
 .auth-overlay.open { display:flex; }
@@ -367,10 +367,15 @@ a { color: inherit; text-decoration: none; }
    SECTION LABEL
 ───────────────────────────────────────────── */
 .section-label {
-  font-size: 13px; font-weight: 600;
-  color: var(--ink-faint);
-  text-transform: uppercase; letter-spacing: 0.06em;
-  margin: 24px 0 14px;
+  font-size: 16px; font-weight: 700;
+  color: var(--ink-secondary);
+  margin: 24px 0 12px;
+}
+#department-title {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 12px;
 }
 
 /* ─────────────────────────────────────────────
@@ -391,9 +396,9 @@ a { color: inherit; text-decoration: none; }
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
-  min-height: 108px;
-  padding: clamp(12px, 3vw, 22px);
+  gap: 8px;
+  min-height: 124px;
+  padding: clamp(14px, 3vw, 20px);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   background: var(--glass-bg);
@@ -403,33 +408,68 @@ a { color: inherit; text-decoration: none; }
   text-align: start;
   cursor: pointer;
 }
-.department-card strong { font-size: clamp(15px, 3vw, 20px); }
-.department-card span, #department-empty { color: var(--ink-muted); }
+.dept-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dept-icon-band {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.dept-meta-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  background: var(--green-bg);
+  color: var(--badge-on-text);
+  white-space: nowrap;
+}
+.dept-meta-pill--warn {
+  background: var(--orange-bg);
+  color: var(--badge-off-text);
+}
+.department-card strong { font-size: clamp(16px, 3vw, 19px); color: var(--ink); }
+.department-card .dept-desc, #department-empty { font-size: 13.5px; color: var(--ink-muted); line-height: 1.45; }
 @media (hover: hover) and (pointer: fine) {
   .department-card:hover { border-color: var(--primary); transform: translateY(-2px); }
 }
 .department-card:focus-visible, #department-back:focus-visible {
-  outline: 2px solid currentColor;
+  outline: 2px solid var(--primary);
   outline-offset: 3px;
 }
 #department-back {
+  min-height: 44px;
   margin-bottom: 12px;
-  padding: 8px 12px;
+  padding: 9px 15px;
   border: 1px solid var(--glass-border);
-  border-radius: 12px;
+  border-radius: var(--radius-full);
   background: var(--glass-bg);
   color: var(--ink);
-  font: inherit;
+  font: 600 14px 'Sarabun', sans-serif;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 #department-grid[hidden], #card-grid .sys-card[hidden], #visitor-portal-section[hidden], .visitor-card[hidden], #admin-pill-btn[hidden] { display: none; }
 .admin-pill-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font: 600 13px 'Sarabun', sans-serif;
+  min-height: 44px;
+  font: 600 13.5px 'Sarabun', sans-serif;
   border-radius: var(--radius-full);
-  padding: 8px 13px;
+  padding: 9px 14px;
   cursor: pointer;
   white-space: nowrap;
   transition: transform .12s var(--ease-out), opacity .15s ease;
@@ -472,14 +512,14 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   margin-bottom: 12px;
 }
 .admin-modal-x {
-  width: 38px;
-  height: 38px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--hairline);
   background: var(--canvas-soft);
   color: var(--ink);
-  font-size: 18px;
+  font-size: 20px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -515,7 +555,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   padding: 9px 14px;
   border-radius: var(--radius-full);
   border: none;
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #fff;
   font: 600 14px 'Sarabun', sans-serif;
   cursor: pointer;
@@ -533,6 +573,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   border: 1px solid var(--hairline);
 }
 .admin-tab-btn {
+  min-height: 44px;
   padding: 8px 10px;
   border: none;
   border-radius: 9px;
@@ -553,14 +594,15 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   gap: 8px;
   margin-bottom: 10px;
 }
-.admin-block-note { font-size: 12px; color: var(--ink-muted); }
+.admin-block-note { font-size: 12.5px; color: var(--ink-muted); }
 .admin-add-btn {
-  padding: 7px 13px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: var(--radius-full);
   border: none;
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #fff;
-  font: 600 13px 'Sarabun', sans-serif;
+  font: 600 13.5px 'Sarabun', sans-serif;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -594,16 +636,23 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   gap: 6px;
 }
 .admin-mini-btn {
-  padding: 5px 10px;
-  border-radius: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
   border: 1px solid var(--hairline);
   background: var(--canvas);
   color: var(--ink);
-  font: 600 12.5px 'Sarabun', sans-serif;
+  font: 600 13px 'Sarabun', sans-serif;
   cursor: pointer;
 }
 .admin-mini-btn:disabled { opacity: .45; cursor: not-allowed; }
 .admin-mini-btn--danger { color: var(--danger-text); }
+.admin-toggle-btn {
+  min-height: 44px;
+  padding: 8px 16px !important;
+  font-size: 13.5px !important;
+}
 .admin-block-form {
   display: flex;
   flex-direction: column;
@@ -635,12 +684,12 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
 .admin-form-btns { display: flex; gap: 8px; margin-top: 4px; }
 .admin-form-btns button {
   flex: 1;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: var(--radius-full);
   font: 600 13.5px 'Sarabun', sans-serif;
   cursor: pointer;
 }
-.admin-form-save { border: none; background: var(--primary); color: #fff; }
+.admin-form-save { border: none; background: var(--primary-fill); color: #fff; }
 .admin-form-cancel { border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); }
 
 /* ─────────────────────────────────────────────
@@ -673,6 +722,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   -webkit-backdrop-filter: var(--lg-filter);
 }
 .visitor-card--full { grid-column: 1 / -1; }
+.visitor-card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .visitor-card-head {
   display: flex;
   align-items: center;
@@ -704,7 +754,7 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
   padding: 9px 16px;
   border-radius: var(--radius-full);
   border: 1px solid var(--glass-border);
-  background: var(--primary);
+  background: var(--primary-fill);
   color: #fff;
   font: 600 14px 'Sarabun', sans-serif;
   cursor: pointer;
@@ -713,7 +763,8 @@ html.dark-mode .admin-pill-btn[data-mode="mfa"] {
 .visitor-action-btn:hover { opacity: .92; }
 .visitor-action-btn:active { transform: scale(0.97); }
 .visitor-action-btn:disabled { opacity: .55; cursor: not-allowed; }
-.visitor-action-btn--savings { background: #16a34a; }
+.visitor-action-btn--savings { background: #15803d; }
+.visitor-action-btn--savings:hover { background: #166534; }
 .visitor-action-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 @media (max-width: 639px) {
   .visitor-grid { grid-template-columns: 1fr; }
@@ -938,13 +989,13 @@ html.dark-mode .card-icon-band {
 .error-modal-title { font-size: 18px; font-weight: 700; margin-bottom: 10px; }
 .error-modal-body  { font-size: 15px; color: var(--ink-muted); line-height: 1.7; margin-bottom: 22px; }
 .error-modal-btn {
-  background: var(--primary); color: #fff; border: none;
+  background: var(--primary-fill); color: #fff; border: none;
   border-radius: var(--radius-full);
   padding: 14px 32px; font-size: 16px;
   font-family: 'Sarabun', sans-serif; font-weight: 600;
   cursor: pointer; width: 100%; transition: background 0.15s;
 }
-.error-modal-btn:hover { background: var(--primary-dark); }
+.error-modal-btn:hover { background: var(--primary-fill-hover); }
 
 /* page wrapper hidden state (toggled by JS) */
 #page-wrapper.hidden { display: none; }
@@ -1019,8 +1070,15 @@ html.dark-mode .card-icon-band {
 @media (max-width: 767px) {
   #site-header { padding: 14px 16px; }
   .header-inner { flex-wrap: wrap; row-gap: 10px; }
-  .auth-pill { width: 100%; justify-content: flex-end; flex-wrap: wrap; }
-  .auth-pill-label { display:none; }
+  .auth-pill { width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+  .auth-pill-label {
+    flex-basis: 100%;
+    max-width: 100%;
+    text-align: right;
+    font-size: 12.5px;
+    white-space: normal;
+    word-break: break-word;
+  }
   #greeting-section { padding: 14px 16px; gap: 10px; }
   .greeting-main { font-size: 17px; }
   #clock-time { font-size: 22px; }
@@ -1040,7 +1098,8 @@ html.dark-mode .card-icon-band {
   .school-logo, .school-logo-placeholder { width: 48px; height: 48px; font-size: 20px; }
   .school-name { font-size: 16px; }
   .school-tagline { font-size: 12px; }
-  .auth-pill button { padding: 7px 12px; font-size: 13px; }
+  .auth-pill button { padding: 9px 14px; font-size: 13.5px; }
+  #theme-toggle-btn { width: 44px; height: 44px; padding: 0; font-size: 19px; }
 }
 @supports not (backdrop-filter: blur(1px)) {
   #site-header, #greeting-section, #system-bar, #site-footer, #help-note, .sys-card, .staff-directory-toggle, .staff-directory-body, .auth-dialog, .error-modal-box, #theme-toggle-btn {
@@ -1081,6 +1140,9 @@ html.dark-mode .card-icon-band {
 .hp-news-title { font-size: 15px; font-weight: 700; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hp-news-excerpt { font-size: 13px; color: var(--ink-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hp-empty-box, .hp-hint-box { grid-column: 1 / -1; padding: 14px 16px; border-radius: var(--lg-radius-md); background: var(--lg-glass-pill); border: 1px solid var(--hairline); font-size: 13.5px; color: var(--ink-muted); margin-top: 10px; }
+.hp-error-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); }
+.hp-retry-btn { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-full); border: none; background: var(--primary-fill); color: #fff; font: 600 13.5px 'Sarabun', sans-serif; cursor: pointer; }
+.hp-retry-btn:hover { background: var(--primary-fill-hover); }
 .hp-modal-backdrop { position: fixed; inset: 0; z-index: 1100; background: rgba(8, 14, 26, 0.48); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 16px; }
 .hp-modal-backdrop.open { display: flex; }
 .hp-modal-sheet { width: min(520px, 100%); max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain; border-radius: var(--lg-radius-lg); padding: 22px 22px calc(22px + env(safe-area-inset-bottom, 0px)); color: var(--ink); }
@@ -1208,8 +1270,6 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 <!-- Portal page -->
 <div id="page-wrapper">
 
-  <button type="button" id="theme-toggle-btn" aria-label="สลับโหมดมืด/สว่าง" title="สลับโหมดมืด/สว่าง">🌙</button>
-
   <header id="site-header" role="banner">
     <div class="header-inner">
       <img id="school-logo" src="assets/school-logo.jpg"
@@ -1220,8 +1280,9 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
         <h1 class="school-name">โรงเรียนบ้านท่าชะอม</h1>
         <p class="school-tagline">ระบบงานและข้อมูลออนไลน์โรงเรียน</p>
       </div>
-      <div class="auth-pill" aria-label="บัญชีบุคลากร">
+      <div class="auth-pill" aria-label="บัญชีบุคลากรและการตั้งค่า">
         <span id="school-account-status" class="auth-pill-label" role="status"></span>
+        <button type="button" id="theme-toggle-btn" aria-label="สลับโหมดมืด/สว่าง" title="สลับโหมดมืด/สว่าง">🌙</button>
         <button type="button" id="admin-pill-btn" class="admin-pill-btn" hidden></button>
         <button type="button" class="auth-primary" id="school-account-button">เข้าสู่ระบบด้วย Google</button>
       </div>
@@ -1245,32 +1306,40 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
       </div>
     </section>
 
-    <section id="staff-directory-section" aria-label="ทำเนียบบุคลากร">
-      <button type="button" id="staff-directory-toggle" class="staff-directory-toggle"
-              aria-expanded="false" aria-controls="staff-directory-body">
-        <span>👥 ทำเนียบบุคลากร</span>
-        <span id="staff-directory-arrow" aria-hidden="true">▾</span>
-      </button>
-      <div id="staff-directory-body" class="staff-directory-body" hidden>
-        <div id="staff-directory-summary" class="staff-directory-summary"></div>
-        <div id="staff-directory-grid" class="staff-directory-grid"></div>
-      </div>
-    </section>
-
     <div id="staff-workspace">
     <h2 id="department-picker-title" class="section-label" hidden>เลือกฝ่ายงาน</h2>
     <div id="department-grid" role="group" aria-labelledby="department-picker-title" hidden>
       <button type="button" class="department-card" data-department-choice="academic" aria-controls="department-systems">
-        <strong>วิชาการ</strong><span>ทะเบียนนักเรียน ตารางสอนแทน</span>
+        <div class="dept-card-top">
+          <span class="dept-icon-band band-blue" aria-hidden="true">📚</span>
+          <span class="dept-meta-pill" data-dept-meta="academic">1 ระบบ · ใช้งานได้</span>
+        </div>
+        <strong>วิชาการ</strong>
+        <span class="dept-desc">ทะเบียนนักเรียน ตารางสอนแทน</span>
       </button>
       <button type="button" class="department-card" data-department-choice="general" aria-controls="department-systems">
-        <strong>ทั่วไป</strong><span>สารบรรณ ค่ารถ ดูแลนักเรียน</span>
+        <div class="dept-card-top">
+          <span class="dept-icon-band band-purple" aria-hidden="true">🗂️</span>
+          <span class="dept-meta-pill" data-dept-meta="general">3 ระบบ · ใช้งานได้</span>
+        </div>
+        <strong>ทั่วไป</strong>
+        <span class="dept-desc">สารบรรณ ค่ารถ ดูแลนักเรียน</span>
       </button>
       <button type="button" class="department-card" data-department-choice="personnel" aria-controls="department-systems">
-        <strong>บุคคล</strong><span>ลงเวลาปฏิบัติงาน</span>
+        <div class="dept-card-top">
+          <span class="dept-icon-band band-orange" aria-hidden="true">🕒</span>
+          <span class="dept-meta-pill" data-dept-meta="personnel">1 ระบบ · ใช้งานได้</span>
+        </div>
+        <strong>บุคคล</strong>
+        <span class="dept-desc">ลงเวลาปฏิบัติงาน</span>
       </button>
       <button type="button" class="department-card" data-department-choice="budget" aria-controls="department-systems">
-        <strong>งบประมาณ</strong><span>การเงิน พัสดุ ออมทรัพย์นักเรียน</span>
+        <div class="dept-card-top">
+          <span class="dept-icon-band band-teal" aria-hidden="true">💼</span>
+          <span class="dept-meta-pill" data-dept-meta="budget">2 ระบบ · ใช้งานได้</span>
+        </div>
+        <strong>งบประมาณ</strong>
+        <span class="dept-desc">การเงิน พัสดุ ออมทรัพย์นักเรียน</span>
       </button>
     </div>
 
@@ -1295,7 +1364,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">ฝ่ายวิชาการ</h2>
+          <h3 class="card-title">ฝ่ายวิชาการ</h3>
           <p class="card-desc">ทะเบียนนักเรียนกลาง จัดตารางสอนแทน</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1318,7 +1387,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">การเงินและพัสดุ</h2>
+          <h3 class="card-title">การเงินและพัสดุ</h3>
           <p class="card-desc">โครงการ พัสดุ การเงิน งบประมาณ</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1341,7 +1410,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">ออมทรัพย์นักเรียน</h2>
+          <h3 class="card-title">ออมทรัพย์นักเรียน</h3>
           <p class="card-desc">บันทึกฝาก–ถอน ยอดคงเหลือ</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1364,7 +1433,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">ลงเวลาปฏิบัติงาน</h2>
+          <h3 class="card-title">ลงเวลาปฏิบัติงาน</h3>
           <p class="card-desc">เช็คอิน เช็คเอาท์ ยื่นใบลา</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1387,7 +1456,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">ระบบสารบัญ</h2>
+          <h3 class="card-title">ระบบสารบัญ</h3>
           <p class="card-desc">อัปโหลดไฟล์ ส่ง LINE มอบหมายงาน</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1410,7 +1479,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">เก็บค่ารถ</h2>
+          <h3 class="card-title">เก็บค่ารถ</h3>
           <p class="card-desc">ค่ารถรายเดือน/เทอม ติ๊กจ่าย แดชบอร์ดรายชั้น</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1433,7 +1502,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
           </div>
         </div>
         <div class="card-body">
-          <h2 class="card-title">ดูแลช่วยเหลือนักเรียน</h2>
+          <h3 class="card-title">ดูแลช่วยเหลือนักเรียน</h3>
           <p class="card-desc">ข้อมูลสุขภาพ ที่อยู่ ปักหมุดบ้าน ผู้ปกครอง</p>
           <div class="card-foot">
             <span class="card-btn" aria-hidden="true">เปิดระบบ →</span>
@@ -1445,12 +1514,25 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
     </section>
     </div><!-- /#staff-workspace -->
 
+    <section id="staff-directory-section" aria-label="ทำเนียบบุคลากร">
+      <button type="button" id="staff-directory-toggle" class="staff-directory-toggle"
+              aria-expanded="false" aria-controls="staff-directory-body">
+        <span>👥 ทำเนียบบุคลากร</span>
+        <span id="staff-directory-arrow" aria-hidden="true">▾</span>
+      </button>
+      <div id="staff-directory-body" class="staff-directory-body" hidden>
+        <div id="staff-directory-summary" class="staff-directory-summary"></div>
+        <div id="staff-directory-grid" class="staff-directory-grid"></div>
+      </div>
+    </section>
+
     <section id="portal-news-section" aria-labelledby="portal-news-heading">
       <h2 id="portal-news-heading" class="section-label">ประกาศและข่าวสารโรงเรียน</h2>
       <div id="portal-news-grid" class="hp-news-grid"></div>
     </section>
 
-    <section id="visitor-portal-section" aria-label="ข้อมูลสำหรับผู้ปกครองและผู้เยี่ยมชม" hidden>
+    <section id="visitor-portal-section" aria-labelledby="visitor-portal-heading" hidden>
+      <h2 id="visitor-portal-heading" class="section-label">บริการผู้ปกครองและข้อมูลโรงเรียน</h2>
       <div class="visitor-grid" id="visitor-blocks-grid"></div>
     </section>
 
@@ -1468,7 +1550,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 </div><!-- /#page-wrapper -->
 
 <script src="js/school-auth.js?v=20261206-portal-admin"></script>
-<script src="js/portal-admin-auth.js?v=20261206-portal-admin"></script>
+<script src="js/portal-admin-auth.js?v=20261209-polish"></script>
 <script>
 (function () {
   const button = document.getElementById('school-account-button');
@@ -1535,10 +1617,10 @@ const THAI_MONTHS = [
   'กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'
 ];
 const GREETINGS = [
-  { from:5,  to:12, text:'สวัสดีตอนเช้า ☀️',  badge:'☀️ ตอนเช้า',  bg:'#fff9e6', color:'#a16700' },
-  { from:12, to:17, text:'สวัสดีตอนบ่าย 🌤',  badge:'🌤 ตอนบ่าย',  bg:'#e8f4fd', color:'#0059a8' },
-  { from:17, to:21, text:'สวัสดีตอนเย็น 🌆',  badge:'🌆 ตอนเย็น',  bg:'#fdeede', color:'#a84100' },
-  { from:21, to:29, text:'สวัสดีตอนดึก 🌙',   badge:'🌙 ตอนดึก',   bg:'#ede8fb', color:'#5b2fc3' },
+  { from:5,  to:12, text:'สวัสดีตอนเช้า ☀️',  badge:'☀️ ตอนเช้า',  bg:'#fff9e6', color:'#8a5700', bgDark:'#3a2410', colorDark:'#ffd099' },
+  { from:12, to:17, text:'สวัสดีตอนบ่าย 🌤',  badge:'🌤 ตอนบ่าย',  bg:'#e8f4fd', color:'#0059a8', bgDark:'#152d47', colorDark:'#8cc8ff' },
+  { from:17, to:21, text:'สวัสดีตอนเย็น 🌆',  badge:'🌆 ตอนเย็น',  bg:'#fdeede', color:'#a84100', bgDark:'#3a2410', colorDark:'#ffb066' },
+  { from:21, to:29, text:'สวัสดีตอนดึก 🌙',   badge:'🌙 ตอนดึก',   bg:'#ede8fb', color:'#5b2fc3', bgDark:'#28204a', colorDark:'#c4a8f5' },
 ];
 function getGreetingData(h) {
   if (h >= 5  && h < 12) return GREETINGS[0];  // เช้า
@@ -1547,6 +1629,14 @@ function getGreetingData(h) {
   return GREETINGS[3];                          // ดึก (21–04)
 }
 function pad2(n) { return String(n).padStart(2, '0'); }
+function applyGreetingBadgeColors(g) {
+  const bEl = document.getElementById('greeting-badge');
+  if (!bEl) return;
+  const dark = document.documentElement.classList.contains('dark-mode');
+  bEl.textContent = g.badge;
+  bEl.style.background = dark ? g.bgDark : g.bg;
+  bEl.style.color = dark ? g.colorDark : g.color;
+}
 function updateGreeting() {
   const now = new Date();
   const g   = getGreetingData(now.getHours());
@@ -1561,17 +1651,13 @@ function updateGreeting() {
   const gEl  = document.getElementById('greeting-text');
   const dEl  = document.getElementById('greeting-date');
   const cdEl = document.getElementById('clock-date');   // header clock date
-  const bEl  = document.getElementById('greeting-badge');
 
   if (gEl)  gEl.textContent  = g.text;
   if (dEl)  dEl.textContent  = dateStr;
   if (cdEl) cdEl.textContent = dateStr;   // ← fix: was never set
-  if (bEl)  { bEl.textContent = g.badge; bEl.style.background = g.bg; bEl.style.color = g.color; }
 
-  // 🌙 Dark mode — auto ตามเวลา เว้นแต่ผู้ใช้กดเลือกเองแล้ว (ดู THEME_KEY ด้านล่าง)
-  // applyTheme() เรียก updateSpecialDayBanner() ให้อยู่แล้วทุกครั้ง (กันแบนเนอร์ค้างสีตอนสลับโหมด)
-  // ไม่ต้องเรียกซ้ำตรงนี้อีก (เจอระหว่าง scrutinize F1 — เรียกซ้ำ 2 ครั้งทุก 60 วิ ไม่กระทบผล แต่สิ้นเปลือง)
   applyTheme(currentThemeIsDark(now));
+  applyGreetingBadgeColors(g);
 }
 function updateClock() {
   const now = new Date();
@@ -1601,7 +1687,9 @@ function applyTheme(isDark) {
   document.documentElement.classList.toggle('dark-mode', isDark);
   const btn = document.getElementById('theme-toggle-btn');
   if (btn) btn.textContent = isDark ? '☀️' : '🌙'; // โชว์ไอคอนของโหมดที่จะกดสลับไป
-  updateSpecialDayBanner(new Date()); // สลับสีแบนเนอร์วันสำคัญให้ตรงโหมดทันที ไม่ต้องรอ updateGreeting() รอบถัดไป (ทุก 60 วิ)
+  const now = new Date();
+  applyGreetingBadgeColors(getGreetingData(now.getHours()));
+  updateSpecialDayBanner(now); // สลับสีแบนเนอร์วันสำคัญให้ตรงโหมดทันที
 }
 function toggleTheme() {
   const next = !document.documentElement.classList.contains('dark-mode');
@@ -1851,13 +1939,13 @@ function renderHomepageBlocks() {
 
     var head = document.createElement('div');
     head.className = 'visitor-card-head';
-    var h2 = document.createElement('h2');
-    h2.className = 'visitor-card-title';
+    var h3 = document.createElement('h3');
+    h3.className = 'visitor-card-title';
     var iconSpan = document.createElement('span');
     iconSpan.setAttribute('aria-hidden', 'true');
     iconSpan.textContent = block.icon || '📢';
-    h2.append(iconSpan, document.createTextNode(' ' + (block.title || '')));
-    head.appendChild(h2);
+    h3.append(iconSpan, document.createTextNode(' ' + (block.title || '')));
+    head.appendChild(h3);
     if (block.badge_text) {
       var badge = document.createElement('span');
       badge.className = 'badge badge-active';
@@ -1895,8 +1983,31 @@ function renderHomepageBlocks() {
   });
 }
 
+function updateDepartmentMeta() {
+  document.querySelectorAll('[data-dept-meta]').forEach(function(pill) {
+    var dept = pill.dataset.deptMeta;
+    var cards = Array.from(document.querySelectorAll('.sys-card[data-department="' + dept + '"]'));
+    var total = cards.length;
+    var offCount = cards.filter(function(c) { return c.classList.contains('sys-card--inactive'); }).length;
+    if (!total) {
+      pill.textContent = 'เร็วๆ นี้';
+      pill.classList.add('dept-meta-pill--warn');
+    } else if (offCount > 0 && offCount === total) {
+      pill.textContent = total + ' ระบบ · ปิดชั่วคราว';
+      pill.classList.add('dept-meta-pill--warn');
+    } else if (offCount > 0) {
+      pill.textContent = total + ' ระบบ · ปิด ' + offCount;
+      pill.classList.add('dept-meta-pill--warn');
+    } else {
+      pill.textContent = total + ' ระบบ · ใช้งานได้';
+      pill.classList.remove('dept-meta-pill--warn');
+    }
+  });
+}
+
 function initCards() {
   document.querySelectorAll('.sys-card').forEach(applyCardStatus);
+  updateDepartmentMeta();
   renderHomepageBlocks();
 }
 
@@ -1942,12 +2053,15 @@ function initDepartmentPicker() {
     pickerTitle.hidden = false;
     selectedButton?.focus();
   });
+  let wasLoggedIn = false;
   window.addEventListener('school-portal-auth-mode', event => {
-    if (!event.detail || !event.detail.loggedIn) {
+    const loggedIn = Boolean(event.detail && event.detail.loggedIn);
+    if (wasLoggedIn && !loggedIn) {
       systems.hidden = true;
       picker.hidden = false;
       pickerTitle.hidden = false;
     }
+    wasLoggedIn = loggedIn;
   });
   systems.hidden = true;
   back.hidden = false;
@@ -1968,15 +2082,37 @@ function escapeHtmlStaff(str) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+let _staffRowsCache = [];
+let _staffGridRendered = false;
+
+function renderStaffDirectoryRows() {
+  if (_staffGridRendered || !_staffRowsCache.length) return;
+  _staffGridRendered = true;
+  var grid = document.getElementById('staff-directory-grid');
+  grid.innerHTML = _staffRowsCache.map(function(p) {
+    var photoHtml = p.photo
+      ? '<img class="staff-person-photo" src="' + p.photo + '" alt="" loading="lazy">'
+      : '<div class="staff-person-photo-placeholder" aria-hidden="true">🧑</div>';
+    var headOfHtml = p.head_of ? '<div class="staff-person-headof">' + escapeHtmlStaff(p.head_of) + '</div>' : '';
+    return '<div class="staff-person">' +
+      photoHtml +
+      '<div class="staff-person-name">' + escapeHtmlStaff(p.full_name) + '</div>' +
+      '<div class="staff-person-position">' + escapeHtmlStaff(p.position) + '</div>' +
+      headOfHtml +
+    '</div>';
+  }).join('');
+}
+
 function loadStaffDirectory() {
   fetch(SUPABASE_URL + '/rest/v1/staff_directory?select=full_name,position,photo,head_of,display_order,employment_type&order=display_order.asc,full_name.asc', {
     headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY }
   })
-    .then(function(r) { return r.json(); })
+    .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(rows) {
-      if (!rows || !Array.isArray(rows) || rows.length === 0) return; // ไม่มีข้อมูล → ไม่โชว์ section เลย (เงียบๆ)
+      if (!rows || !Array.isArray(rows) || rows.length === 0) return;
+      _staffRowsCache = rows;
+      _staffGridRendered = false;
 
-      // สรุปจำนวนแยกตามประเภทบุคลากร — แสดงก่อนรูป
       var counts = {};
       rows.forEach(function(p) {
         var key = p.employment_type || 'ยังไม่ระบุ';
@@ -1988,23 +2124,13 @@ function loadStaffDirectory() {
           return '<span class="badge">' + escapeHtmlStaff(key) + ' ' + counts[key] + ' คน</span>';
         }).join('');
 
-      var grid = document.getElementById('staff-directory-grid');
-      grid.innerHTML = rows.map(function(p) {
-        var photoHtml = p.photo
-          ? '<img class="staff-person-photo" src="' + p.photo + '" alt="">'
-          : '<div class="staff-person-photo-placeholder" aria-hidden="true">🧑</div>';
-        var headOfHtml = p.head_of ? '<div class="staff-person-headof">' + escapeHtmlStaff(p.head_of) + '</div>' : '';
-        return '<div class="staff-person">' +
-          photoHtml +
-          '<div class="staff-person-name">' + escapeHtmlStaff(p.full_name) + '</div>' +
-          '<div class="staff-person-position">' + escapeHtmlStaff(p.position) + '</div>' +
-          headOfHtml +
-        '</div>';
-      }).join('');
-
       document.getElementById('staff-directory-section').classList.add('ready');
     })
-    .catch(function() { /* fetch พัง → ไม่โชว์ section เลย ไม่กระทบส่วนอื่นของ Portal */ });
+    .catch(function() {
+      var summaryEl = document.getElementById('staff-directory-summary');
+      if (summaryEl) summaryEl.innerHTML = '<span class="badge">โหลดรายชื่อบุคลากรไม่สำเร็จ กรุณารีเฟรชหน้าใหม่</span>';
+      document.getElementById('staff-directory-section').classList.add('ready');
+    });
 }
 
 function initStaffDirectoryToggle() {
@@ -2014,6 +2140,7 @@ function initStaffDirectoryToggle() {
     var expanded = btn.getAttribute('aria-expanded') === 'true';
     btn.setAttribute('aria-expanded', String(!expanded));
     body.hidden = expanded;
+    if (!expanded) renderStaffDirectoryRows();
   });
 }
 
@@ -2294,17 +2421,29 @@ window.SchoolAuth?.handleOAuthCallback().catch(error=>{
   document.getElementById('admin-msg').textContent=window.PortalAdminAuth?.message(error)||'เข้าสู่ระบบไม่ได้';
 });
 
+let _adminLastFocused = null;
 function openAdminModal() {
+  _adminLastFocused = document.activeElement;
   document.getElementById('admin-msg').textContent='';
   document.getElementById('admin-modal').style.display='flex';
+  const wrapper = document.getElementById('page-wrapper');
+  if (wrapper && 'inert' in wrapper) wrapper.inert = true;
+  document.body.style.overflow = 'hidden';
   renderAdminList();
   if(refreshPortalAdmin) refreshPortalAdmin();
   else adminAccount.textContent='โหลดระบบบัญชีไม่ได้ กรุณาเปิดหน้าใหม่';
-  document.getElementById('admin-close-btn').focus();
+  document.getElementById('admin-close-x').focus();
   loadSystemStatus().then(renderAdminList);
 }
 function closeAdminModal() {
   document.getElementById('admin-modal').style.display = 'none';
+  const wrapper = document.getElementById('page-wrapper');
+  if (wrapper && 'inert' in wrapper && !document.querySelector('.hp-modal-backdrop.open')) wrapper.inert = false;
+  if (!document.querySelector('.hp-modal-backdrop.open')) document.body.style.overflow = '';
+  if (_adminLastFocused && typeof _adminLastFocused.focus === 'function') {
+    _adminLastFocused.focus();
+    _adminLastFocused = null;
+  }
 }
 document.getElementById('admin-close-btn').addEventListener('click', closeAdminModal);
 document.getElementById('admin-close-x').addEventListener('click', closeAdminModal);
@@ -2378,12 +2517,26 @@ document.getElementById('error-modal').addEventListener('click', function(e) {
 });
 document.getElementById('error-modal-ok').addEventListener('click', closeErrorModal);
 
-/* Escape key closes overlay or modal */
+/* Escape & Tab focus trap for modal dialogs */
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape') return;
-  if (document.getElementById('error-modal').classList.contains('show')) closeErrorModal();
-  else if (document.getElementById('admin-modal').style.display === 'flex') closeAdminModal();
-  else if (document.getElementById('system-overlay').classList.contains('active')) closeSystem();
+  const adminOpen = document.getElementById('admin-modal').style.display === 'flex';
+  const errOpen = document.getElementById('error-modal').classList.contains('show');
+  if (e.key === 'Escape') {
+    if (errOpen) closeErrorModal();
+    else if (adminOpen) closeAdminModal();
+    else if (document.getElementById('system-overlay').classList.contains('active')) closeSystem();
+    return;
+  }
+  if (e.key === 'Tab' && adminOpen) {
+    const box = document.getElementById('admin-modal-box');
+    const items = Array.from(box.querySelectorAll('button:not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+      .filter(el => !el.hidden && el.offsetParent !== null);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
 });
 
 /* ─────────────────────────────────────────────
@@ -2393,11 +2546,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const logo=document.getElementById('school-logo');
   logo.addEventListener('error',handleLogoError);
   if(logo.complete && !logo.naturalWidth) handleLogoError();
-  // Hide loading overlay
-  setTimeout(() => {
-    const ol = document.getElementById('loading-overlay');
-    ol.classList.add('hidden');
-  }, 250);
+  // Hide loading overlay immediately without artificial delay
+  const ol = document.getElementById('loading-overlay');
+  if (ol) ol.classList.add('hidden');
 
   // Wire up back button (no inline onclick)
   document.getElementById('back-btn').addEventListener('click', closeSystem);
@@ -2481,7 +2632,7 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
-<script src="js/portal-homepage-features.js?v=50-portal-ann"></script>
+<script src="js/portal-homepage-features.js?v=51-portal-polish"></script>
 <script src="shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

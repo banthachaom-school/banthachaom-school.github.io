@@ -17,6 +17,7 @@
   var newsImgObserver = null;
   var detailOpenSeq = 0;
   var feedLoadSeq = 0;
+  var returnToAdminModal = false;
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -93,13 +94,21 @@
     return { ok: true, session: parentSession };
   }
 
+  function setPageInert(active) {
+    var wrapper = global.document && global.document.getElementById('page-wrapper');
+    if (wrapper && 'inert' in wrapper) wrapper.inert = Boolean(active);
+  }
+
   function openModal(id) {
     var el = global.document.getElementById(id);
     if (!el) return;
     lastFocused = global.document.activeElement;
     el.classList.add('open');
-    global.document.body.style.overflow = 'hidden';
-    var focusTarget = el.querySelector('input:not([type="hidden"]), textarea, button');
+    if (global.document.body && global.document.body.style) {
+      global.document.body.style.overflow = 'hidden';
+    }
+    setPageInert(true);
+    var focusTarget = el.querySelector && el.querySelector('input:not([type="hidden"]), textarea, button');
     if (focusTarget) focusTarget.focus();
   }
 
@@ -108,7 +117,19 @@
     if (!el) return;
     el.classList.remove('open');
     if (!global.document.querySelector('.hp-modal-backdrop.open')) {
-      global.document.body.style.overflow = '';
+      if (global.document.body && global.document.body.style) {
+        global.document.body.style.overflow = '';
+      }
+      setPageInert(false);
+    }
+    if (id === 'hp-admin-news-modal' && returnToAdminModal) {
+      returnToAdminModal = false;
+      if (typeof global.openAdminModal === 'function') {
+        global.openAdminModal();
+        return;
+      }
+      var adminModal = global.document.getElementById('admin-modal');
+      if (adminModal && adminModal.style) adminModal.style.display = 'flex';
     }
     if (lastFocused && typeof lastFocused.focus === 'function') {
       lastFocused.focus();
@@ -294,6 +315,28 @@
     });
   }
 
+  function renderNewsLoading() {
+    var grid = global.document.getElementById('portal-news-grid');
+    if (!grid) return;
+    grid.innerHTML = '<div class="hp-empty-box" role="status">กำลังโหลดประกาศประชาสัมพันธ์…</div>';
+  }
+
+  function renderNewsError() {
+    var grid = global.document.getElementById('portal-news-grid');
+    if (!grid) return;
+    if (newsImgObserver && newsImgObserver.disconnect) { newsImgObserver.disconnect(); }
+    newsImgObserver = null;
+    announcementsCache = [];
+    grid.innerHTML = '<div class="hp-empty-box hp-error-box" role="alert">' +
+      '<span>โหลดประกาศประชาสัมพันธ์ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วลองใหม่</span>' +
+      '<button type="button" class="hp-retry-btn" data-hp-news-retry>ลองโหลดใหม่</button>' +
+    '</div>';
+    var retryBtn = grid.querySelector && grid.querySelector('[data-hp-news-retry]');
+    if (retryBtn && retryBtn.addEventListener) {
+      retryBtn.addEventListener('click', function() { loadPublicAnnouncements(); });
+    }
+  }
+
   async function loadPublicAnnouncements() {
     var seq = ++feedLoadSeq;
     var cfg = getConfig();
@@ -301,6 +344,7 @@
       renderNewsGrid([]);
       return;
     }
+    renderNewsLoading();
     try {
       var res = await fetch(cfg.supabaseUrl + '/rest/v1/rpc/portal_announcement_feed', {
         method: 'POST',
@@ -323,7 +367,7 @@
       renderNewsGrid(rows);
     } catch (_) {
       if (seq !== feedLoadSeq) return;
-      renderNewsGrid([]);
+      renderNewsError();
     }
   }
 
@@ -460,7 +504,7 @@
 
     var cfg = getConfig();
     if (!cfg.announcementsEnabled || !global.PortalAdminAuth) {
-      if (msgEl) msgEl.textContent = 'ระบบหลังบ้านประกาศประชาสัมพันธ์ (SQL 32) ยังไม่เปิดใช้งานบนสภาพแวดล้อมนี้';
+      if (msgEl) msgEl.textContent = 'ระบบจัดการประกาศยังไม่เปิดใช้งานบนสภาพแวดล้อมนี้';
       return;
     }
     if (isSubmittingAnnouncement) return;
@@ -479,7 +523,7 @@
         var ext = ALLOWED_IMG_TYPES[selectedImageFile.type];
         var session = global.SchoolAuth && global.SchoolAuth.getSession ? await global.SchoolAuth.getSession() : null;
         var jwt = session && session.access_token ? session.access_token : '';
-        if (!jwt) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google (AAL2) ก่อนอัปโหลดรูปภาพ');
+        if (!jwt) throw new Error('กรุณาเข้าสู่ระบบและยืนยันตัวตนสองขั้นในแผงผู้ดูแลก่อนอัปโหลดรูปภาพ');
         var prepRes = await fetch(cfg.supabaseUrl + '/functions/v1/portal-announcement-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + jwt },
@@ -536,7 +580,7 @@
     if (!listEl) return;
     var cfg = getConfig();
     if (!cfg.announcementsEnabled || !global.PortalAdminAuth) {
-      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--ink-muted);">ระบบหลังบ้านประกาศ (SQL 32) ยังไม่เปิดใช้งานในสภาพแวดล้อมนี้</div>';
+      listEl.innerHTML = '<div style="font-size:12.5px;color:var(--ink-muted);">ระบบจัดการประกาศยังไม่เปิดใช้งานในสภาพแวดล้อมนี้</div>';
       return;
     }
     listEl.innerHTML = '<div style="font-size:12.5px;color:var(--ink-muted);">กำลังโหลดรายการประกาศ...</div>';
@@ -563,9 +607,9 @@
               '<div style="font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(item.title) + '</div>' +
               '<div style="font-size:11.5px;color:var(--ink-muted);">' + esc(statusLabels[item.status] || item.status) + (item.pinned ? ' · ปักหมุด' : '') + '</div>' +
             '</div>' +
-            '<div style="display:flex;gap:6px;flex-shrink:0;">' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="padding:5px 10px;font-size:12px;">' + toggleLabel + '</button>' +
-              '<button type="button" class="auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="padding:5px 10px;font-size:12px;color:var(--danger-text);">ลบ</button>' +
+            '<div style="display:flex;gap:8px;flex-shrink:0;">' +
+              '<button type="button" class="auth-secondary" data-hp-an-act="' + toggleAction + '" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="min-height:44px;padding:8px 12px;font-size:13px;">' + toggleLabel + '</button>' +
+              '<button type="button" class="auth-secondary" data-hp-an-act="delete" data-hp-an-id="' + esc(item.id) + '" data-hp-an-ver="' + esc(item.updated_at || '') + '" style="min-height:44px;padding:8px 12px;font-size:13px;color:var(--danger-text);">ลบ</button>' +
             '</div>' +
           '</div>';
         }).join('');
@@ -573,6 +617,18 @@
         btn.addEventListener('click', async function() {
           var act = btn.dataset.hpAnAct;
           var msgEl = global.document.getElementById('hp-admin-news-msg');
+          if (act === 'delete' && btn.dataset.confirmDelete !== '1') {
+            btn.dataset.confirmDelete = '1';
+            btn.textContent = 'กดซ้ำเพื่อลบ';
+            if (msgEl) msgEl.textContent = 'กดปุ่ม "กดซ้ำเพื่อลบ" อีกครั้งภายใน 4 วินาทีเพื่อยืนยันการลบถาวร';
+            if (btn._confirmTimer) clearTimeout(btn._confirmTimer);
+            btn._confirmTimer = setTimeout(function() {
+              btn.dataset.confirmDelete = '';
+              btn.textContent = 'ลบ';
+            }, 4000);
+            return;
+          }
+          if (btn._confirmTimer) { clearTimeout(btn._confirmTimer); btn._confirmTimer = null; }
           btn.disabled = true;
           try {
             await global.PortalAdminAuth.rpc('portal_announcement_manage', {
@@ -609,6 +665,7 @@
     if (openAdminNewsBtn) {
       openAdminNewsBtn.addEventListener('click', function() {
         var adminModal = global.document.getElementById('admin-modal');
+        returnToAdminModal = Boolean(adminModal && adminModal.style && adminModal.style.display === 'flex');
         if (adminModal) adminModal.style.display = 'none';
         updateAdminPreview();
         openModal('hp-admin-news-modal');
@@ -637,8 +694,26 @@
       m.addEventListener('click', function(e) { if (e.target === m) closeModal(m.id); });
     });
     global.document.addEventListener('keydown', function(e) {
+      var openModals = global.document.querySelectorAll('.hp-modal-backdrop.open');
+      if (!openModals || !openModals.length) return;
+      var activeModal = openModals[openModals.length - 1];
       if (e.key === 'Escape') {
-        global.document.querySelectorAll('.hp-modal-backdrop.open').forEach(function(m) { closeModal(m.id); });
+        closeModal(activeModal.id);
+        return;
+      }
+      if (e.key === 'Tab' && activeModal.querySelectorAll) {
+        var focusables = Array.from(activeModal.querySelectorAll('button:not([disabled]), [href], input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter(function(node) { return !node.hidden && node.offsetParent !== null; });
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey && global.document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && global.document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
 

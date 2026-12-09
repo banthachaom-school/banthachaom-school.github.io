@@ -89,6 +89,7 @@
         const factors = await SchoolAuth.listTotpFactors();
         if (version !== run) return;
         factor.replaceChildren(...factors.map(item=>new Option(item.friendly_name || 'Authenticator',item.id)));
+        factor.hidden = factors.length <= 1;
         form.hidden = !factors.length;
         enroll.hidden = !canEnroll || factors.length > 0;
         state.textContent = factors.length
