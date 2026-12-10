@@ -43,6 +43,29 @@
     }, 'api');
   }
 
+  function updateStudent(payload) {
+    if (!isBackendEnabled()) return Promise.resolve(null);
+    return global.SchoolAuth.callRpc('academic_student_update', {
+      p_school_student_number: String(payload.school_student_number || ''),
+      p_academic_year: String(payload.academic_year || '2569'),
+      p_prefix: payload.prefix != null ? String(payload.prefix) : null,
+      p_first_name: payload.first_name != null ? String(payload.first_name) : null,
+      p_last_name: payload.last_name != null ? String(payload.last_name) : null,
+      p_level_group: payload.level_group != null ? String(payload.level_group) : null,
+      p_classroom: payload.classroom != null ? String(payload.classroom) : null,
+      p_student_no: payload.student_no != null && payload.student_no !== '' ? Number(payload.student_no) : null,
+      p_status: payload.status != null ? String(payload.status) : null
+    }, 'api');
+  }
+
+  function promoteStudents(fromYear, toYear) {
+    if (!isBackendEnabled()) return Promise.resolve(null);
+    return global.SchoolAuth.callRpc('academic_students_promote', {
+      p_from_year: String(fromYear || '2569'),
+      p_to_year: String(toYear || '2570')
+    }, 'api');
+  }
+
   function loadTimetable(academicYear, term) {
     if (!isBackendEnabled()) return Promise.resolve(null);
     return global.SchoolAuth.callRpc('academic_timetable_get', {
@@ -117,6 +140,8 @@
     mapLeaveTypeToPdpa: mapLeaveTypeToPdpa,
     loadStudents: loadStudents,
     importStudentsBatch: importStudentsBatch,
+    updateStudent: updateStudent,
+    promoteStudents: promoteStudents,
     loadTimetable: loadTimetable,
     saveTimetable: saveTimetable,
     loadSubstitutePlan: loadSubstitutePlan,

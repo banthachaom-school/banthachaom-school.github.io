@@ -950,6 +950,7 @@
     getSnapshot: function () {
       return {
         academicYear: state.academicYear,
+        students: (state.students || []).slice(),
         teachers: (state.teachers || []).slice(),
         timetable: (state.timetable || []).slice(),
         dutyBlocks: (state.dutyBlocks || []).slice(),
@@ -957,6 +958,55 @@
         assignments: Object.assign({}, state.assignments || {}),
         dateKey: getSelectedDateKey()
       };
+    },
+    updateStudentLocal: function (payload) {
+      var code = String(payload.school_student_number || '').trim();
+      var yr = String(payload.academic_year || state.academicYear || '2569');
+      var target = (state.students || []).find(function (s) {
+        return String(s.school_student_number) === code && String(s.academic_year || yr) === yr;
+      });
+      if (!target) return false;
+      if (payload.prefix) target.prefix = String(payload.prefix).trim();
+      if (payload.first_name) target.first_name = String(payload.first_name).trim();
+      if (payload.last_name) target.last_name = String(payload.last_name).trim();
+      if (payload.classroom) {
+        target.classroom = String(payload.classroom).trim();
+        target.level_group = target.classroom.indexOf('อ.') === 0 ? 'kindergarten' : 'primary';
+      }
+      if (payload.student_no !== undefined && payload.student_no !== '') target.student_no = Number(payload.student_no);
+      if (payload.status) target.status = String(payload.status);
+      saveLocal();
+      renderAll();
+      return true;
+    },
+    promoteLocal: function (fromYear, toYear) {
+      var nextMap = { 'อ.1':'อ.2','อ.2':'อ.3','อ.3':'ป.1','ป.1':'ป.2','ป.2':'ป.3','ป.3':'ป.4','ป.4':'ป.5','ป.5':'ป.6','ป.6':'GRADUATED' };
+      var promoted = 0, graduated = 0;
+      var existingTo = {};
+      (state.students || []).forEach(function (s) {
+        if (String(s.academic_year) === String(toYear)) existingTo[String(s.school_student_number)] = true;
+      });
+      var toAdd = [];
+      (state.students || []).forEach(function (s) {
+        if (String(s.academic_year || fromYear) !== String(fromYear) || s.status !== 'active') return;
+        var nx = nextMap[String(s.classroom || '').trim()];
+        if (nx === 'GRADUATED') {
+          s.status = 'graduated';
+          graduated++;
+        } else if (nx && !existingTo[String(s.school_student_number)]) {
+          toAdd.push(Object.assign({}, s, {
+            academic_year: String(toYear),
+            classroom: nx,
+            level_group: nx.indexOf('อ.') === 0 ? 'kindergarten' : 'primary',
+            status: 'active'
+          }));
+          promoted++;
+        }
+      });
+      state.students = (state.students || []).concat(toAdd);
+      saveLocal();
+      renderAll();
+      return { promoted_count: promoted, graduated_count: graduated };
     },
     applyGeneratedTimetable: function (entries) {
       if (!Array.isArray(entries) || !entries.length) return;
@@ -973,8 +1023,8 @@
       saveLocal();
       renderAll();
       var ab = window.AcademicBackend;
-      if (ab && typeof ab.replaceTimetable === 'function' && typeof ab.isBackendEnabled === 'function' && ab.isBackendEnabled()) {
-        ab.replaceTimetable(state.academicYear || '2569', 1, state.timetable).catch(function () {});
+      if (ab && typeof ab.saveTimetable === 'function' && typeof ab.isBackendEnabled === 'function' && ab.isBackendEnabled()) {
+        ab.saveTimetable(state.academicYear || '2569', 1, state.timetable, state.dutyBlocks || []).catch(function () {});
       }
     }
   };

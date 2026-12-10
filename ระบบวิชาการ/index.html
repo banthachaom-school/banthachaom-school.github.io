@@ -126,6 +126,17 @@ html.dark-mode .btn-primary {
 .sched-cell-filled { background: var(--lg-emerald-soft); border-radius: 8px; }
 .chip-ok { background: var(--lg-emerald-soft); color: var(--lg-emerald); }
 .chip-warn { background: var(--lg-amber-soft); color: var(--lg-amber); }
+.reg-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1200;
+  background: rgba(20, 26, 20, 0.52);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center; padding: 18px;
+}
+.reg-modal-backdrop[hidden] { display: none; }
+.reg-modal-box {
+  width: min(460px, 100%); border-radius: var(--lg-radius-lg); padding: 20px;
+}
+.reg-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
 .btn-emerald {
   border-color: var(--lg-emerald-edge);
   background: var(--lg-emerald-soft);
@@ -256,6 +267,7 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
           <option value="primary">สายประถม</option>
         </select>
         <input class="inp" id="reg-search" type="search" placeholder="ค้นหารหัส / ชื่อนักเรียน / ห้อง...">
+        <button type="button" class="btn btn-primary" id="btn-open-promote">🎓 เลื่อนชั้นทั้งโรงเรียน</button>
       </div>
     </div>
 
@@ -290,6 +302,7 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
             <th>ห้อง</th>
             <th>เลขที่</th>
             <th>สถานะ</th>
+            <th>จัดการ</th>
           </tr>
         </thead>
         <tbody id="reg-tbody"></tbody>
@@ -479,7 +492,65 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 <script src="./js/academic-timetable-scheduler.js"></script>
 <script src="./js/substitute-card.js"></script>
 <script src="./js/academic-backend.js"></script>
+<div class="reg-modal-backdrop" id="reg-edit-modal" role="dialog" aria-modal="true" aria-labelledby="reg-edit-title" hidden>
+  <div class="reg-modal-box lg-glass-strong">
+    <div class="panel-head" style="margin-bottom:10px;">
+      <h3 id="reg-edit-title" style="font-size:17px;">แก้ไขข้อมูลนักเรียน (รหัส <span id="edit-stu-code-label"></span>)</h3>
+      <button type="button" class="btn" data-reg-close="reg-edit-modal" style="padding:4px 12px;min-height:34px;">ปิด</button>
+    </div>
+    <form id="reg-edit-form">
+      <input type="hidden" id="edit-stu-code">
+      <div class="reg-modal-grid">
+        <div class="field"><label for="edit-stu-prefix">คำนำหน้า</label><input class="inp" id="edit-stu-prefix" required></div>
+        <div class="field"><label for="edit-stu-no">เลขที่</label><input class="inp" id="edit-stu-no" type="number" min="1" max="200"></div>
+        <div class="field"><label for="edit-stu-first">ชื่อ</label><input class="inp" id="edit-stu-first" required></div>
+        <div class="field"><label for="edit-stu-last">นามสกุล</label><input class="inp" id="edit-stu-last" required></div>
+        <div class="field">
+          <label for="edit-stu-room">ห้องเรียน</label>
+          <select class="sel" id="edit-stu-room">
+            <option value="อ.1">อ.1</option><option value="อ.2">อ.2</option><option value="อ.3">อ.3</option>
+            <option value="ป.1">ป.1</option><option value="ป.2">ป.2</option><option value="ป.3">ป.3</option>
+            <option value="ป.4">ป.4</option><option value="ป.5">ป.5</option><option value="ป.6">ป.6</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="edit-stu-status">สถานะนักเรียน</label>
+          <select class="sel" id="edit-stu-status">
+            <option value="active">กำลังเรียน</option>
+            <option value="transferred">ย้ายออก (ซ่อนจากรายการปัจจุบัน + ปิดลิงก์ออมทรัพย์)</option>
+            <option value="graduated">จบการศึกษา</option>
+            <option value="inactive">พ้นสภาพ</option>
+          </select>
+        </div>
+      </div>
+      <p id="edit-stu-err" style="color:var(--lg-danger);font-size:13px;margin-top:8px;min-height:18px;"></p>
+      <div class="row-flex" style="justify-content:flex-end;margin-top:10px;">
+        <button type="button" class="btn" data-reg-close="reg-edit-modal">ยกเลิก</button>
+        <button type="submit" class="btn btn-primary">บันทึกการแก้ไข</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="reg-modal-backdrop" id="reg-promote-modal" role="dialog" aria-modal="true" aria-labelledby="reg-promote-title" hidden>
+  <div class="reg-modal-box lg-glass-strong">
+    <div class="panel-head" style="margin-bottom:10px;">
+      <h3 id="reg-promote-title" style="font-size:17px;">🎓 ยืนยันเลื่อนชั้นทั้งโรงเรียน</h3>
+      <button type="button" class="btn" data-reg-close="reg-promote-modal" style="padding:4px 12px;min-height:34px;">ปิด</button>
+    </div>
+    <input type="hidden" id="promote-from-year">
+    <input type="hidden" id="promote-to-year">
+    <p id="promote-summary" style="font-size:14px;line-height:1.6;"></p>
+    <p id="promote-err" style="color:var(--lg-danger);font-size:13px;margin-top:8px;min-height:18px;"></p>
+    <div class="row-flex" style="justify-content:flex-end;margin-top:12px;">
+      <button type="button" class="btn" data-reg-close="reg-promote-modal">ยกเลิก</button>
+      <button type="button" class="btn btn-primary" id="btn-confirm-promote">ยืนยันเลื่อนชั้น</button>
+    </div>
+  </div>
+</div>
+
 <script src="./js/academic-app.js"></script>
 <script src="./js/academic-scheduler-ui.js"></script>
+<script src="./js/academic-registry-actions.js"></script>
 </body>
 </html>
