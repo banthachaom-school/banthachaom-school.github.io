@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ระบบลงเวลาปฏิบัติงาน โรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0066cc">
+<meta name="theme-color" content="#2f4a2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ลงเวลา">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="../js/theme-sync.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
@@ -18,19 +18,18 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --primary: #0066cc; --canvas: #ffffff; --parchment: #f5f5f7;
-      --tile-dark: #272729; --tile-dark2: #1d1d1f;
-      --ink: #1d1d1f; --muted: #6e6e73; --faint: #aeaeb2;
-      --hairline: #d2d2d7; --green: #34c759; --red: #ff3b30;
-      --primary-text: #0066cc; --red-text: #ff3b30; --ink-rgb: 29,29,31;
+      --primary: #2f4a2a; --canvas: #fffdf7; --parchment: #f6f3ea;
+      --tile-dark: #223520; --tile-dark2: #192818;
+      --ink: #24301f; --muted: #586651; --faint: #7b8974;
+      --hairline: #dad5c6; --green: #3d6b2b; --red: #c8643b;
+      --primary-text: #3d6b2b; --red-text: #b84426; --ink-rgb: 36,48,31;
     }
     html.dark-mode {
-      --canvas: #242627; --parchment: #1a1c1c;
-      --ink: #F0EEEC; --muted: #a9a39c; --faint: #8a8580;
-      --hairline: #3a3d40;
-      --primary-text: #4da3ff; --red-text: #ff7a6a;
-      --ink-rgb: 240,238,236;
-      /* --tile-dark/--tile-dark2 ตั้งใจไม่แตะ — เป็นแถบมืดถาวรอยู่แล้วทั้ง 2 โหมด */
+      --canvas: #1b231b; --parchment: #141a14;
+      --ink: #ecf1e4; --muted: #a3b29b; --faint: #82927b;
+      --hairline: #324031;
+      --primary-text: #9bc46b; --red-text: #f0a082;
+      --ink-rgb: 236,241,228;
     }
     html.dark-mode .tag-in, html.dark-mode .tag-approved { background: rgba(52,199,89,0.22); color: #5fe08a; }
     html.dark-mode .tag-out, html.dark-mode .tag-rejected { background: rgba(255,59,48,0.20); color: #ff8a80; }
@@ -39,7 +38,7 @@
     html.dark-mode .leave-type-pill { background: rgba(255,159,10,0.22); border-color: rgba(255,159,10,0.4); color: #ffc266; }
     html.dark-mode .sub-nav { background: rgba(26,28,28,0.88); }
     html.dark-mode .modal-err { color: var(--red-text); }
-    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--parchment); color: var(--ink); min-height: 100vh; transition: background-color .3s ease, color .3s ease; }
+    body { font-family: 'Sarabun', system-ui, -apple-system, sans-serif; background: var(--parchment); color: var(--ink); min-height: 100vh; transition: background-color .3s ease, color .3s ease; }
 
     /* NAV */
     #gnav { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(0,0,0,0.92); backdrop-filter: saturate(180%) blur(20px); height: 44px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; }
@@ -94,12 +93,12 @@
       padding: 14px 28px;
       font-size: 16px; font-weight: 700; font-family: inherit;
       display: flex; align-items: center; gap: 8px;
-      box-shadow: rgba(0,102,204,0.5) 0 8px 28px;
+      box-shadow: rgba(47,74,42,0.45) 0 8px 28px;
       cursor: pointer;
       transition: transform 0.15s, box-shadow 0.15s;
       white-space: nowrap;
     }
-    .scan-fab:hover { box-shadow: rgba(0,102,204,0.65) 0 10px 34px; transform: translateX(-50%) translateY(-2px); }
+    .scan-fab:hover { box-shadow: rgba(47,74,42,0.6) 0 10px 34px; transform: translateX(-50%) translateY(-2px); }
     .scan-fab:active { transform: translateX(-50%) scale(0.96); }
 
     /* Card header — hidden (replaced by top gradient overlay) */
@@ -229,9 +228,9 @@
     .btn-ghost { background: transparent; color: var(--red-text); border: none; border-radius: 8px; padding: 6px 10px; font-size: 12px; cursor: pointer; font-family: inherit; }
     .btn-ghost:hover { background: rgba(255,59,48,0.08); }
     .btn-outline { background: transparent; color: var(--primary-text); border: 1px solid var(--primary-text); border-radius: 9999px; padding: 6px 14px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; }
-    .btn-outline:hover { background: rgba(0,102,204,0.06); }
-    .btn-gps { display: flex; align-items: center; gap: 6px; background: rgba(0,102,204,0.08); color: var(--primary-text); border: 1px solid rgba(0,102,204,0.2); border-radius: 9999px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
-    .btn-gps:hover { background: rgba(0,102,204,0.14); }
+    .btn-outline:hover { background: rgba(61,107,43,0.08); }
+    .btn-gps { display: flex; align-items: center; gap: 6px; background: rgba(61,107,43,0.10); color: var(--primary-text); border: 1px solid rgba(61,107,43,0.24); border-radius: 9999px; padding: 9px 16px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    .btn-gps:hover { background: rgba(61,107,43,0.16); }
     .sel { border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 9999px; padding: 7px 14px; font-size: 13px; font-family: inherit; outline: none; }
     .modal-input { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 9999px; padding: 12px 20px; font-size: 15px; outline: none; font-family: inherit; margin-bottom: 12px; }
     .modal-input:focus { border-color: #0071e3; box-shadow: 0 0 0 2px rgba(0,113,227,0.15); }
@@ -261,7 +260,7 @@
     .overlay-leave { background: rgba(255,159,10,0.85); color: #fff; }
     .leave-form-scroll { max-height: 75vh; overflow-y: auto; padding-right: 2px; }
     .leave-type-pill { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,159,10,0.1); border: 1px solid rgba(255,159,10,0.3); border-radius: 9999px; padding: 4px 12px; font-size: 12px; font-weight: 600; color: #b35c00; margin-bottom: 12px; }
-    .leave-info-box { background: rgba(0,102,204,0.06); border: 1px solid rgba(0,102,204,0.15); border-radius: 12px; padding: 12px 14px; font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
+    .leave-info-box { background: rgba(61,107,43,0.08); border: 1px solid rgba(61,107,43,0.18); border-radius: 12px; padding: 12px 14px; font-size: 12px; color: var(--muted); margin-bottom: 14px; line-height: 1.6; }
     .leave-btn-row { display: flex; gap: 8px; }
     .leave-btn-row .btn-in, .leave-btn-row .btn-out { flex: 1; }
     .btn-orange { width: 100%; background: #ff9500; color: #fff; border: none; border-radius: 9999px; padding: 15px; font-size: 16px; font-weight: 600; cursor: pointer; font-family: inherit; box-shadow: rgba(0,0,0,0.18) 0 4px 20px; transition: opacity 0.15s, transform 0.1s; margin-bottom: 10px; }

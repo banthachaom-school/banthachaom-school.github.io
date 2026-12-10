@@ -1,15 +1,15 @@
 :root {
-  --canvas:#F3F0EE; --lifted:#FCFBFA; --white:#FFFFFF;
-  --ink:#141413; --slate:#696969; --dust:#D1CDC7; --muted:#9a948e;
-  --signal:#CF4500; --arc:#F37338;
-  --up:#2d9c5c; --down:#CF4500;
-  --ink-rgb:20,20,19; --canvas-rgb:243,240,238; /* triplet คู่กับ --ink/--canvas ไว้ทำ rgba(...) แบบ alpha (border/hover tint) ที่ปรับตาม dark mode ได้ */
-  --canvas-dim:#EDEAE7; /* เดิม hardcode #f5f5f3 อยู่ใน index.html บรรทัดหัวตาราง "รวม" — ย้ายมาเป็นตัวแปรให้ปรับ dark mode ได้ */
-  --up-rgb:45,156,92; --signal-rgb:207,69,0; --slate-rgb:105,105,105; /* triplet ให้ finance.js/external.js ทำพื้นหลังปุ่ม "รับ/จ่าย" แบบโปร่งใสที่ปรับ dark mode ได้ (เดิม hardcode rgba(...) ตรงๆ ใน JS) */
-  --chart-accent:#3860BE; --chart-accent-rgb:56,96,190; /* เส้นกราฟยอดสะสมใน external.js ไม่มีสีธีมกลางให้ผูกอยู่ก่อน (ไม่ใช่ up/signal) เลยเพิ่มตัวแปรแยก */
+  --canvas:#F6F3EA; --lifted:#FFFDF7; --white:#FFFFFF;
+  --ink:#24301F; --slate:#586651; --dust:#D6D2C4; --muted:#74826D;
+  --signal:#C8643B; --arc:#E3B23C;
+  --up:#3D6B2B; --down:#C8643B;
+  --ink-rgb:36,48,31; --canvas-rgb:246,243,234;
+  --canvas-dim:#EDE9DC;
+  --up-rgb:61,107,43; --signal-rgb:200,100,59; --slate-rgb:88,102,81;
+  --chart-accent:#5E8C3A; --chart-accent-rgb:94,140,58;
   --r-btn:20px; --r-card:24px; --r-pill:999px;
-  --shadow-nav:0 4px 24px rgba(0,0,0,.06);
-  --shadow-card:0 8px 32px rgba(0,0,0,.07);
+  --shadow-nav:0 4px 24px rgba(47,74,42,.08);
+  --shadow-card:0 8px 32px rgba(47,74,42,.08);
   --font:'Sarabun',sans-serif; --mono:'JetBrains Mono',monospace;
 }
 /* 🌙 Dark mode — สลับผ่านปุ่มใน Portal (localStorage คีย์ schoolPortalTheme, sync ข้าม iframe อัตโนมัติ)
@@ -18,19 +18,17 @@
    ปุ่มพวกนี้จะกลับด้าน (พื้นสว่าง-ตัวอักษรเข้ม) แทนที่จะเป็นพื้นเข้ม-ตัวอักษรสว่าง ถือว่าถูกต้อง เพราะยัง
    คงความสัมพันธ์เดิม (ปุ่มคือจุดที่ contrast สูงสุดของหน้า) ตรวจ contrast ทุกคู่แล้วผ่าน WCAG AA */
 html.dark-mode {
-  --canvas:#17191a; --lifted:#221f1c; --white:#2b2723;
-  --ink:#F0EEEC; --slate:#A9A39C; --dust:#4a4540; --muted:#948d84;
-  --signal:#FF6B4A; --arc:#F37338;
-  --up:#4CBF7D; --down:#FF6B4A;
-  --ink-rgb:240,238,236; --canvas-rgb:23,25,26;
-  --canvas-dim:#1e2021;
-  --up-rgb:76,191,125; --signal-rgb:255,107,74; --slate-rgb:169,163,156;
-  --chart-accent:#6f9cf5; --chart-accent-rgb:111,156,245;
+  --canvas:#141A14; --lifted:#1B231B; --white:#222C22;
+  --ink:#ECF1E4; --slate:#A3B29B; --dust:#354434; --muted:#82927B;
+  --signal:#E8906B; --arc:#F1D77A;
+  --up:#9BC46B; --down:#E8906B;
+  --ink-rgb:236,241,228; --canvas-rgb:20,26,20;
+  --canvas-dim:#192119;
+  --up-rgb:155,196,107; --signal-rgb:232,144,107; --slate-rgb:163,178,155;
+  --chart-accent:#9BC46B; --chart-accent-rgb:155,196,107;
 }
-/* .b-buy/.b-hire ใช้ rgba() พื้นหลังแบบโปร่งใส (ไม่ใช่สีทึบเหมือน badge อื่น) — บนพื้นมืดจะจางจนอ่านไม่ออก
-   ต้องบอกสีใหม่ตรงๆ ให้ dark mode แทนที่จะพึ่งตัวแปรกลาง */
-html.dark-mode .b-buy{background:rgba(96,146,255,.18);color:#8fb4ff}
-html.dark-mode .b-hire{background:rgba(255,152,92,.18);color:#ffb08a}
+html.dark-mode .b-buy{background:rgba(155,196,107,.18);color:#b9d98e}
+html.dark-mode .b-hire{background:rgba(241,215,122,.18);color:#f1d77a}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{font-family:var(--font);background:var(--canvas);color:var(--ink);font-size:16px;min-height:100vh;transition:background-color .3s ease,color .3s ease}

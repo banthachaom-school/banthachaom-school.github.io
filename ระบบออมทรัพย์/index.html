@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ระบบออมทรัพย์นักเรียนโรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1aae39">
+<meta name="theme-color" content="#2f4a2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ออมทรัพย์">
@@ -17,28 +17,21 @@
 
 /* ===== STARBUCKS DESIGN SYSTEM ===== */
 :root{
-  --sbux:#006241;--ga:#00754A;--hg:#1E3932;--gu:#2b5148;--gl:#d4e9e2;
-  --warm:#f2f0eb;--ceramic:#edebe9;--white:#ffffff;--cool:#f9f9f9;
-  --td:rgba(0,0,0,0.87);--ts:rgba(0,0,0,0.58);
-  --tw:rgba(255,255,255,1);--tws:rgba(255,255,255,0.70);
-  --gold:#cba258;--gold-l:#dfc49d;--gold-ll:#faf6ee;
-  --red:#c82014;--ibdr:#d6dbde;
-  /* -text: สีเดียวกับต้นฉบับตอน light mode — ใช้แยกจาก --ga/--sbux/--red/--gold เดิม เพราะตัวเดิมยังใช้เป็น
-     พื้นหลังปุ่ม (พร้อมตัวอักษรขาว) อยู่ด้วย ถ้า dark mode ทำให้ตัวเดิมสว่างขึ้นเพื่อให้อ่านออกบนพื้นมืด
-     ปุ่มพวกนั้นจะกลายเป็นพื้นสว่าง-ตัวอักษรขาว (อ่านไม่ออก) จึงแยกตัวแปรสำหรับ "ตัวอักษร/เส้นขอบ" ต่างหาก */
-  --ga-text:#00754A;--sbux-text:#006241;--red-text:#c82014;--gold-text:#cba258;
-  --cr:12px;--cs:0 0 0.5px rgba(0,0,0,0.14),0 1px 1px rgba(0,0,0,0.24);
+  --sbux:#2f4a2a;--ga:#3d6b2b;--hg:#223820;--gu:#2e4a2b;--gl:#dbe8cc;
+  --warm:#f6f3ea;--ceramic:#ede9dc;--white:#fffdf7;--cool:#faf7ef;
+  --td:#24301f;--ts:#55634f;
+  --tw:rgba(255,253,247,1);--tws:rgba(255,253,247,0.75);
+  --gold:#d8a328;--gold-l:#e5ca7f;--gold-ll:#faf5e4;
+  --red:#b84426;--ibdr:#d6d2c4;
+  --ga-text:#3d6b2b;--sbux-text:#2f4a2a;--red-text:#b84426;--gold-text:#9a6b0d;
+  --cr:14px;--cs:0 0 0.5px rgba(47,74,42,0.14),0 2px 6px rgba(47,74,42,0.08);
   --br:50px;--bs:0.95;
 }
-/* 🌙 Dark mode — sync จากปุ่มใน Portal ผ่าน js/theme-sync.js (localStorage คีย์ schoolPortalTheme)
-   --hg/--gu/--tw/--tws (นำทาง/หน้า login สีเขียวเข้ม) ตั้งใจไม่แตะ เพราะเป็นพื้นเข้มอยู่แล้วในทุกโหมด
-   --gl (มินท์อ่อน) ก็ไม่แตะ เพราะใช้เป็นเส้นขอบบนการ์ด (โอเคทั้งพื้นสว่าง/มืด) และใช้เป็นตัวอักษรเฉพาะ
-   ในกล่องพื้น --hg ที่เข้มอยู่แล้วเท่านั้น (ตรวจแล้วทุกจุดที่ใช้ color:var(--gl)) */
 html.dark-mode{
-  --warm:#17191a;--ceramic:#1e2021;--white:#252727;--cool:#252727;
-  --td:#F0EEEC;--ts:#A9A39C;
-  --ibdr:#3a3d3e;
-  --ga-text:#3bc78e;--sbux-text:#26c17f;--red-text:#ff7a6a;--gold-text:#e0b876;
+  --warm:#141a14;--ceramic:#1b231b;--white:#222c22;--cool:#1f281f;
+  --td:#ecf1e4;--ts:#a3b29b;
+  --ibdr:#354434;
+  --ga-text:#9bc46b;--sbux-text:#a5d685;--red-text:#f0a082;--gold-text:#f1d77a;
 }
 body{font-family:'Sarabun','Helvetica Neue',Helvetica,Arial,sans-serif;background:var(--warm);min-height:100vh;color:var(--td);letter-spacing:-0.01em;font-size:16px;line-height:1.5}
 .page{display:none;flex-direction:column;min-height:100vh}.page.on{display:flex}

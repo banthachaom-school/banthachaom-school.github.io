@@ -551,8 +551,9 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      ['registry', 'substitute', 'setup'].forEach(function(id) {
-        document.getElementById('tab-' + id).hidden = (id !== btn.dataset.tab);
+      ['registry', 'scheduler', 'substitute', 'setup'].forEach(function(id) {
+        var panel = document.getElementById('tab-' + id);
+        if (panel) panel.hidden = (id !== btn.dataset.tab);
       });
       if (btn.dataset.tab === 'substitute') refreshCardCanvas();
     });
@@ -940,6 +941,43 @@
 
   loadLocal();
   if (state.academicYear) document.getElementById('reg-year').value = state.academicYear;
+  var _origRenderAll = renderAll;
+  renderAll = function () {
+    _origRenderAll();
+    try { window.dispatchEvent(new CustomEvent('academic:statechange')); } catch (e) {}
+  };
+  window.AcademicAppBridge = {
+    getSnapshot: function () {
+      return {
+        academicYear: state.academicYear,
+        teachers: (state.teachers || []).slice(),
+        timetable: (state.timetable || []).slice(),
+        dutyBlocks: (state.dutyBlocks || []).slice(),
+        absentTeachers: (state.absentTeachers || []).slice(),
+        assignments: Object.assign({}, state.assignments || {}),
+        dateKey: getSelectedDateKey()
+      };
+    },
+    applyGeneratedTimetable: function (entries) {
+      if (!Array.isArray(entries) || !entries.length) return;
+      state.timetable = entries.map(function (e) {
+        return {
+          level_group: e.level_group || e.level || 'primary',
+          day_of_week: Number(e.day_of_week),
+          slot_code: String(e.slot_code || '').toUpperCase(),
+          classroom: String(e.classroom || ''),
+          teacher_id: String(e.teacher_id || e.teacher_email || ''),
+          subject_label: String(e.subject_label || e.subject_name || '')
+        };
+      });
+      saveLocal();
+      renderAll();
+      var ab = window.AcademicBackend;
+      if (ab && typeof ab.replaceTimetable === 'function' && typeof ab.isBackendEnabled === 'function' && ab.isBackendEnabled()) {
+        ab.replaceTimetable(state.academicYear || '2569', 1, state.timetable).catch(function () {});
+      }
+    }
+  };
   renderAll();
   syncStaffDirectory();
   syncFromBackend();

@@ -4,27 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>ระบบดูแลช่วยเหลือนักเรียน — บ้านท่าชะอม</title>
-<meta name="theme-color" content="#8e44ad">
+<meta name="theme-color" content="#2f4a2a">
 <script src="../js/theme-sync.js"></script>
 <style>
   :root{
-    --pri:#8e44ad; --pri-dark:#6c3483; --bg:#f5f2f9; --card:#fff;
-    --danger:#e74c3c; --ok:#27ae60; --text:#2c2c2c; --muted:#888; --br:14px;
-    --pri-dark-text:#6c3483; --danger-text:#e74c3c; --warn-text:#a04000;
-    --grade-bg:#f0eaf5; --grade-bg-hover:#e8dff0; --danger-bg:#fdecea; --msg-error-text:#c0392b;
-    --ok-bg:#eafaf1; --ok-text:#1e8449;
+    --pri:#2f4a2a; --pri-dark:#23381f; --bg:#f6f3ea; --card:#fffdf7;
+    --danger:#c8643b; --ok:#3d6b2b; --text:#24301f; --muted:#586651; --br:16px;
+    --pri-dark-text:#2f4a2a; --danger-text:#b84426; --warn-text:#8f5d06;
+    --grade-bg:#e7f0dc; --grade-bg-hover:#dbe8cc; --danger-bg:#fae8df; --msg-error-text:#b84426;
+    --ok-bg:#e4f1df; --ok-text:#245229;
   }
   html.dark-mode{
-    --bg:#18171b; --card:#242228;
-    --text:#F0EEF2; --muted:#A69FAA;
-    --pri-dark-text:#c48ee0; --danger-text:#ff8a7a; --warn-text:#ffb066;
-    /* --pri/--pri-dark/--danger ไม่แตะ — role พื้นปุ่ม/hover fill ต้องคงความเข้มไว้ให้ตัวอักษรขาวอ่านออก */
-    /* --grade-bg/--danger-bg เดิมพาสเทลอ่อนคงที่ จับคู่กับตัวอักษรคงที่ — ปลอดภัยตอนเป็น chip เล็ก
-       แต่ .grade-header เป็นแถบเต็มความกว้าง + .pin-key เป็นกริดปุ่มเต็มหน้าจอ PIN + .msg.error/.badge.health
-       เป็นกล่องแจ้งเตือนเด่น เลยดูจ้าเกินไปบนพื้นมืด (ฟีดแบ็ก Pam: บางจุดยังสว่างจ้าอยู่)
-       เลยแยก token ใหม่ให้มืดลงแทน คู่กับ --pri-dark-text/--danger-text (ที่เปลี่ยนสีอยู่แล้ว) */
-    --grade-bg:#2a1f38; --grade-bg-hover:#332845; --danger-bg:#331a17; --msg-error-text:#ff8a7a;
-    --ok-bg:#152a1c; --ok-text:#4ADE80;
+    --bg:#141a14; --card:#1b231b;
+    --text:#ecf1e4; --muted:#a3b29b;
+    --pri-dark-text:#9bc46b; --danger-text:#f0a082; --warn-text:#f1d77a;
+    --grade-bg:#21331e; --grade-bg-hover:#293f25; --danger-bg:#3a2319; --msg-error-text:#f0a082;
+    --ok-bg:#1e331f; --ok-text:#a5d685;
   }
   html.dark-mode .sync-bar,
   html.dark-mode .stat-pill,

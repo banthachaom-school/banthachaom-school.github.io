@@ -449,7 +449,7 @@
         return;
       }
       if (res.status === 403) {
-        out.innerHTML = '<div class="hp-hint-box">เช็กยอดไม่ได้ กรุณาตรวจเลขประจำตัวนักเรียน (รวมเลขศูนย์นำหน้า) หรือเปิดลิงก์ใหม่</div>';
+        out.innerHTML = '<div class="hp-hint-box">ยังไม่พบข้อมูลหรือเลขประจำตัวซ้ำ กรุณาตรวจเลขประจำตัวนักเรียน (รวมเลขศูนย์นำหน้า) หรือติดต่อสอบถามครูประจำชั้น</div>';
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -458,10 +458,20 @@
       var formatted = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(result.balance);
       out.innerHTML =
         '<div class="hp-savings-hero">' +
-          '<div style="font-size:13.5px;color:var(--ink-secondary);">ยอดเงินออมคงเหลือ (รหัส ' + esc(code) + ')</div>' +
-          '<div class="hp-savings-amount">' + esc(formatted) + ' บาท</div>' +
-          '<div style="font-size:12.5px;color:var(--ink-muted);">แสดงเฉพาะยอดคงเหลือเพื่อคุ้มครองข้อมูลส่วนบุคคลของนักเรียน</div>' +
+          '<div style="display:flex;align-items:center;gap:12px;">' +
+            '<img src="assets/mascot/chaom-savings.webp" alt="" width="56" height="56" style="width:56px;height:56px;object-fit:contain;flex-shrink:0;">' +
+            '<div style="min-width:0;">' +
+              '<div style="font-size:13.5px;color:var(--ink-secondary);">ยอดเงินออมคงเหลือ (รหัส ' + esc(code) + ')</div>' +
+              '<div class="hp-savings-amount" id="hp-savings-amount-val">' + esc(formatted) + ' บาท</div>' +
+            '</div>' +
+          '</div>' +
+          '<div style="font-size:12.5px;color:var(--ink-muted);margin-top:6px;">แสดงเฉพาะยอดคงเหลือเพื่อคุ้มครองข้อมูลส่วนบุคคลของนักเรียน</div>' +
         '</div>';
+      if (global.ChaomMascot) {
+        var amtEl = global.document.getElementById('hp-savings-amount-val');
+        global.ChaomMascot.animateAmount(amtEl, result.balance, ' บาท');
+        global.ChaomMascot.setPose('savings', 'เช็กยอดออมทรัพย์เรียบร้อยแล้วครับ!');
+      }
     } catch (_) {
       out.innerHTML = '<div class="hp-hint-box">ระบบเช็กยอดไม่พร้อม กรุณาลองใหม่</div>';
     } finally {

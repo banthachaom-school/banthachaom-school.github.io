@@ -68,9 +68,13 @@ button, input, select, textarea { font-family: inherit; }
   transition: background-color 180ms ease, color 180ms ease, transform 140ms ease;
 }
 .tab-btn.active {
-  background: linear-gradient(135deg, #0077ed, #0058b0);
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(0, 113, 227, 0.25);
+  background: linear-gradient(135deg, #2f4a2a, #3d6b2b);
+  color: #fffdf7;
+  box-shadow: 0 6px 16px rgba(47, 74, 42, 0.24);
+}
+html.dark-mode .tab-btn.active {
+  background: linear-gradient(135deg, #5e8c3a, #4a752b);
+  color: #ecf1e4;
 }
 .tab-btn:active { transform: scale(0.97); }
 
@@ -94,11 +98,34 @@ button, input, select, textarea { font-family: inherit; }
   transition: transform 180ms var(--lg-ease-spring), background-color 160ms ease;
 }
 .btn-primary {
-  border-color: rgba(255, 255, 255, 0.34);
-  background: linear-gradient(135deg, #0077ed, #0058b0);
-  color: #fff;
-  box-shadow: 0 8px 18px rgba(0, 113, 227, 0.24);
+  border-color: rgba(255, 255, 255, 0.26);
+  background: linear-gradient(135deg, #2f4a2a, #3d6b2b);
+  color: #fffdf7;
+  box-shadow: 0 8px 18px rgba(47, 74, 42, 0.22);
 }
+html.dark-mode .btn-primary {
+  background: linear-gradient(135deg, #5e8c3a, #4a752b);
+  color: #ecf1e4;
+}
+.acad-chaom-bar {
+  margin-top: 12px;
+  padding: 8px 16px 8px 10px;
+  border-radius: var(--lg-radius-full);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.acad-chaom-bar img { width: 42px; height: 42px; object-fit: contain; flex-shrink: 0; }
+.mtx-cell { text-align: center; font-size: 13px; border-radius: 6px; }
+.mtx-free { background: var(--lg-emerald-soft); color: var(--lg-emerald); font-weight: 700; }
+.mtx-absent { background: var(--lg-danger-soft); color: var(--lg-danger); font-weight: 700; }
+.mtx-duty { background: var(--lg-amber-soft); color: var(--lg-amber); font-weight: 700; }
+.mtx-sub { background: rgba(94, 140, 58, 0.28); color: var(--lg-ink); font-weight: 700; }
+.mtx-busy { color: var(--lg-ink-muted); }
+.sched-cell-filled { background: var(--lg-emerald-soft); border-radius: 8px; }
+.chip-ok { background: var(--lg-emerald-soft); color: var(--lg-emerald); }
+.chip-warn { background: var(--lg-amber-soft); color: var(--lg-amber); }
 .btn-emerald {
   border-color: var(--lg-emerald-edge);
   background: var(--lg-emerald-soft);
@@ -202,8 +229,14 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
     </div>
   </header>
 
+  <div class="acad-chaom-bar lg-glass" id="acad-chaom-helper">
+    <img id="acad-chaom-img" src="../assets/mascot/chaom-book.webp" alt="น้องชะอมช่วยงานวิชาการ" width="42" height="42" decoding="async">
+    <span id="acad-chaom-msg">สวัสดีครับ! เลือกแท็บจัดตารางสอนอัตโนมัติ (5×6) หรือดูผังครูว่างทั้งโรงเรียนได้เลยครับ</span>
+  </div>
+
   <nav class="tabs lg-glass" role="tablist" aria-label="หมวดงานฝ่ายวิชาการ">
     <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry">📋 ทะเบียนนักเรียน (Q-Info)</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="scheduler">🗓️ จัดตารางสอนอัตโนมัติ (5×6)</button>
     <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute">🔄 จัดตารางสอนแทน + การ์ด PNG</button>
     <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="setup">⚙️ ตารางสอนปกติ & เวรอาหารกลางวัน</button>
   </nav>
@@ -264,6 +297,60 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
     </div>
   </section>
 
+  <!-- TAB 4: AUTO TIMETABLE SCHEDULER (5x6) -->
+  <section class="panel lg-glass" id="tab-scheduler" hidden>
+    <div class="panel-head">
+      <h2>จัดตารางสอนอัตโนมัติ (อนุบาลคงที่ · ป.1 ครูประจำชั้นวิชาหลัก · ป.2–ป.6 เวียนครู)</h2>
+      <div class="row-flex">
+        <button type="button" class="btn btn-primary" id="btn-sched-generate">✨ จัดตารางสอนอัตโนมัติ</button>
+        <button type="button" class="btn btn-emerald" id="btn-sched-apply" disabled>💾 นำตารางนี้ไปใช้งานจริง</button>
+      </div>
+    </div>
+
+    <div class="alert-box" id="sched-preflight"></div>
+
+    <div class="alert-box">
+      <strong>1. กำหนดรายวิชา จำนวนคาบ/สัปดาห์ และช่วงเวลาที่เหมาะสม</strong>
+      <div class="table-scroll" style="margin-top:8px;">
+        <table>
+          <thead><tr><th>รายวิชา</th><th>คาบ/สัปดาห์</th><th>ช่วงเวลาที่แนะนำ</th><th>สอนควบได้</th></tr></thead>
+          <tbody id="sched-subjects-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert-box">
+      <strong>2. กำหนดครูผู้สอน วิชาเอก วิชาสอนเสริม และชั้นประจำชั้น</strong>
+      <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:4px 0 8px;">ใส่ชื่อวิชาคั่นด้วยเครื่องหมายจุลภาค (,) — ระบบจะจัดครูตรงเอกก่อน หากเอกไม่ครบจะจัดครูสอนเสริมให้อัตโนมัติ</p>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>ชื่อครู</th><th>ประจำชั้น</th><th>วิชาเอก (Primary)</th><th>วิชาสอนเสริม (Secondary)</th><th>สูงสุด/สัปดาห์</th></tr></thead>
+          <tbody id="sched-teachers-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="alert-box">
+      <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;">
+        <strong>3. พรีวิวตารางสอน 5 วัน × 6 คาบ (เลือกดูรายห้อง)</strong>
+        <select class="sel" id="sched-view-room" aria-label="เลือกห้องเรียนดูตารางสอน">
+          <option value="ป.1">ป.1 (ครูประจำชั้น ไทย/อังกฤษ)</option>
+          <option value="ป.2">ป.2</option>
+          <option value="ป.3">ป.3</option>
+          <option value="ป.4" selected>ป.4</option>
+          <option value="ป.5">ป.5</option>
+          <option value="ป.6">ป.6</option>
+          <option value="อ.1">อ.1 (อนุบาล)</option>
+          <option value="อ.2">อ.2 (อนุบาล)</option>
+          <option value="อ.3">อ.3 (อนุบาล)</option>
+        </select>
+      </div>
+      <div id="sched-grid-area">
+        <p style="font-size:13.5px;color:var(--lg-ink-muted);">กดปุ่ม "✨ จัดตารางสอนอัตโนมัติ" ด้านบนเพื่อสร้างตารางสอนทั้งโรงเรียน</p>
+      </div>
+    </div>
+  </section>
+
   <!-- TAB 2: SUBSTITUTE SCHEDULER + VISUAL PNG CARD -->
   <section class="panel lg-glass" id="tab-substitute" hidden>
     <div class="panel-head">
@@ -294,6 +381,7 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
     </div>
 
     <div id="lunch-duty-alerts"></div>
+    <div class="alert-box" id="sub-availability-matrix"></div>
     <div id="sub-slots-container"></div>
 
     <div class="card-preview-wrap">
@@ -386,9 +474,12 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 <script src="../ระบบบริหารงาน/vendor/xlsx-0.18.5.min.js"></script>
 <script src="../js/school-auth.js"></script>
 <script src="../shared/time-phase.js"></script>
+<script src="../shared/chaom-garden.js"></script>
 <script src="./js/academic-core.js"></script>
+<script src="./js/academic-timetable-scheduler.js"></script>
 <script src="./js/substitute-card.js"></script>
 <script src="./js/academic-backend.js"></script>
 <script src="./js/academic-app.js"></script>
+<script src="./js/academic-scheduler-ui.js"></script>
 </body>
 </html>

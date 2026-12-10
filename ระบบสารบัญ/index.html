@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ระบบสารบัญ — โรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#7c3aed">
+<meta name="theme-color" content="#2f4a2a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="สารบัญ">
@@ -22,30 +22,29 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      /* ── DESIGN-notion.md tokens ── */
-      --canvas:        #f6f5f4;   /* canvas-soft */
-      --white:         #ffffff;   /* canvas / surface */
-      --ink:           #000000;   /* ink */
-      --ink-secondary: #31302e;   /* ink-secondary */
-      --ink-muted:     #615d59;   /* ink-muted */
-      --ink-faint:     #a39e98;   /* ink-faint */
-      --hairline:      #e6e6e6;   /* hairline */
-      --primary:       #0075de;   /* primary */
-      --primary-h:     #005bab;   /* primary-active */
-      --teal:          #2a9d99;   /* accent-teal */
-      --green:         #1aae39;   /* accent-green */
+      /* ── Suan Cha-om tokens ── */
+      --canvas:        #f6f3ea;
+      --white:         #fffdf7;
+      --ink:           #24301f;
+      --ink-secondary: #3c4a36;
+      --ink-muted:     #586651;
+      --ink-faint:     #7b8974;
+      --hairline:      #ded9ca;
+      --primary:       #2f4a2a;
+      --primary-h:     #23381f;
+      --teal:          #5e8c3a;
+      --green:         #3d6b2b;
 
-      /* ── Semantic (ไม่มีใน spec → ใช้ sticker palette ตาม spec) ── */
-      --success:       #1aae39;   /* accent-green */
-      --success-bg:    #e8fded;
-      --success-bd:    #a7f3c8;
-      --success-text:  #0f7a28;   /* เข้มกว่า --success — ใช้เป็นตัวอักษรบน --success-bg โดยเฉพาะ */
-      --warn:          #dd5b00;   /* accent-orange */
-      --error:         #dd5b00;
-      --error-bg:      #fff3ec;
-      --error-bd:      #fbbf9a;
-      --primary-bg:    #e8f3fd;   /* tint ของ primary */
-      --primary-text:  #0075de;   /* role ข้อความ/เส้นขอบ แยกจาก --primary (role พื้นปุ่ม) */
+      --success:       #3d6b2b;
+      --success-bg:    #e7f0dc;
+      --success-bd:    #b7d29b;
+      --success-text:  #245229;
+      --warn:          #c8643b;
+      --error:         #c8643b;
+      --error-bg:      #fae8df;
+      --error-bd:      #e8b49b;
+      --primary-bg:    #e7f0dc;
+      --primary-text:  #3d6b2b;
 
       /* ── Radius (rounded.* tokens) ── */
       --r-xs:   4px;              /* inputs, tags */
@@ -73,14 +72,13 @@
     }
 
     html.dark-mode {
-      --canvas: #18191a; --white: #232527;
-      --ink: #F2F1EF; --ink-secondary: #D4D1CC; --ink-muted: #A39D96; --ink-faint: #8A857E;
-      --hairline: #35373a;
-      --primary-text: #5eb0ff;
-      --primary-bg: #16232f;
-      --success: #4ADE80; --success-bg: #16281c; --success-bd: #2d6b45; --success-text: #4ADE80;
-      --warn: #ff9152; --error-bg: #2a1810; --error-bd: #7a4a2c;
-      /* --primary/--primary-h ไม่แตะ — เป็น role พื้นปุ่ม (ตัวอักษรขาวบนพื้นน้ำเงินเดิม contrast พอแล้ว) */
+      --canvas: #141a14; --white: #1b231b;
+      --ink: #ecf1e4; --ink-secondary: #cdd9c5; --ink-muted: #a3b29b; --ink-faint: #82927b;
+      --hairline: #324031;
+      --primary-text: #9bc46b;
+      --primary-bg: #21331e;
+      --success: #9bc46b; --success-bg: #1e331f; --success-bd: #3d6b2b; --success-text: #a5d685;
+      --warn: #e8906b; --error-bg: #3a2319; --error-bd: #7a422c;
     }
 
     body {
