@@ -2,7 +2,9 @@
   'use strict';
 
   var MAX_IMG_BYTES = 1024 * 1024;
+  var TARGET_COMPRESSED_BYTES = 920 * 1024;
   var ALLOWED_IMG_TYPES = { 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+  var INPUT_IMG_TYPES = { 'image/jpeg': true, 'image/webp': true, 'image/png': true };
   var STUDENT_CODE_RE = /^[0-9]{1,24}$/;
   var HEX64_RE = /^[a-f0-9]{64}$/;
   var lastFocused = null;
@@ -259,14 +261,52 @@
     });
   }
 
+  function linkifySafe(text) {
+    var escaped = esc(text);
+    return escaped.replace(/(https?:\/\/[^\s<>"'&]+(?:&amp;[^\s<>"'&]+)*)/g, function(match) {
+      var trail = '';
+      var clean = match;
+      while (/[.,)!?\]。]$/.test(clean)) {
+        trail = clean.slice(-1) + trail;
+        clean = clean.slice(0, -1);
+      }
+      if (!/^https?:\/\//i.test(clean)) return match;
+      return '<a class="hp-body-link" href="' + clean + '" target="_blank" rel="noopener noreferrer">' + clean + '</a>' + trail;
+    });
+  }
+
   function renderNewsDetailBody(bodyEl, item, imgUrl) {
     if (!bodyEl || !item) return;
     bodyEl.innerHTML =
-      (imgUrl ? '<img id="hp-news-detail-img" src="' + esc(imgUrl) + '" alt="' + esc(item.image_alt || '') + '" style="width:100%;border-radius:14px;margin-bottom:12px;">' : '') +
-      '<p style="font-size:13px;color:var(--ink-muted);margin-bottom:10px;">เผยแพร่เมื่อ ' + esc(formatThaiDate(item.published_at || item.updated_at)) + '</p>' +
-      '<p style="white-space:pre-wrap;line-height:1.7;">' + esc(item.body) + '</p>';
+      (imgUrl ? '<a href="' + esc(imgUrl) + '" target="_blank" rel="noopener noreferrer" title="คลิกเพื่อดูภาพขนาดเต็ม"><img id="hp-news-detail-img" src="' + esc(imgUrl) + '" alt="' + esc(item.image_alt || '') + '" style="width:100%;border-radius:14px;margin-bottom:12px;cursor:zoom-in;"></a>' : '') +
+      '<p style="font-size:13px;color:var(--ink-muted);margin-bottom:10px;">' +
+        (item.pinned ? '<span class="hp-pin-tag" style="margin-right:6px;">ปักหมุด</span>' : '') +
+        'เผยแพร่เมื่อ ' + esc(formatThaiDate(item.published_at || item.updated_at)) +
+      '</p>' +
+      '<p style="white-space:pre-wrap;line-height:1.75;word-break:break-word;">' + linkifySafe(item.body) + '</p>' +
+      '<div class="hp-detail-actions">' +
+        '<button type="button" class="hp-row-btn auth-secondary" id="hp-news-copy-btn">📋 คัดลอกข้อความส่งต่อ LINE</button>' +
+        '<span id="hp-news-copy-status" role="status" aria-live="polite" style="font-size:12.5px;color:var(--ink-muted);"></span>' +
+      '</div>';
     var detailImg = bodyEl.querySelector ? bodyEl.querySelector('#hp-news-detail-img') : null;
     if (detailImg) attachImageRetryHandler(detailImg, item);
+    var copyBtn = bodyEl.querySelector ? bodyEl.querySelector('#hp-news-copy-btn') : null;
+    var copyStatus = bodyEl.querySelector ? bodyEl.querySelector('#hp-news-copy-status') : null;
+    if (copyBtn && copyBtn.addEventListener) {
+      copyBtn.addEventListener('click', function() {
+        var shareText = '📣 ' + String(item.title || '') + '\n\n' + String(item.body || '') +
+          '\n\n— โรงเรียนบ้านท่าชะอม' + (global.location && global.location.href ? '\n' + global.location.href.split('#')[0] : '');
+        if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+          global.navigator.clipboard.writeText(shareText).then(function() {
+            if (copyStatus) copyStatus.textContent = '✅ คัดลอกข้อความแล้ว';
+          }).catch(function() {
+            if (copyStatus) copyStatus.textContent = 'คัดลอกอัตโนมัติไม่ได้ กรุณาเลือกข้อความเพื่อคัดลอก';
+          });
+        } else if (copyStatus) {
+          copyStatus.textContent = 'เบราว์เซอร์ไม่รองรับการคัดลอกอัตโนมัติ';
+        }
+      });
+    }
   }
 
   function renderNewsGrid(items) {
@@ -276,7 +316,7 @@
     newsImgObserver = null;
     announcementsCache = Array.isArray(items) ? items : [];
     if (!announcementsCache.length) {
-      grid.innerHTML = '<div class="hp-empty-box">ยังไม่มีประกาศประชาสัมพันธ์ในขณะนี้</div>';
+      grid.innerHTML = '<div class="hp-empty-box hp-empty-friendly"><span class="hp-empty-icon" aria-hidden="true">🌿</span><div><strong>ยังไม่มีประกาศใหม่ในขณะนี้</strong><div style="font-size:12.5px;margin-top:2px;">ข่าวสาร กิจกรรม และประกาศสำคัญจากโรงเรียนจะแสดงที่กระดานนี้โดยอัตโนมัติ</div></div></div>';
       return;
     }
     grid.innerHTML = announcementsCache.map(function(a) {
@@ -286,7 +326,7 @@
           (a.signed_image_url ? ' src="' + esc(a.signed_image_url) + '"' : '') +
           ' alt="' + esc(a.image_alt || '') + '" loading="lazy">'
         : '<div class="hp-news-cover" aria-hidden="true">📣</div>';
-      return '<button type="button" class="hp-news-card lg-glass lg-interactive" data-hp-news-id="' + esc(a.id) + '">' +
+      return '<button type="button" class="hp-news-card lg-glass lg-interactive' + (a.pinned ? ' hp-news-pinned' : '') + '" data-hp-news-id="' + esc(a.id) + '">' +
         cover +
         '<div class="hp-news-body">' +
           '<div class="hp-news-meta">' +
@@ -480,9 +520,13 @@
   }
 
   function updateAdminPreview() {
+    var titleEl = global.document.getElementById('hp-an-title');
+    var countEl = global.document.getElementById('hp-an-title-count');
+    if (countEl && titleEl) {
+      countEl.textContent = String((titleEl.value || '').length) + ' / 120';
+    }
     var box = global.document.getElementById('hp-admin-live-preview');
     if (!box) return;
-    var titleEl = global.document.getElementById('hp-an-title');
     var bodyEl = global.document.getElementById('hp-an-body');
     var pinEl = global.document.getElementById('hp-an-pin');
     var title = (titleEl && titleEl.value.trim()) || 'หัวข้อประกาศตัวอย่าง';
@@ -547,7 +591,7 @@
       var res = await fetch(cfg.supabaseUrl + '/functions/v1/portal-announcement-image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.anonKey, Authorization: 'Bearer ' + jwt },
-        body: JSON.stringify({ id: item.id, mode: 'admin' })
+        body: JSON.stringify({ id: item.id, mode: 'preview' })
       });
       if (!res.ok) return '';
       var data = await res.json().catch(function() { return null; });
@@ -597,6 +641,74 @@
     if (titleEl && titleEl.focus) titleEl.focus();
   }
 
+  function formatFileSize(bytes) {
+    if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  function compressAnnouncementImage(file) {
+    return new Promise(function(resolve, reject) {
+      if (!global.document || !global.document.createElement || typeof global.Image !== 'function' || !global.URL || !global.URL.createObjectURL) {
+        reject(new Error('unsupported'));
+        return;
+      }
+      var objUrl = global.URL.createObjectURL(file);
+      var img = new global.Image();
+      img.onload = function() {
+        try {
+          global.URL.revokeObjectURL(objUrl);
+          var maxDim = 1600;
+          var w = img.naturalWidth || img.width || 1200;
+          var h = img.naturalHeight || img.height || 800;
+          if (w > maxDim || h > maxDim) {
+            var scale = maxDim / Math.max(w, h);
+            w = Math.max(1, Math.round(w * scale));
+            h = Math.max(1, Math.round(h * scale));
+          }
+          var canvas = global.document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          if (!ctx) { reject(new Error('no_ctx')); return; }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+
+          var attempts = [
+            { type: 'image/webp', q: 0.86 },
+            { type: 'image/webp', q: 0.72 },
+            { type: 'image/jpeg', q: 0.84 },
+            { type: 'image/jpeg', q: 0.68 },
+            { type: 'image/jpeg', q: 0.54 }
+          ];
+          var idx = 0;
+          function tryNext() {
+            if (idx >= attempts.length) {
+              reject(new Error('too_large'));
+              return;
+            }
+            var a = attempts[idx++];
+            canvas.toBlob(function(blob) {
+              if (blob && ALLOWED_IMG_TYPES[blob.type] && blob.size <= TARGET_COMPRESSED_BYTES) {
+                resolve(blob);
+              } else {
+                tryNext();
+              }
+            }, a.type, a.q);
+          }
+          tryNext();
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = function() {
+        try { global.URL.revokeObjectURL(objUrl); } catch (_) {}
+        reject(new Error('load_failed'));
+      };
+      img.src = objUrl;
+    });
+  }
+
   function handleAdminImageChange(e) {
     var seq = ++imgReadSeq;
     var msgEl = global.document.getElementById('hp-admin-news-msg');
@@ -615,33 +727,60 @@
       updateAdminPreview();
       return;
     }
-    if (!ALLOWED_IMG_TYPES[file.type] || file.size > MAX_IMG_BYTES) {
+    if (!INPUT_IMG_TYPES[file.type]) {
       e.target.value = '';
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
       syncAdminEditButtons();
       updateAdminPreview();
-      if (msgEl) msgEl.textContent = '❌ รองรับเฉพาะไฟล์ JPEG หรือ WebP ขนาดไม่เกิน 1 MB';
+      if (msgEl) msgEl.textContent = '❌ รองรับเฉพาะไฟล์รูปภาพ JPEG, PNG หรือ WebP';
       return;
     }
-    removeExistingImage = false;
-    selectedImageFile = file;
-    syncAdminEditButtons();
-    var reader = new FileReader();
-    reader.onload = function(ev) {
+    if (ALLOWED_IMG_TYPES[file.type] && file.size <= MAX_IMG_BYTES) {
+      removeExistingImage = false;
+      selectedImageFile = file;
+      syncAdminEditButtons();
+      var reader = new FileReader();
+      reader.onload = function(ev) {
+        if (seq !== imgReadSeq) return;
+        selectedImagePreviewUrl = String(ev.target.result || '');
+        updateAdminPreview();
+      };
+      reader.onerror = function() {
+        if (seq !== imgReadSeq) return;
+        selectedImageFile = null;
+        selectedImagePreviewUrl = '';
+        syncAdminEditButtons();
+        updateAdminPreview();
+        if (msgEl) msgEl.textContent = '❌ อ่านไฟล์รูปภาพไม่ได้ กรุณาลองเลือกไฟล์ใหม่อีกครั้ง';
+      };
+      reader.readAsDataURL(file);
+      return;
+    }
+
+    if (msgEl) msgEl.textContent = 'กำลังปรับขนาดรูปภาพอัตโนมัติ (' + formatFileSize(file.size) + ')...';
+    compressAnnouncementImage(file).then(function(optimized) {
       if (seq !== imgReadSeq) return;
-      selectedImagePreviewUrl = String(ev.target.result || '');
-      updateAdminPreview();
-    };
-    reader.onerror = function() {
+      removeExistingImage = false;
+      selectedImageFile = optimized;
+      syncAdminEditButtons();
+      if (msgEl) msgEl.textContent = '✅ ปรับขนาดรูปอัตโนมัติพร้อมอัปโหลด (' + formatFileSize(file.size) + ' → ' + formatFileSize(optimized.size) + ')';
+      var reader2 = new FileReader();
+      reader2.onload = function(ev) {
+        if (seq !== imgReadSeq) return;
+        selectedImagePreviewUrl = String(ev.target.result || '');
+        updateAdminPreview();
+      };
+      reader2.readAsDataURL(optimized);
+    }).catch(function() {
       if (seq !== imgReadSeq) return;
+      e.target.value = '';
       selectedImageFile = null;
       selectedImagePreviewUrl = '';
       syncAdminEditButtons();
       updateAdminPreview();
-      if (msgEl) msgEl.textContent = '❌ อ่านไฟล์รูปภาพไม่ได้ กรุณาลองเลือกไฟล์ใหม่อีกครั้ง';
-    };
-    reader.readAsDataURL(file);
+      if (msgEl) msgEl.textContent = '❌ รูปภาพมีขนาดใหญ่เกินไปหรือไม่รองรับ กรุณาลองเลือกไฟล์ JPEG/PNG/WebP อื่น';
+    });
   }
 
   async function submitAdminAnnouncement(publishNow) {
@@ -871,16 +1010,22 @@
     var savingsForm = global.document.getElementById('hp-savings-form');
     if (savingsForm) savingsForm.addEventListener('submit', handleParentSavingsSubmit);
 
+    function openAdminNewsFlow(fromAdminModal) {
+      var adminModal = global.document.getElementById('admin-modal');
+      returnToAdminModal = Boolean(fromAdminModal && adminModal && adminModal.style && adminModal.style.display === 'flex');
+      if (adminModal) adminModal.style.display = 'none';
+      resetAnnouncementForm(true);
+      openModal('hp-admin-news-modal');
+      loadAdminAnnouncements();
+    }
+
     var openAdminNewsBtn = global.document.getElementById('open-admin-news-btn');
     if (openAdminNewsBtn) {
-      openAdminNewsBtn.addEventListener('click', function() {
-        var adminModal = global.document.getElementById('admin-modal');
-        returnToAdminModal = Boolean(adminModal && adminModal.style && adminModal.style.display === 'flex');
-        if (adminModal) adminModal.style.display = 'none';
-        resetAnnouncementForm(true);
-        openModal('hp-admin-news-modal');
-        loadAdminAnnouncements();
-      });
+      openAdminNewsBtn.addEventListener('click', function() { openAdminNewsFlow(true); });
+    }
+    var quickAdminNewsBtn = global.document.getElementById('portal-news-manage-btn');
+    if (quickAdminNewsBtn) {
+      quickAdminNewsBtn.addEventListener('click', function() { openAdminNewsFlow(false); });
     }
 
     ['hp-an-title', 'hp-an-body'].forEach(function(id) {
@@ -967,6 +1112,7 @@
     isValidStudentCode: isValidStudentCode,
     formatThaiDate: formatThaiDate,
     esc: esc,
+    linkifySafe: linkifySafe,
     openSavingsModal: openSavingsModal,
     setPageInert: setPageInert,
     isHex64: function(v) { return HEX64_RE.test(String(v || '')); }

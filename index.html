@@ -1285,14 +1285,25 @@ html.dark-mode .card-icon-band {
   input, select, textarea { font-size: 16px !important; }
 }
 #portal-news-section { margin-top: 20px; }
+.hp-news-section-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.hp-news-section-head .section-label { margin-bottom: 0; }
+.hp-news-manage-btn { min-height: 44px; padding: 8px 14px; border-radius: var(--radius-full); border: 1px solid var(--hairline); background: var(--glass-stat); color: var(--ink); font: 600 13px 'Sarabun', sans-serif; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: transform .12s var(--ease-out), border-color .15s ease; }
+.hp-news-manage-btn:hover { border-color: var(--primary); }
+.hp-news-manage-btn:active { transform: scale(0.97); }
+.hp-news-manage-btn[hidden] { display: none !important; }
 .hp-news-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.hp-news-card { width: 100%; padding: 0; font: inherit; border: 1px solid var(--hairline); border-radius: var(--lg-radius-lg); display: flex; flex-direction: column; text-align: left; color: var(--ink); cursor: pointer; }
+.hp-news-card { width: 100%; padding: 0; font: inherit; border: 1px solid var(--hairline); border-radius: var(--lg-radius-lg); display: flex; flex-direction: column; text-align: left; color: var(--ink); cursor: pointer; overflow: hidden; }
+.hp-news-card.hp-news-pinned { border-top: 3px solid var(--primary-fill); }
 .hp-news-cover { aspect-ratio: 16 / 9; width: 100%; object-fit: cover; background: var(--lg-glass-pill); display: flex; align-items: center; justify-content: center; font-size: 30px; border-bottom: 1px solid var(--hairline); }
 .hp-news-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .hp-news-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); }
 .hp-pin-tag { background: var(--lg-amber-soft); color: var(--lg-amber); font-weight: 700; padding: 1px 8px; border-radius: var(--lg-radius-full); }
 .hp-news-title { font-size: 15px; font-weight: 700; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .hp-news-excerpt { font-size: 13px; color: var(--ink-muted); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hp-empty-friendly { display: flex; align-items: center; gap: 12px; }
+.hp-empty-icon { font-size: 26px; flex-shrink: 0; }
+.hp-body-link { color: var(--primary); text-decoration: underline; word-break: break-all; }
+.hp-detail-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--hairline); }
 .hp-empty-box, .hp-hint-box { grid-column: 1 / -1; padding: 14px 16px; border-radius: var(--lg-radius-md); background: var(--lg-glass-pill); border: 1px solid var(--hairline); font-size: 13.5px; color: var(--ink-muted); margin-top: 10px; }
 .hp-error-box { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; color: var(--ink); }
 .hp-retry-btn { min-height: 44px; padding: 8px 16px; border-radius: var(--radius-full); border: none; background: var(--primary-fill); color: #fff; font: 600 13.5px 'Sarabun', sans-serif; cursor: pointer; }
@@ -1698,7 +1709,10 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
     </section>
 
     <section id="portal-news-section" aria-labelledby="portal-news-heading">
-      <h2 id="portal-news-heading" class="section-label">ประกาศและข่าวสารโรงเรียน</h2>
+      <div class="hp-news-section-head">
+        <h2 id="portal-news-heading" class="section-label">ประกาศและข่าวสารโรงเรียน</h2>
+        <button type="button" id="portal-news-manage-btn" class="hp-news-manage-btn" hidden>📢 + จัดการประกาศ</button>
+      </div>
       <div id="portal-news-grid" class="hp-news-grid"></div>
     </section>
 
@@ -2685,7 +2699,10 @@ const refreshPortalAdmin=window.PortalAdminAuth?.mount(adminAccount,(canWrite, m
   portalCanWrite=canWrite;
   updateAdminPill(canWrite, meta);
   var openNewsBtn = document.getElementById('open-admin-news-btn');
-  if (openNewsBtn) openNewsBtn.hidden = !canWrite || document.documentElement.dataset.portalAnnouncementsApi !== 'enabled';
+  var hideNewsAdmin = !canWrite || document.documentElement.dataset.portalAnnouncementsApi !== 'enabled';
+  if (openNewsBtn) openNewsBtn.hidden = hideNewsAdmin;
+  var quickNewsBtn = document.getElementById('portal-news-manage-btn');
+  if (quickNewsBtn) quickNewsBtn.hidden = hideNewsAdmin;
   setAdminTab(_adminActiveTab);
   renderAdminList();
   if (canWrite) loadAdminBlocks();
@@ -2962,12 +2979,12 @@ if ('serviceWorker' in navigator) {
       <button type="button" class="hp-close-btn" data-hp-close="hp-admin-news-modal" aria-label="ปิด">×</button>
     </div>
     <form id="hp-admin-news-form">
-      <label class="hp-field-label" for="hp-an-title">หัวข้อประกาศ (ไม่เกิน 120 ตัวอักษร)</label>
+      <label class="hp-field-label" for="hp-an-title" style="display:flex;justify-content:space-between;align-items:center;"><span>หัวข้อประกาศ (ไม่เกิน 120 ตัวอักษร)</span><span id="hp-an-title-count" style="font-size:12px;font-weight:500;color:var(--ink-muted);">0 / 120</span></label>
       <input class="hp-input" id="hp-an-title" maxlength="120" required placeholder="เช่น แจ้งกำหนดการประชุมผู้ปกครอง">
       <label class="hp-field-label" for="hp-an-body">รายละเอียดประกาศ</label>
-      <textarea class="hp-textarea" id="hp-an-body" required placeholder="วัน เวลา สถานที่ และรายละเอียดเพิ่มเติม..."></textarea>
-      <label class="hp-field-label" for="hp-an-img">รูปภาพประกอบ (JPEG/WebP ไม่เกิน 1 MB, ไม่บังคับ)</label>
-      <input class="hp-input" id="hp-an-img" type="file" accept="image/jpeg,image/webp">
+      <textarea class="hp-textarea" id="hp-an-body" required placeholder="วัน เวลา สถานที่ ลิงก์สมัคร และรายละเอียดเพิ่มเติม..."></textarea>
+      <label class="hp-field-label" for="hp-an-img">รูปภาพประกอบ (JPEG / PNG / WebP — ย่อขนาดอัตโนมัติ, ไม่บังคับ)</label>
+      <input class="hp-input" id="hp-an-img" type="file" accept="image/jpeg,image/png,image/webp">
       <button type="button" id="hp-an-img-clear" class="auth-secondary" hidden style="min-height:44px;margin-top:8px;padding:8px 14px;border-radius:var(--radius-full);font:600 13px 'Sarabun',sans-serif;cursor:pointer;">ลบรูปภาพเดิม</button>
       <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;margin-top:10px;">
         <input type="checkbox" id="hp-an-pin"> ปักหมุดไว้บนสุด
@@ -2987,7 +3004,7 @@ if ('serviceWorker' in navigator) {
   </div>
 </div>
 
-<script src="js/portal-homepage-features.js?v=54-chaom-garden"></script>
+<script src="js/portal-homepage-features.js?v=58-announcements-fix"></script>
 <script src="shared/time-phase.js?v=20261210"></script>
 <script src="shared/chaom-garden.js?v=20261210" defer></script>
 </body>
