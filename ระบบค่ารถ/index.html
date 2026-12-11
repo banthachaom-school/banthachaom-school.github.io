@@ -310,10 +310,29 @@
     #classBox th:first-child{background:var(--bg-base);z-index:3}
     .room-cards{grid-template-columns:1fr;padding:10px}
     .room-card{padding:13px}
-    .room-actions{display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px}
-    .room-actions .btn{min-width:0;padding:7px 4px;font-size:12px;gap:3px}
+    .room-actions{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:6px}
+    .room-actions .btn{min-width:0;padding:8px 6px;font-size:12px;gap:4px;min-height:40px}
     .sheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px}
     #sheetSaveBtn{grid-column:1 / -1;padding:10px 14px}
+  }
+  .cf-mob-list{display:none}
+  @media(max-width:640px){
+    .btn-sm,.fpill{min-height:40px;padding:7px 12px}
+    #classBox table,.scroll-hint{display:none}
+    .cf-mob-list{display:flex;flex-direction:column;gap:10px;padding:10px}
+    .cf-mob-card{padding:13px 14px;border-radius:16px;background:var(--surface-row,var(--glass));border:1px solid var(--glass-stroke,var(--lg-hairline));box-shadow:0 2px 8px rgba(15,23,42,.06)}
+    .cf-mob-card.norider{opacity:.72}
+    .cf-mob-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+    .cf-mob-name{font-size:15.5px;font-weight:700;line-height:1.35}
+    .cf-mob-ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+    .cf-mob-ctrl .route-inp{width:auto;flex:1;min-width:110px;min-height:40px;padding:6px 10px;font-size:15px}
+    .cf-mob-ctrl .scope-btn{min-height:38px;padding:4px 12px;font-size:12.5px}
+    .cf-mob-months{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:8px 0;border-top:1px solid var(--glass-stroke,var(--lg-hairline));border-bottom:1px solid var(--glass-stroke,var(--lg-hairline))}
+    .cf-mob-mcell{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--muted)}
+    .cf-mob-mcell .tick{width:38px;height:38px;font-size:15px;border-radius:10px}
+    .cf-mob-foot{display:flex;justify-content:flex-end;margin-top:8px}
+    .cf-mob-foot .btn{min-height:40px;padding:6px 14px;font-size:13px}
+    .cf-mob-empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:14px}
   }
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
@@ -377,8 +396,10 @@ body { background: transparent !important; }
       <div id="collectClass" class="hide">
         <div class="class-bar">
           <button class="btn btn-sm" id="btnBackGrades" type="button">← เลือกห้องอื่น</button>
+          <button class="btn btn-sm btn-soft" id="btnCopyClassRemind" type="button">📩 แจ้งเตือนค้างชำระ</button>
           <span class="card-sub num" id="classCount"></span>
         </div>
+        <datalist id="routeSuggestions"></datalist>
         <div class="legend glass">
           <span class="legend-item"><span class="lg-dot lg-paid">✓</span> จ่ายแล้ว</span>
           <span class="legend-item"><span class="lg-dot lg-unpaid"></span> ยังไม่จ่าย</span>
@@ -641,7 +662,7 @@ function bootstrap(){
     if(!res.ok){
       setSync(false, 'เชื่อมต่อไม่ได้');
       if(!cachedBoot){
-        var errHtml = '<div class="empty">โหลดข้อมูลไม่ได้: ' + esc(res.error || 'กรุณาลองใหม่') + '<div style="margin-top:10px"><button type="button" class="btn btn-sm btn-primary" onclick="document.getElementById(\'btnRefresh\').click()">↻ ลองใหม่</button></div></div>';
+        var errHtml = '<div class="empty">โหลดข้อมูลไม่ได้: ' + esc(res.error || 'กรุณาลองใหม่') + '<div style="margin-top:10px"><button type="button" class="btn btn-sm btn-primary" data-retry-bootstrap="1">↻ ลองใหม่</button></div></div>';
         document.getElementById('gradeCards').innerHTML = errHtml;
         document.getElementById('monthCards').innerHTML = errHtml;
       }
@@ -828,6 +849,56 @@ function scopeLabel(activeMonths, allMonths){
   return activeMonths.length + ' เดือน';
 }
 
+function refreshRouteDatalist(){
+  var dl = document.getElementById('routeSuggestions');
+  if(!dl) return;
+  var set = {};
+  Object.keys(STATE.gridStudents || {}).forEach(function(k){
+    var r = String((STATE.gridStudents[k] && STATE.gridStudents[k].route) || '').trim();
+    if(r) set[r] = true;
+  });
+  if(STATE.dashRes && Array.isArray(STATE.dashRes.grades)){
+    STATE.dashRes.grades.forEach(function(g){
+      (g.students || []).forEach(function(s){
+        var r = String(s.route || '').trim();
+        if(r) set[r] = true;
+      });
+    });
+  }
+  var list = Object.keys(set).sort(function(a, b){ return a.localeCompare(b, 'th'); });
+  dl.innerHTML = list.map(function(r){ return '<option value="' + esc(r) + '"></option>'; }).join('');
+}
+
+function buildMobileStudentCardHtml(sid, s, months){
+  var am = s.rides ? (Array.isArray(s.activeMonths) && s.activeMonths.length ? s.activeMonths : months) : [];
+  var isCustom = s.rides && am.length < months.length;
+  var paidActive = 0;
+  var monthsHtml = '';
+  if(s.rides){
+    monthsHtml = '<div class="cf-mob-months">' + months.map(function(m){
+      if(am.indexOf(m) < 0){
+        return '<div class="cf-mob-mcell"><span>' + esc(m) + '</span><span class="skip-mark">—</span></div>';
+      }
+      var on = !!(s.months && s.months[m]);
+      if(on) paidActive++;
+      return '<div class="cf-mob-mcell"><span>' + esc(m) + '</span><button type="button" class="tick' + (on ? ' on' : '') + '" data-tick-id="' + esc(sid) + '" data-month="' + esc(m) + '" aria-pressed="' + (on ? 'true' : 'false') + '" aria-label="ติ๊กจ่าย ' + esc(s.name) + ' เดือน ' + esc(m) + '">✓</button></div>';
+    }).join('') + '</div>';
+  }
+  return '<article class="cf-mob-card' + (s.rides ? '' : ' norider') + '" data-id="' + esc(sid) + '">' +
+    '<div class="cf-mob-head">' +
+      '<div class="cf-mob-name">' + esc((s.rollNo ? s.rollNo + '. ' : '') + s.name) + '</div>' +
+      '<div class="cf-mob-status">' + statusPill(s.rides, am.length, paidActive) + '</div>' +
+    '</div>' +
+    '<div class="cf-mob-ctrl">' +
+      '<label class="switch"><input type="checkbox" class="rider-toggle" data-id="' + esc(sid) + '" ' + (s.rides ? 'checked' : '') + '><span class="slider"></span></label>' +
+      (s.rides ? '<button type="button" class="scope-btn' + (isCustom ? ' custom' : '') + '" data-scope-id="' + esc(sid) + '">' + esc(scopeLabel(am, months)) + '</button>' : '') +
+      '<input class="route-inp" type="text" list="routeSuggestions" data-route-id="' + esc(sid) + '" value="' + esc(s.route || '') + '" placeholder="สายรถ" ' + (s.rides ? '' : 'disabled') + '>' +
+    '</div>' +
+    monthsHtml +
+    (s.rides ? '<div class="cf-mob-foot"><button type="button" class="btn btn-xs" data-payterm-id="' + esc(sid) + '">' + esc(studentPayBtnLabel(am.length, paidActive)) + '</button></div>' : '') +
+  '</article>';
+}
+
 function renderClassGrid(res){
   if(!res.ok){ document.getElementById('classBox').innerHTML = '<div class="empty">' + esc(res.error || 'ผิดพลาด') + '</div>'; return; }
   if(!res.students.length){ document.getElementById('classBox').innerHTML = '<div class="empty">ไม่มีนักเรียนในห้องนี้</div>'; return; }
@@ -845,6 +916,7 @@ function renderClassGrid(res){
       months: Object.assign({}, s.months || {})
     };
   });
+  refreshRouteDatalist();
   var riders = res.students.filter(function(s){ return s.rides; }).length;
   document.getElementById('classCount').textContent = 'นั่งรถ ' + riders + ' / ' + res.students.length + ' คน';
 
@@ -861,7 +933,7 @@ function renderClassGrid(res){
          '<label class="switch"><input type="checkbox" class="rider-toggle" data-id="' + esc(s.id) + '" ' + (s.rides ? 'checked' : '') + '><span class="slider"></span></label>' +
          (s.rides ? '<button type="button" class="scope-btn' + (isCustom ? ' custom' : '') + '" data-scope-id="' + esc(s.id) + '">' + esc(scopeLabel(am, months)) + '</button>' : '') +
          '</div></td>';
-    h += '<td class="c"><input class="route-inp" type="text" data-route-id="' + esc(s.id) + '" value="' + esc(s.route) + '" placeholder="สายรถ" ' + (s.rides ? '' : 'disabled') + '></td>';
+    h += '<td class="c"><input class="route-inp" type="text" list="routeSuggestions" data-route-id="' + esc(s.id) + '" value="' + esc(s.route) + '" placeholder="สายรถ" ' + (s.rides ? '' : 'disabled') + '></td>';
     months.forEach(function(m){
       if(!s.rides){
         h += '<td class="c"><span class="skip-mark">—</span></td>';
@@ -877,6 +949,9 @@ function renderClassGrid(res){
     h += '</tr>';
   });
   h += '</tbody></table>';
+  h += '<div class="cf-mob-list" id="classMobList" aria-label="รายชื่อนักเรียนสำหรับมือถือ">' +
+    res.students.map(function(s){ return buildMobileStudentCardHtml(s.id, STATE.gridStudents[s.id], months); }).join('') +
+  '</div>';
   document.getElementById('classBox').innerHTML = h;
   updateClassSummary();
   applyClassFilter();
@@ -931,6 +1006,12 @@ function rebuildStudentRow(sid){
   cells[cells.length - 1].innerHTML = st.rides
     ? '<button type="button" class="btn btn-xs" data-payterm-id="' + esc(sid) + '">' + esc(studentPayBtnLabel(am.length, paidActive)) + '</button>'
     : '';
+  var mobCard = document.querySelector('#classMobList .cf-mob-card[data-id="' + cssEsc(sid) + '"]');
+  if(mobCard){
+    var tmp = document.createElement('div');
+    tmp.innerHTML = buildMobileStudentCardHtml(sid, st, months);
+    if(tmp.firstElementChild) mobCard.replaceWith(tmp.firstElementChild);
+  }
   updateClassSummary();
   applyClassFilter();
 }
@@ -987,13 +1068,24 @@ function applyClassFilter(){
       if(show && q && String(st.name || '').toLowerCase().indexOf(q) < 0) show = false;
     }
     row.classList.toggle('hide', !show);
+    var mobCard = document.querySelector('#classMobList .cf-mob-card[data-id="' + cssEsc(sid) + '"]');
+    if(mobCard) mobCard.classList.toggle('hide', !show);
     if(show) visibleCount++;
   });
+  var mobList = document.getElementById('classMobList');
+  var oldMobEmpty = mobList ? mobList.querySelector('.cf-mob-empty') : null;
+  if(oldMobEmpty) oldMobEmpty.remove();
   if(visibleCount === 0){
     var tr = document.createElement('tr');
     tr.className = 'filter-empty';
     tr.innerHTML = '<td colspan="99" class="empty">ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่กรอง</td>';
     tbody.appendChild(tr);
+    if(mobList){
+      var emp = document.createElement('div');
+      emp.className = 'cf-mob-empty';
+      emp.textContent = 'ไม่พบรายชื่อที่ตรงกับเงื่อนไขที่กรอง';
+      mobList.appendChild(emp);
+    }
   }
 }
 
@@ -1006,26 +1098,26 @@ function handleToggleRider(el){
   var rides = el.checked;
   var gk = STATE.gridKey;
   var st = STATE.gridStudents[sid];
-  var row = el.closest('tr');
-  var ri = row ? row.querySelector('.route-inp') : null;
-  var route = ri ? ri.value.trim() : '';
+  var holder = el.closest('[data-id]');
+  var ri = holder ? holder.querySelector('.route-inp') : null;
+  var route = ri ? ri.value.trim().replace(/\s+/g, ' ') : '';
   var prevRides = st ? st.rides : !rides;
 
+  document.querySelectorAll('#classBox .rider-toggle[data-id="' + cssEsc(sid) + '"]').forEach(function(cb){ cb.checked = rides; cb.disabled = true; });
   if(st){
     st.rides = rides;
     if(rides && (!st.activeMonths || !st.activeMonths.length)) st.activeMonths = STATE.monthList.slice();
   }
   rebuildStudentRow(sid);
   updateClassCount();
-  el.disabled = true;
   invalidateAllDataCaches();
 
   var c = ctx();
   trackWrite(api('setRider', { studentId: sid, rides: rides ? '1' : '0', route: route, year: c.year, term: c.term }).then(function(res){
-    el.disabled = false;
+    document.querySelectorAll('#classBox .rider-toggle[data-id="' + cssEsc(sid) + '"]').forEach(function(cb){ cb.disabled = false; });
     if(!res.ok){
       toast(res.error || 'บันทึกไม่สำเร็จ', true);
-      el.checked = prevRides;
+      document.querySelectorAll('#classBox .rider-toggle[data-id="' + cssEsc(sid) + '"]').forEach(function(cb){ cb.checked = prevRides; });
       if(st && STATE.gridKey === gk){ st.rides = prevRides; rebuildStudentRow(sid); }
       updateClassCount();
       return;
@@ -1037,8 +1129,7 @@ function handleToggleRider(el){
     invalidateAllDataCaches();
     toast(rides ? 'เพิ่มเป็นคนนั่งรถ ✓' : 'ตั้งเป็นไม่ขึ้นรถเฉพาะเทอมนี้แล้ว');
   }).catch(function(){
-    el.disabled = false;
-    el.checked = prevRides;
+    document.querySelectorAll('#classBox .rider-toggle[data-id="' + cssEsc(sid) + '"]').forEach(function(cb){ cb.disabled = false; cb.checked = prevRides; });
     if(st && STATE.gridKey === gk){ st.rides = prevRides; rebuildStudentRow(sid); }
     updateClassCount();
     toast('เชื่อมต่อไม่ได้', true);
@@ -1047,11 +1138,13 @@ function handleToggleRider(el){
 
 function handleSaveRoute(el){
   var sid = el.dataset.routeId;
-  var route = el.value.trim();
+  var route = el.value.trim().replace(/\s+/g, ' ');
+  document.querySelectorAll('#classBox .route-inp[data-route-id="' + cssEsc(sid) + '"]').forEach(function(inp){ inp.value = route; });
   invalidateAllDataCaches();
   trackWrite(api('setRoute', { studentId: sid, route: route }).then(function(res){
     if(!res.ok){ toast(res.error || 'บันทึกไม่สำเร็จ', true); return; }
     if(STATE.gridStudents[sid]) STATE.gridStudents[sid].route = route;
+    refreshRouteDatalist();
     invalidateAllDataCaches();
     toast('บันทึกสายรถแล้ว ✓');
   }));
@@ -1062,21 +1155,23 @@ function handleToggleTick(el){
   var sid = el.dataset.tickId, month = el.dataset.month;
   var c = ctx(), gk = STATE.gridKey;
   var wasOn = el.classList.contains('on');
-  el.classList.add('busy');
-  el.classList.toggle('on');
-  el.setAttribute('aria-pressed', !wasOn ? 'true' : 'false');
+  var allTicks = document.querySelectorAll('#classBox .tick[data-tick-id="' + cssEsc(sid) + '"][data-month="' + cssEsc(month) + '"]');
+  allTicks.forEach(function(t){
+    t.classList.add('busy');
+    t.classList.toggle('on', !wasOn);
+    t.setAttribute('aria-pressed', !wasOn ? 'true' : 'false');
+  });
   if(STATE.gridStudents[sid]) STATE.gridStudents[sid].months[month] = !wasOn;
   updateRowStatus(sid);
   invalidateAllDataCaches();
 
   var act = wasOn ? 'unpayMonth' : 'payMonth';
   trackWrite(api(act, { studentId: sid, year: c.year, term: c.term, month: month }).then(function(res){
-    el.classList.remove('busy');
+    allTicks.forEach(function(t){ t.classList.remove('busy'); });
     if(!res.ok){
       toast('บันทึกไม่สำเร็จ: ' + (res.error || ''), true);
       if(STATE.gridKey === gk){
-        el.classList.toggle('on');
-        el.setAttribute('aria-pressed', wasOn ? 'true' : 'false');
+        allTicks.forEach(function(t){ t.classList.toggle('on', wasOn); t.setAttribute('aria-pressed', wasOn ? 'true' : 'false'); });
         if(STATE.gridStudents[sid]) STATE.gridStudents[sid].months[month] = wasOn;
         updateRowStatus(sid);
       }
@@ -1084,10 +1179,10 @@ function handleToggleTick(el){
     }
     invalidateAllDataCaches();
   }).catch(function(){
-    el.classList.remove('busy');
+    allTicks.forEach(function(t){ t.classList.remove('busy'); });
     toast('เชื่อมต่อไม่ได้ — ไม่ได้บันทึก', true);
     if(STATE.gridKey === gk){
-      el.classList.toggle('on');
+      allTicks.forEach(function(t){ t.classList.toggle('on', wasOn); t.setAttribute('aria-pressed', wasOn ? 'true' : 'false'); });
       if(STATE.gridStudents[sid]) STATE.gridStudents[sid].months[month] = wasOn;
       updateRowStatus(sid);
     }
@@ -1100,12 +1195,25 @@ function updateRowStatus(sid){
   var ticks = row.querySelectorAll('.tick');
   var total = ticks.length, on = row.querySelectorAll('.tick.on').length;
   var cells = row.querySelectorAll('td');
-  cells[cells.length - 2].innerHTML = statusPill(true, total, on);
+  var pillHtml = statusPill(true, total, on);
+  var btnLabel = studentPayBtnLabel(total, on);
+  cells[cells.length - 2].innerHTML = pillHtml;
   var btn = cells[cells.length - 1].querySelector('button');
   if(btn){
     btn.classList.remove('btn-confirm');
     delete btn.dataset.confirming;
-    btn.textContent = studentPayBtnLabel(total, on);
+    btn.textContent = btnLabel;
+  }
+  var mobCard = document.querySelector('#classMobList .cf-mob-card[data-id="' + cssEsc(sid) + '"]');
+  if(mobCard){
+    var ms = mobCard.querySelector('.cf-mob-status');
+    if(ms) ms.innerHTML = pillHtml;
+    var mb = mobCard.querySelector('[data-payterm-id]');
+    if(mb){
+      mb.classList.remove('btn-confirm');
+      delete mb.dataset.confirming;
+      mb.textContent = btnLabel;
+    }
   }
   updateClassSummary();
 }
@@ -1114,10 +1222,11 @@ function handlePayAllTerm(btn){
   if(btn.disabled) return;
   var sid = btn.dataset.paytermId;
   var st = STATE.gridStudents[sid];
-  var row = btn.closest('tr');
-  var ticks = row ? row.querySelectorAll('.tick') : [];
+  var row = document.querySelector('#classBox tr[data-id="' + cssEsc(sid) + '"]');
+  var ticks = document.querySelectorAll('#classBox .tick[data-tick-id="' + cssEsc(sid) + '"]');
+  var rowTicks = row ? row.querySelectorAll('.tick') : [];
   var onCount = row ? row.querySelectorAll('.tick.on').length : 0;
-  if(ticks.length > 0 && onCount >= ticks.length){ toast('นักเรียนคนนี้จ่ายครบแล้ว ✓'); return; }
+  if(rowTicks.length > 0 && onCount >= rowTicks.length){ toast('นักเรียนคนนี้จ่ายครบแล้ว ✓'); return; }
   if(btn.dataset.confirming !== '1'){
     btn.dataset.confirming = '1';
     btn.classList.add('btn-confirm');
@@ -1127,7 +1236,7 @@ function handlePayAllTerm(btn){
       if(btn.dataset.confirming === '1'){
         delete btn.dataset.confirming;
         btn.classList.remove('btn-confirm');
-        btn.textContent = studentPayBtnLabel(ticks.length, row ? row.querySelectorAll('.tick.on').length : 0);
+        btn.textContent = studentPayBtnLabel(rowTicks.length, row ? row.querySelectorAll('.tick.on').length : 0);
       }
     }, 3000);
     return;
@@ -1137,7 +1246,7 @@ function handlePayAllTerm(btn){
   btn.classList.remove('btn-confirm');
   var c = ctx(), gk = STATE.gridKey;
   btn.disabled = true;
-  ticks.forEach(function(t){ t.classList.add('busy'); t.classList.add('on'); });
+  ticks.forEach(function(t){ t.classList.add('busy'); t.classList.add('on'); t.setAttribute('aria-pressed', 'true'); });
   updateRowStatus(sid);
   invalidateAllDataCaches();
 
@@ -1265,6 +1374,7 @@ function loadDash(){
 
 function renderDash(res){
   STATE.dashRes = res;
+  refreshRouteDatalist();
   if(!res.ok){
     document.getElementById('dashStats').innerHTML = '';
     document.getElementById('monthPills').innerHTML = '';
@@ -1365,6 +1475,7 @@ function renderMonthCards(res){
     }
     cardsHtml += '<div class="room-actions">' +
       '<button type="button" class="btn btn-xs btn-soft" data-export="line" data-grade="' + esc(g.grade) + '">📋 คัดลอก LINE</button>' +
+      (d.unpaid.length > 0 ? '<button type="button" class="btn btn-xs btn-soft" data-export="remind" data-grade="' + esc(g.grade) + '">📩 แจ้งเตือนค้าง</button>' : '') +
       '<button type="button" class="btn btn-xs" data-export="png" data-grade="' + esc(g.grade) + '">🖼️ การ์ดรูป</button>' +
       '<button type="button" class="btn btn-xs" data-export="csv" data-grade="' + esc(g.grade) + '">📄 CSV</button>' +
       '</div>';
@@ -1410,11 +1521,67 @@ function exportRoomLine(grade){
   }
 }
 
-function fallbackCopy(text, grade){
+function copyTextWithToast(text, okMsg){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); })
+      .catch(function(){ fallbackCopy(text, okMsg); });
+  } else {
+    fallbackCopy(text, okMsg);
+  }
+}
+
+function exportRoomRemindLine(grade){
+  var info = findRoomExportContext(grade);
+  if(!info) return;
+  if(!info.unpaid.length){ toast('ห้อง ' + grade + ' ชำระครบทุกคนแล้ว ✓'); return; }
+  var lines = [
+    'เรียนผู้ปกครองนักเรียนห้อง ' + info.grade + ' ที่เคารพ 🙏',
+    'ขออนุญาตแจ้งเตือนค่าบริการรถรับ-ส่งนักเรียน ประจำเดือน ' + info.month + ' (เทอม ' + info.res.term + '/' + info.res.year + ') เดือนละ ' + info.rate.toLocaleString('th-TH') + ' บาท',
+    '',
+    'รายชื่อนักเรียนที่ยังค้างชำระ (' + info.unpaid.length + ' คน):'
+  ];
+  info.unpaid.forEach(function(s, i){
+    lines.push((i + 1) + '. ' + (s.rollNo ? 'เลขที่ ' + s.rollNo + ' ' : '') + s.name + ' — ' + info.rate.toLocaleString('th-TH') + ' บาท' + (s.route ? ' (สาย ' + s.route + ')' : ''));
+  });
+  lines.push('');
+  lines.push('หากผู้ปกครองท่านใดชำระแล้วแต่ยังไม่ได้อัปเดต สามารถแจ้งครูประจำชั้นได้เลยนะครับ ขอบพระคุณมากครับ 🚌');
+  copyTextWithToast(lines.join('\n'), 'คัดลอกข้อความแจ้งเตือนค้างชำระ ห้อง ' + grade + ' แล้ว ✓');
+}
+
+function exportCurrentClassRemindLine(){
+  var months = STATE.monthList || [];
+  var rate = farePerMonth();
+  var c = ctx();
+  var unpaidList = [];
+  Object.keys(STATE.gridStudents || {}).forEach(function(sid){
+    var st = STATE.gridStudents[sid];
+    if(!st || !st.rides) return;
+    var am = (st.activeMonths && st.activeMonths.length) ? st.activeMonths : months;
+    var owedMonths = am.filter(function(m){ return !(st.months && st.months[m]); });
+    if(owedMonths.length){
+      unpaidList.push({ rollNo: st.rollNo || 0, name: st.name, owedMonths: owedMonths, amount: owedMonths.length * rate });
+    }
+  });
+  unpaidList.sort(function(a, b){ return (a.rollNo - b.rollNo) || String(a.name).localeCompare(String(b.name), 'th'); });
+  if(!unpaidList.length){ toast('ห้อง ' + STATE.curGrade + ' ชำระครบทุกคนแล้ว ✓'); return; }
+  var lines = [
+    'เรียนผู้ปกครองนักเรียนห้อง ' + STATE.curGrade + ' ที่เคารพ 🙏',
+    'ขออนุญาตแจ้งสรุปยอดค้างชำระค่ารถรับ-ส่งนักเรียน เทอม ' + c.term + '/' + c.year + ' (เดือนละ ' + rate.toLocaleString('th-TH') + ' บาท)',
+    ''
+  ];
+  unpaidList.forEach(function(s, i){
+    lines.push((i + 1) + '. ' + (s.rollNo ? 'เลขที่ ' + s.rollNo + ' ' : '') + s.name + ' — ค้าง ' + s.owedMonths.length + ' เดือน (' + s.owedMonths.join(', ') + ') = ' + s.amount.toLocaleString('th-TH') + ' บาท');
+  });
+  lines.push('');
+  lines.push('หากชำระแล้วสามารถแจ้งครูประจำชั้นเพื่ออัปเดตข้อมูลได้เลยนะครับ ขอบพระคุณครับ 🚌');
+  copyTextWithToast(lines.join('\n'), 'คัดลอกแจ้งเตือนค้างชำระทั้งเทอม ห้อง ' + STATE.curGrade + ' แล้ว ✓');
+}
+
+function fallbackCopy(text, okMsg){
   var ta = document.createElement('textarea');
   ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); toast('คัดลอกข้อความส่ง LINE ห้อง ' + grade + ' แล้ว ✓'); }
+  try { document.execCommand('copy'); toast(okMsg || 'คัดลอกข้อความแล้ว ✓'); }
   catch(e){ toast('คัดลอกไม่สำเร็จ', true); }
   document.body.removeChild(ta);
 }
@@ -1580,6 +1747,11 @@ document.getElementById('selYear').addEventListener('change', onYearChange);
 document.getElementById('selTerm').addEventListener('change', reloadActive);
 document.getElementById('btnRefresh').addEventListener('click', forceRefresh);
 document.getElementById('btnBackGrades').addEventListener('click', backToGrades);
+var btnCopyRemind = document.getElementById('btnCopyClassRemind');
+if(btnCopyRemind) btnCopyRemind.addEventListener('click', exportCurrentClassRemindLine);
+document.addEventListener('click', function(e){
+  if(e.target && e.target.closest && e.target.closest('[data-retry-bootstrap]')) forceRefresh();
+});
 
 document.getElementById('gradeCards').addEventListener('click', function(e){
   var card = e.target.closest('[data-open-grade]');
@@ -1608,6 +1780,7 @@ document.getElementById('monthCards').addEventListener('click', function(e){
   if(!b) return;
   var kind = b.dataset.export, grade = b.dataset.grade;
   if(kind === 'line') exportRoomLine(grade);
+  else if(kind === 'remind') exportRoomRemindLine(grade);
   else if(kind === 'png') exportRoomPng(grade);
   else if(kind === 'csv') exportRoomCsv(grade);
 });

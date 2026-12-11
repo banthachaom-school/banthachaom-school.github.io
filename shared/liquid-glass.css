@@ -163,6 +163,8 @@ html { scrollbar-color: rgba(94, 140, 58, 0.35) transparent; }
 }
 @media (max-width: 767px) {
   :root { --lg-blur: 15px; --lg-blur-strong: 15px; }
+  body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .table-scroll, .table-wrap, .table-shell { -webkit-overflow-scrolling: touch; }
 }
 @supports not (backdrop-filter: blur(1px)) {
   .lg-glass, .lg-glass-strong { background: var(--lg-canvas-solid); }
