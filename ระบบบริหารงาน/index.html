@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261211-upgrades">
+<link rel="stylesheet" href="./css/styles.css?v=20261211-basket">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -316,6 +316,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <button class="tab-btn" data-ptab2="จัดจ้าง">จัดจ้าง</button>
       </div>
       <div id="proc-health-banner"></div>
+      <div id="proc-withdraw-basket"></div>
       <div class="table-card" id="proc-table-card">
         <div class="table-meta">
           <span class="meta-txt" id="proc-info">—</span>
@@ -327,6 +328,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <div class="table-scroll">
         <table>
           <thead><tr>
+            <th class="bu-chk-th"><input type="checkbox" id="proc-chk-page" title="เลือกทุกรายการรอเบิกในหน้านี้" aria-label="เลือกทุกรายการรอเบิกในหน้านี้"></th>
             <th>ลำดับ</th><th>ประเภท</th><th>รายการ</th><th>โครงการ</th>
             <th>ผู้รับผิดชอบ</th><th>งบประมาณ</th><th>วันที่รายงาน</th>
             <th class="r">วงเงิน (บาท)</th><th>สถานะ</th><th>เลขใบเบิก</th><th></th>
@@ -1352,6 +1354,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   </div>
 </div>
 
+<div id="bu-print-slip" class="bu-print-only" aria-hidden="true"></div>
 <div id="toast"></div>
 
 <dialog id="project-owners-dialog" aria-labelledby="project-owners-title">
@@ -1371,10 +1374,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
-<script src="./js/budget-upgrades.js?v=20261211-upgrades"></script>
+<script src="./js/budget-upgrades.js?v=20261211-basket"></script>
 <script src="./js/dashboard.js?v=20261211-upgrades"></script>
 <script src="./js/projects.js?v=20261205-budget"></script>
-<script src="./js/procurement.js?v=20261211-val"></script>
+<script src="./js/procurement.js?v=20261211-basket"></script>
 <script src="./js/procurement-docgen.js"></script>
 <script src="./js/procurement-detail.js?v=20261205-budget"></script>
 <script src="./js/finance.js?v=20261211-val"></script>

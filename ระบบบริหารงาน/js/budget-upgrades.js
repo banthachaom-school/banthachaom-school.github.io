@@ -266,7 +266,347 @@
     if (printBtn) printBtn.addEventListener('click', function () { global.print(); });
   }
 
-  function renderProcurementMobileCards(container, pageRows) {
+  // ---- Pending Withdraw Selection Basket (for Finance Handoff) ----
+  var basketSelectedIds = new Set();
+  var basketYearId = null;
+  var basketCollapsed = false;
+
+  function syncPendingYear(yearId, procItems) {
+    var yr = yearId == null ? '' : String(yearId);
+    if (basketYearId !== null && basketYearId !== yr) {
+      basketSelectedIds.clear();
+    }
+    basketYearId = yr;
+    if (Array.isArray(procItems)) {
+      var validUnpaid = new Set();
+      procItems.forEach(function (i) {
+        if (i && i.withdraw_status !== 'เบิกแล้ว') validUnpaid.add(String(i.id));
+      });
+      Array.from(basketSelectedIds).forEach(function (id) {
+        if (!validUnpaid.has(id)) basketSelectedIds.delete(id);
+      });
+    }
+  }
+
+  function isPendingSelected(id) {
+    return basketSelectedIds.has(String(id));
+  }
+
+  function togglePendingSelect(id, checked) {
+    var key = String(id);
+    if (checked) basketSelectedIds.add(key);
+    else basketSelectedIds.delete(key);
+  }
+
+  function selectAllPending(items) {
+    (items || []).forEach(function (i) {
+      if (i && i.withdraw_status !== 'เบิกแล้ว') basketSelectedIds.add(String(i.id));
+    });
+  }
+
+  function clearPendingSelection() {
+    basketSelectedIds.clear();
+  }
+
+  function computeWithdrawBasket(procItems, selectedIds) {
+    var idSet = selectedIds instanceof Set
+      ? selectedIds
+      : new Set(Array.isArray(selectedIds) ? selectedIds.map(String) : []);
+    var picked = (Array.isArray(procItems) ? procItems : []).filter(function (i) {
+      return i && i.withdraw_status !== 'เบิกแล้ว' && idSet.has(String(i.id));
+    });
+    var totalAmount = 0;
+    var bySourceMap = {};
+    var missingProjectCount = 0;
+    var missingSourceCount = 0;
+
+    picked.forEach(function (i) {
+      var amt = Number(i.amount || 0);
+      totalAmount += amt;
+      var rawSrc = String(i.budget_source || '').trim();
+      var src = rawSrc || 'ยังไม่ระบุแหล่งงบ';
+      if (!rawSrc) missingSourceCount++;
+      if (!i.project_id) missingProjectCount++;
+      if (!bySourceMap[src]) bySourceMap[src] = { source: src, amount: 0, count: 0, missing: !rawSrc };
+      bySourceMap[src].amount += amt;
+      bySourceMap[src].count++;
+    });
+
+    var bySource = Object.keys(bySourceMap).map(function (k) { return bySourceMap[k]; })
+      .sort(function (a, b) { return b.amount - a.amount; });
+
+    return {
+      items: picked,
+      count: picked.length,
+      totalAmount: totalAmount,
+      bySource: bySource,
+      missingProjectCount: missingProjectCount,
+      missingSourceCount: missingSourceCount,
+      readyCount: picked.length - missingProjectCount
+    };
+  }
+
+  function buildWithdrawLineText(yearLabel, basket) {
+    var b = basket || { items: [], count: 0, totalAmount: 0, bySource: [], missingProjectCount: 0 };
+    var todayStr = '';
+    try {
+      todayStr = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date());
+    } catch (_) {
+      todayStr = '';
+    }
+    var lines = [
+      '📋 สรุปรายการรอเบิกส่งการเงิน — โรงเรียนบ้านท่าชะอม',
+      'ปีงบประมาณ ' + String(yearLabel || '—') + (todayStr ? (' · วันที่ ' + todayStr) : ''),
+      'รวมทั้งหมด ' + b.count + ' รายการ · ยอดรวม ' + fmtMoney(b.totalAmount) + ' บาท',
+      ''
+    ];
+    if (b.bySource.length) {
+      lines.push('💰 แยกตามแหล่งงบประมาณ:');
+      b.bySource.forEach(function (s) {
+        lines.push('• ' + s.source + ' (' + s.count + ' รายการ): ' + fmtMoney(s.amount) + ' บาท');
+      });
+      lines.push('');
+    }
+    lines.push('📦 รายละเอียดรายการ:');
+    b.items.forEach(function (i, idx) {
+      var proj = (i.projects && i.projects.name) || '⚠ ยังไม่ผูกโครงการ';
+      var src = String(i.budget_source || '').trim() || 'ยังไม่ระบุแหล่งงบ';
+      lines.push(
+        (idx + 1) + '. [จ.' + (i.seq || '-') + ' ' + (i.type || '') + '] ' + (i.title || '') +
+        ' — ' + fmtMoney(i.amount) + ' บ. (' + src + ' | โครงการ: ' + proj +
+        (i.person ? ' | ผู้รับผิดชอบ: ' + i.person : '') + ')'
+      );
+    });
+    if (b.missingProjectCount > 0) {
+      lines.push('');
+      lines.push('⚠ หมายเหตุ: มี ' + b.missingProjectCount + ' รายการที่ยังไม่ผูกโครงการ (ต้องผูกโครงการก่อนเบิกจ่าย)');
+    }
+    return lines.join('\n');
+  }
+
+  function printWithdrawSlip(yearLabel, basket) {
+    var slipEl = global.document && global.document.getElementById('bu-print-slip');
+    if (!slipEl || !basket || !basket.count) return;
+    var todayStr = '';
+    try {
+      todayStr = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+    } catch (_) {}
+
+    var srcRows = basket.bySource.map(function (s) {
+      return '<tr><td>' + esc(s.source) + '</td><td style="text-align:center">' + s.count + '</td><td style="text-align:right;font-weight:700">' + fmtMoney(s.amount) + '</td></tr>';
+    }).join('');
+
+    var itemRows = basket.items.map(function (i, idx) {
+      var proj = (i.projects && i.projects.name) || 'ยังไม่ผูกโครงการ';
+      var src = String(i.budget_source || '').trim() || 'ยังไม่ระบุแหล่งงบ';
+      return '<tr>' +
+        '<td style="text-align:center">' + (idx + 1) + '</td>' +
+        '<td style="text-align:center">จ.' + esc(i.seq) + '</td>' +
+        '<td>' + esc(i.type) + '</td>' +
+        '<td><strong>' + esc(i.title) + '</strong><div style="font-size:11px;color:#444">โครงการ: ' + esc(proj) + '</div></td>' +
+        '<td>' + esc(src) + '</td>' +
+        '<td>' + esc(i.person || '—') + '</td>' +
+        '<td style="text-align:right;font-weight:700">' + fmtMoney(i.amount) + '</td>' +
+      '</tr>';
+    }).join('');
+
+    slipEl.innerHTML =
+      '<div class="bu-slip-doc">' +
+        '<div class="bu-slip-head">' +
+          '<h2>ใบสรุปรายการพัสดุรอเบิกส่งฝ่ายการเงิน</h2>' +
+          '<div>โรงเรียนบ้านท่าชะอม · ปีงบประมาณ ' + esc(yearLabel || '—') + (todayStr ? (' · พิมพ์เมื่อ ' + esc(todayStr)) : '') + '</div>' +
+        '</div>' +
+        '<table class="bu-slip-table">' +
+          '<thead><tr><th>ที่</th><th>ลำดับ</th><th>ประเภท</th><th>รายการ / โครงการ</th><th>แหล่งงบ</th><th>ผู้รับผิดชอบ</th><th style="text-align:right">วงเงิน (บาท)</th></tr></thead>' +
+          '<tbody>' + itemRows + '</tbody>' +
+          '<tfoot><tr><td colspan="6" style="text-align:right;font-weight:700">รวมทั้งสิ้น (' + basket.count + ' รายการ)</td><td style="text-align:right;font-weight:700">' + fmtMoney(basket.totalAmount) + '</td></tr></tfoot>' +
+        '</table>' +
+        '<h3 class="bu-slip-sub">สรุปยอดแยกตามแหล่งงบประมาณ</h3>' +
+        '<table class="bu-slip-table bu-slip-src-table">' +
+          '<thead><tr><th>แหล่งงบประมาณ</th><th style="text-align:center">จำนวน (รายการ)</th><th style="text-align:right">ยอดรวม (บาท)</th></tr></thead>' +
+          '<tbody>' + srcRows + '</tbody>' +
+        '</table>' +
+        '<div class="bu-slip-signs">' +
+          '<div><div class="bu-sign-line"></div><div>ลงชื่อ ....................................................</div><div>เจ้าหน้าที่พัสดุ (ผู้ส่งเรื่องเบิก)</div></div>' +
+          '<div><div class="bu-sign-line"></div><div>ลงชื่อ ....................................................</div><div>เจ้าหน้าที่การเงิน (ผู้รับเรื่องเบิก)</div></div>' +
+        '</div>' +
+      '</div>';
+
+    global.document.body.classList.add('bu-printing-slip');
+    var cleanup = function () {
+      global.document.body.classList.remove('bu-printing-slip');
+      global.removeEventListener('afterprint', cleanup);
+    };
+    global.addEventListener('afterprint', cleanup);
+    global.print();
+    setTimeout(cleanup, 1500);
+  }
+
+  function renderWithdrawBasketInto(el, yearLabel, allProcItems, filteredRows, opts) {
+    if (!el) return;
+    var options = opts || {};
+    var onChange = typeof options.onChange === 'function' ? options.onChange : function () {};
+    var canEditProc = Boolean(options.canEditProc);
+    var canWithdrawFn = typeof options.canWithdraw === 'function' ? options.canWithdraw : function () { return false; };
+
+    var allUnpaid = (allProcItems || []).filter(function (i) { return i && i.withdraw_status !== 'เบิกแล้ว'; });
+    var filteredUnpaid = (filteredRows || []).filter(function (i) { return i && i.withdraw_status !== 'เบิกแล้ว'; });
+    var basket = computeWithdrawBasket(allProcItems, basketSelectedIds);
+
+    if (!allUnpaid.length) {
+      el.innerHTML = '';
+      return;
+    }
+
+    var allUnpaidSum = allUnpaid.reduce(function (s, i) { return s + Number(i.amount || 0); }, 0);
+
+    var barHtml =
+      '<div class="bu-basket-bar">' +
+        '<div class="bu-basket-bar-info">' +
+          '<strong>🧾 ส่งเบิกให้การเงิน:</strong> ' +
+          '<span>รอเบิกทั้งหมด ' + allUnpaid.length + ' รายการ (' + fmtMoney(allUnpaidSum) + ' บ.)</span>' +
+          (basket.count ? (' · <strong class="bu-basket-picked">เลือกแล้ว ' + basket.count + ' รายการ</strong>') : '') +
+        '</div>' +
+        '<div class="bu-basket-bar-actions">' +
+          '<button type="button" class="bu-btn bu-btn-primary" id="bu-select-all-pending">☑ เลือกที่รอเบิก' + (filteredUnpaid.length !== allUnpaid.length ? ('ตามตัวกรอง (' + filteredUnpaid.length + ')') : ('ทั้งหมด (' + allUnpaid.length + ')')) + '</button>' +
+          (basket.count ? '<button type="button" class="bu-btn" id="bu-clear-pending">ล้างที่เลือก</button>' : '') +
+        '</div>' +
+      '</div>';
+
+    var cardHtml = '';
+    if (basket.count > 0) {
+      var srcChips = basket.bySource.map(function (s) {
+        return '<div class="bu-src-item' + (s.missing ? ' bu-src-warn' : '') + '">' +
+          '<strong>' + (s.missing ? '⚠ ' : '') + esc(s.source) + '</strong>' +
+          '<span>' + s.count + ' รายการ · ' + fmtMoney(s.amount) + ' บ.</span>' +
+        '</div>';
+      }).join('');
+
+      var itemRows = basket.items.map(function (i) {
+        var projName = (i.projects && i.projects.name) || '';
+        var srcName = String(i.budget_source || '').trim() || 'ยังไม่ระบุแหล่งงบ';
+        var canPay = Boolean(i.project_id) && canWithdrawFn(i);
+        var actBtn = !i.project_id
+          ? (canEditProc
+            ? '<button type="button" class="bu-mini-btn bu-mini-warn" data-bu-basket-edit="' + esc(i.id) + '">⚠ ใส่โครงการ</button>'
+            : '<span class="bu-chip bu-chip-warn">⚠ ยังไม่ผูกโครงการ</span>')
+          : (canPay
+            ? '<button type="button" class="bu-mini-btn bu-mini-pay" data-bu-basket-pay="' + esc(i.id) + '">💰 เบิกจ่าย</button>'
+            : '<span class="bu-chip bu-chip-muted">รอการเงินเบิก</span>');
+        return '<div class="bu-basket-item">' +
+          '<div class="bu-basket-item-main">' +
+            '<div class="bu-basket-item-top">' +
+              '<span class="bu-seq">จ.' + esc(i.seq) + '</span>' +
+              '<span class="badge ' + (i.type === 'จัดซื้อ' ? 'b-buy' : 'b-hire') + '">' + esc(i.type) + '</span>' +
+              '<strong class="bu-basket-item-title">' + esc(i.title) + '</strong>' +
+            '</div>' +
+            '<div class="bu-basket-item-meta">' +
+              '<span>📁 ' + esc(projName || 'ยังไม่ผูกโครงการ') + '</span>' +
+              '<span>💳 ' + esc(srcName) + '</span>' +
+              (i.person ? ('<span>👤 ' + esc(i.person) + '</span>') : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="bu-basket-item-right">' +
+            '<strong class="bu-basket-item-amt">' + fmtMoney(i.amount) + ' บ.</strong>' +
+            '<div class="bu-basket-item-btns">' +
+              actBtn +
+              '<button type="button" class="bu-mini-rm" data-bu-basket-rm="' + esc(i.id) + '" aria-label="เอาออกจากชุดเบิก" title="เอาออก">✕</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      cardHtml =
+        '<section class="bu-basket-card" aria-label="การ์ดสรุปยอดส่งเบิกให้การเงิน">' +
+          '<div class="bu-basket-head">' +
+            '<div>' +
+              '<div class="bu-basket-eyebrow">📋 การ์ดสรุปยอดส่งเบิกให้การเงิน (' + basket.count + ' รายการ)</div>' +
+              '<div class="bu-basket-total">' + fmtMoney(basket.totalAmount) + ' <span>บาท</span></div>' +
+            '</div>' +
+            '<div class="bu-basket-head-actions">' +
+              '<button type="button" class="bu-btn" id="bu-basket-toggle-body">' + (basketCollapsed ? '▼ แสดงรายการ' : '▲ ย่อรายการ') + '</button>' +
+              '<button type="button" class="bu-btn" id="bu-basket-copy-line">📋 คัดลอกส่ง LINE</button>' +
+              '<button type="button" class="bu-btn bu-btn-primary" id="bu-basket-print-slip">🖨️ พิมพ์ใบสรุป A4</button>' +
+            '</div>' +
+          '</div>' +
+          '<div id="bu-basket-copy-msg" role="status" aria-live="polite" class="bu-basket-msg"></div>' +
+          (basket.missingProjectCount > 0
+            ? '<div class="bu-basket-warn-strip">⚠ มี ' + basket.missingProjectCount + ' รายการที่ยังไม่ผูกโครงการ — กรุณาผูกโครงการก่อนกดเบิกจ่าย</div>'
+            : '') +
+          '<div class="bu-src-grid">' + srcChips + '</div>' +
+          '<div class="bu-basket-list"' + (basketCollapsed ? ' hidden' : '') + '>' + itemRows + '</div>' +
+        '</section>';
+    }
+
+    el.innerHTML = barHtml + cardHtml;
+
+    var selAllBtn = el.querySelector('#bu-select-all-pending');
+    if (selAllBtn) {
+      selAllBtn.addEventListener('click', function () {
+        selectAllPending(filteredUnpaid.length ? filteredUnpaid : allUnpaid);
+        basketCollapsed = false;
+        onChange();
+      });
+    }
+    var clearBtn = el.querySelector('#bu-clear-pending');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        clearPendingSelection();
+        onChange();
+      });
+    }
+    var toggleBtn = el.querySelector('#bu-basket-toggle-body');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', function () {
+        basketCollapsed = !basketCollapsed;
+        onChange();
+      });
+    }
+    var copyBtn = el.querySelector('#bu-basket-copy-line');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var text = buildWithdrawLineText(yearLabel, basket);
+        var msg = el.querySelector('#bu-basket-copy-msg');
+        if (global.navigator && global.navigator.clipboard && global.navigator.clipboard.writeText) {
+          global.navigator.clipboard.writeText(text).then(function () {
+            if (msg) msg.textContent = '✅ คัดลอกสรุปส่ง LINE การเงินเรียบร้อยแล้ว';
+          }).catch(function () {
+            if (msg) msg.textContent = 'คัดลอกอัตโนมัติไม่ได้ กรุณาลองกดอีกครั้ง';
+          });
+        } else if (msg) {
+          msg.textContent = 'เบราว์เซอร์ไม่รองรับการคัดลอกอัตโนมัติ';
+        }
+      });
+    }
+    var printBtn = el.querySelector('#bu-basket-print-slip');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () {
+        printWithdrawSlip(yearLabel, basket);
+      });
+    }
+    el.querySelectorAll('[data-bu-basket-rm]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        togglePendingSelect(btn.getAttribute('data-bu-basket-rm'), false);
+        onChange();
+      });
+    });
+    el.querySelectorAll('[data-bu-basket-edit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (typeof global.editProc === 'function') global.editProc(btn.getAttribute('data-bu-basket-edit'));
+      });
+    });
+    el.querySelectorAll('[data-bu-basket-pay]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var id = btn.getAttribute('data-bu-basket-pay');
+        var item = basket.items.find(function (x) { return String(x.id) === String(id); });
+        if (item && typeof global.toggleStatus === 'function') {
+          global.toggleStatus(item.id, item.withdraw_status);
+        }
+      });
+    });
+  }
+
+  function renderProcurementMobileCards(container, pageRows, onSelectToggle) {
     if (!container) return;
     if (!pageRows || !pageRows.length) {
       container.innerHTML = '<div class="no-data">ไม่พบรายการพัสดุ</div>';
@@ -275,9 +615,15 @@
     container.innerHTML = pageRows.map(function (i) {
       var isDone = i.withdraw_status === 'เบิกแล้ว';
       var doc = evaluateDocReadiness(i);
-      return '<article class="bu-mob-card">' +
+      var checked = !isDone && isPendingSelected(i.id);
+      return '<article class="bu-mob-card' + (checked ? ' bu-mob-card-picked' : '') + '">' +
         '<div class="bu-mob-top">' +
-          '<div class="bu-mob-tags"><span class="bu-seq">จ.' + esc(i.seq) + '</span><span class="badge ' + (i.type === 'จัดซื้อ' ? 'b-buy' : 'b-hire') + '">' + esc(i.type) + '</span></div>' +
+          '<div class="bu-mob-tags">' +
+            (!isDone
+              ? '<label class="bu-mob-chk"><input type="checkbox" data-bu-pick="' + esc(i.id) + '"' + (checked ? ' checked' : '') + ' aria-label="เลือกส่งเบิก จ.' + esc(i.seq) + '"><span>ส่งเบิก</span></label>'
+              : '') +
+            '<span class="bu-seq">จ.' + esc(i.seq) + '</span><span class="badge ' + (i.type === 'จัดซื้อ' ? 'b-buy' : 'b-hire') + '">' + esc(i.type) + '</span>' +
+          '</div>' +
           '<button type="button" class="st-btn ' + (isDone ? 'st-done' : 'st-pend') + '" data-bu-act="toggle" data-id="' + esc(i.id) + '"><span class="st-dot ' + (isDone ? 'sd-done' : 'sd-pend') + '"></span>' + (isDone ? 'เบิกแล้ว' : 'รอเบิก') + '</button>' +
         '</div>' +
         '<h4 class="bu-mob-title">' + esc(i.title) + '</h4>' +
@@ -296,6 +642,13 @@
         '</div>' +
       '</article>';
     }).join('');
+
+    container.querySelectorAll('[data-bu-pick]').forEach(function (chk) {
+      chk.addEventListener('change', function () {
+        togglePendingSelect(chk.getAttribute('data-bu-pick'), chk.checked);
+        if (typeof onSelectToggle === 'function') onSelectToggle();
+      });
+    });
 
     container.querySelectorAll('[data-bu-act]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -316,8 +669,16 @@
     computeExecutiveSummary: computeExecutiveSummary,
     evaluateDocReadiness: evaluateDocReadiness,
     buildExecutiveCsv: buildExecutiveCsv,
+    computeWithdrawBasket: computeWithdrawBasket,
+    buildWithdrawLineText: buildWithdrawLineText,
+    syncPendingYear: syncPendingYear,
+    isPendingSelected: isPendingSelected,
+    togglePendingSelect: togglePendingSelect,
+    selectAllPending: selectAllPending,
+    clearPendingSelection: clearPendingSelection,
     renderHealthBannerInto: renderHealthBannerInto,
     renderExecutiveSummaryInto: renderExecutiveSummaryInto,
+    renderWithdrawBasketInto: renderWithdrawBasketInto,
     renderProcurementMobileCards: renderProcurementMobileCards
   };
 

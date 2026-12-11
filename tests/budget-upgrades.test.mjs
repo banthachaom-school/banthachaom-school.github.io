@@ -73,3 +73,46 @@ test('buildExecutiveCsv emits UTF-8 BOM, headers, and escaped cells', () => {
   assert.ok(csv.includes('คงเหลือใช้ได้จริง,11350.00'));
   assert.ok(csv.includes('"โครงการ ""ทดสอบ"", พิเศษ"'));
 });
+
+test('computeWithdrawBasket ignores paid items, groups by source, and flags missing project/source', () => {
+  const proc = [
+    ...SAMPLE_PROC,
+    { id: 'i5', seq: 5, title: 'จ้างซ่อมลำโพง', type: 'จัดจ้าง', project_id: 'p2', amount: 2200, withdraw_status: 'ยังไม่เบิก', budget_source: '', person: 'ครูกิตติ', projects: { name: 'โครงการกีฬา' } },
+  ];
+  // Select i1 (paid - must be excluded), i2 (unpaid, เงินอุดหนุน), i4 (unpaid, no project), i5 (unpaid, no source)
+  const b = upgrades.computeWithdrawBasket(proc, ['i1', 'i2', 'i4', 'i5']);
+  assert.equal(b.count, 3);
+  assert.equal(b.totalAmount, 3500 + 1650 + 2200);
+  assert.equal(b.missingProjectCount, 1);
+  assert.equal(b.missingSourceCount, 1);
+  assert.equal(b.readyCount, 2);
+  assert.equal(b.bySource.length, 2);
+  assert.equal(b.bySource[0].source, 'เงินอุดหนุน');
+  assert.equal(b.bySource[0].amount, 5150);
+  assert.equal(b.bySource[1].source, 'ยังไม่ระบุแหล่งงบ');
+  assert.equal(b.bySource[1].missing, true);
+
+  const lineText = upgrades.buildWithdrawLineText('2569', b);
+  assert.ok(lineText.includes('สรุปรายการรอเบิกส่งการเงิน'));
+  assert.ok(lineText.includes('7,350.00 บาท'));
+  assert.ok(lineText.includes('เงินอุดหนุน (2 รายการ): 5,150.00 บาท'));
+  assert.ok(lineText.includes('ยังไม่ผูกโครงการ'));
+});
+
+test('syncPendingYear clears selection on fiscal year change and prunes newly-paid items', () => {
+  upgrades.clearPendingSelection();
+  upgrades.syncPendingYear(4, SAMPLE_PROC);
+  upgrades.togglePendingSelect('i2', true);
+  upgrades.togglePendingSelect('i4', true);
+  assert.equal(upgrades.isPendingSelected('i2'), true);
+
+  // Mark i2 as paid -> syncPendingYear should prune i2 while keeping i4
+  const updated = SAMPLE_PROC.map(x => x.id === 'i2' ? { ...x, withdraw_status: 'เบิกแล้ว' } : x);
+  upgrades.syncPendingYear(4, updated);
+  assert.equal(upgrades.isPendingSelected('i2'), false);
+  assert.equal(upgrades.isPendingSelected('i4'), true);
+
+  // Switch fiscal year -> clears all
+  upgrades.syncPendingYear(5, updated);
+  assert.equal(upgrades.isPendingSelected('i4'), false);
+});

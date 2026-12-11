@@ -117,12 +117,24 @@ function renderProc(){
   const tbody=document.getElementById('proc-tbody');
   const tfoot=document.getElementById('proc-tfoot');
 
+  if(typeof BudgetUpgrades!=='undefined'){
+    BudgetUpgrades.syncPendingYear(CY, PROC);
+  }
+
   if(!rows.length){
     document.getElementById('proc-info').textContent='ไม่พบข้อมูล';
     document.getElementById('proc-mg').textContent=`✓ เบิกแล้ว 0`;
     document.getElementById('proc-ma').textContent=`⏳ รอ 0`;
-    tbody.innerHTML='<tr><td colspan="11" class="no-data">ไม่พบข้อมูล</td></tr>';
+    tbody.innerHTML='<tr><td colspan="12" class="no-data">ไม่พบข้อมูล</td></tr>';
     tfoot.innerHTML='';
+    if(typeof BudgetUpgrades!=='undefined'){
+      BudgetUpgrades.renderWithdrawBasketInto(document.getElementById('proc-withdraw-basket'), CYbe, PROC, [], {
+        onChange: renderProc,
+        canEditProc: canEditModule('procurement'),
+        canWithdraw: function(it){ return canEdit(it.projects?.teacher_name) || canEditModule('procurement') || canEditModule('finance'); }
+      });
+      BudgetUpgrades.renderProcurementMobileCards(document.getElementById('proc-mobile-cards'), [], renderProc);
+    }
     renderProcPagination(0, 0);
     return;
   }
@@ -141,9 +153,14 @@ function renderProc(){
   const sum=a=>a.reduce((s,i)=>s+Number(i.amount||0),0);
   tbody.innerHTML=pageRows.map(i=>{
     const isDone=i.withdraw_status==='เบิกแล้ว';
+    const isPicked=(!isDone && typeof BudgetUpgrades!=='undefined' && BudgetUpgrades.isPendingSelected(i.id));
     const docStatus=(typeof BudgetUpgrades!=='undefined')?BudgetUpgrades.evaluateDocReadiness(i):null;
     const docTag=docStatus?`<div class="bu-doc-inline ${docStatus.ready?'bu-doc-ok':'bu-doc-warn'}">${docStatus.ready?'✓ ':'⚠ '}${escHtml(docStatus.label)}</div>`:'';
-    return`<tr>
+    const chkCell=!isDone
+      ? `<td class="bu-chk-cell"><input type="checkbox" class="bu-chk" data-proc-pick="${escHtml(i.id)}"${isPicked?' checked':''} aria-label="เลือกส่งเบิก จ.${escHtml(i.seq)}"></td>`
+      : `<td class="bu-chk-cell"><span class="bu-chk-done" title="เบิกจ่ายแล้ว">✓</span></td>`;
+    return`<tr${isPicked?' class="bu-row-picked"':''}>
+      ${chkCell}
       <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">จ.${escHtml(i.seq)}</td>
       <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${escHtml(i.type)}</span></td>
       <td class="ink" style="max-width:220px">${escHtml(i.title)}${docTag}</td>
@@ -171,14 +188,37 @@ function renderProc(){
       if(btn.dataset.procAction==='detail') openDetailForm(item.id);
     });
   });
+  tbody.querySelectorAll('[data-proc-pick]').forEach(function(chk){
+    chk.addEventListener('change', function(){
+      if(typeof BudgetUpgrades!=='undefined'){
+        BudgetUpgrades.togglePendingSelect(chk.dataset.procPick, chk.checked);
+        renderProc();
+      }
+    });
+  });
+  const pageChk = document.getElementById('proc-chk-page');
+  if(pageChk && typeof BudgetUpgrades!=='undefined'){
+    const pageUnpaid = pageRows.filter(function(i){ return i.withdraw_status !== 'เบิกแล้ว'; });
+    pageChk.disabled = pageUnpaid.length === 0;
+    pageChk.checked = pageUnpaid.length > 0 && pageUnpaid.every(function(i){ return BudgetUpgrades.isPendingSelected(i.id); });
+    pageChk.onchange = function(){
+      pageUnpaid.forEach(function(i){ BudgetUpgrades.togglePendingSelect(i.id, pageChk.checked); });
+      renderProc();
+    };
+  }
   if(typeof BudgetUpgrades!=='undefined'){
     BudgetUpgrades.renderHealthBannerInto(document.getElementById('proc-health-banner'), PROJECTS, PROC);
-    BudgetUpgrades.renderProcurementMobileCards(document.getElementById('proc-mobile-cards'), pageRows);
+    BudgetUpgrades.renderWithdrawBasketInto(document.getElementById('proc-withdraw-basket'), CYbe, PROC, rows, {
+      onChange: renderProc,
+      canEditProc: canEditModule('procurement'),
+      canWithdraw: function(it){ return canEdit(it.projects?.teacher_name) || canEditModule('procurement') || canEditModule('finance'); }
+    });
+    BudgetUpgrades.renderProcurementMobileCards(document.getElementById('proc-mobile-cards'), pageRows, renderProc);
   }
 
   const ta=sum(rows), da=sum(rows.filter(i=>i.withdraw_status==='เบิกแล้ว')), pa=sum(rows.filter(i=>i.withdraw_status==='ยังไม่เบิก'));
   tfoot.innerHTML=`<tr class="sum-row">
-    <td colspan="7"><strong>รวม ${rows.length} รายการ</strong></td>
+    <td colspan="8"><strong>รวม ${rows.length} รายการ</strong></td>
     <td class="r"><strong>${fmt(ta)}</strong></td>
     <td colspan="3"><span style="color:var(--up);font-family:var(--mono);font-size:11px">✓ ${fmt(da)}</span> <span style="color:var(--muted)">·</span> <span style="color:var(--arc);font-family:var(--mono);font-size:11px">⏳ ${fmt(pa)}</span></td>
   </tr>`;
