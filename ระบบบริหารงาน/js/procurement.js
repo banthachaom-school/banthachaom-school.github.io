@@ -448,6 +448,10 @@ async function saveProcItem(){
     } else {
       if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
         if(newStatus==='เบิกแล้ว'){
+          if(!body.withdraw_no){
+            document.getElementById('pWithdrawNo')?.focus();
+            throw new Error('กรุณาระบุเลขที่ใบเบิกเมื่อตั้งสถานะเป็น เบิกแล้ว (หรือเลือกเป็น ยังไม่เบิก ก่อน)');
+          }
           const fund=matchFundCategory(body.budget_source);
           if(!fund) throw new Error('ระบุหมวดเงินไม่ได้ กรุณาบันทึกเป็นรอเบิกก่อนเลือกหมวดเงินในฟอร์มเบิก');
           const paidOn=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -484,7 +488,7 @@ async function saveProcItem(){
     } else if(String(e.message||'').includes('procurement_item_not_found')){
       alert('ไม่พบรายการพัสดุนี้แล้ว กรุณาโหลดข้อมูลใหม่');
     } else {
-      alert('บันทึกไม่ได้: '+e.message);
+      alert('บันทึกไม่ได้: '+(typeof friendlyBudgetError==='function'?friendlyBudgetError(e):e.message));
     }
   }finally{
     procurementSaving = false;

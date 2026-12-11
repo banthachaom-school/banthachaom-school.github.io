@@ -33,6 +33,7 @@ const BudgetActions = (() => {
     procurement_document_changed: 'ข้อมูลเอกสารเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่ก่อนบันทึก',
     payment_fund_unavailable: 'หมวดเงินนี้ใช้งานไม่ได้ กรุณาเลือกหมวดเงินที่เปิดใช้งาน',
     payment_date_outside_budget_year: 'วันที่จ่ายอยู่นอกปีงบประมาณของรายการ',
+    invalid_payment_fields: 'ข้อมูลการเบิกจ่ายไม่ครบถ้วน กรุณาตรวจวันที่ หมวดเงิน ที่เก็บเงิน จำนวนเงิน (ทศนิยมไม่เกิน 2 ตำแหน่ง) และเลขเอกสาร/เลขใบเบิก',
     budget_client_refresh_required: 'กรุณาโหลดหน้ารุ่นใหม่ก่อนบันทึก'
   };
   function requireSameProject() {

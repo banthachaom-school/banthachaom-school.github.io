@@ -709,8 +709,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <input class="fc" type="number" id="finAmount" min="0" step="0.01" placeholder="0.00">
       </div>
       <div class="fg">
-        <label>เลขเอกสาร</label>
-        <input class="fc" type="text" id="finDocNo" placeholder="เลขที่เอกสาร / ใบเสร็จ">
+        <label>เลขเอกสาร <span id="finDocNoReq" style="color:var(--arc);display:none">* (จำเป็นเมื่อเบิกพัสดุ)</span></label>
+        <input class="fc" type="text" id="finDocNo" placeholder="เช่น เลขใบเบิก / เลขที่ใบเสร็จ">
       </div>
       <div class="fg form-full">
         <label>รายละเอียด</label>
@@ -1367,17 +1367,17 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
 <script src="../js/school-auth.js?v=20261206-pending-details"></script>
 <script src="./js/config.js?v=20261205-budget"></script>
-<script src="./js/budget-actions.js?v=20261206-pending-details"></script>
+<script src="./js/budget-actions.js?v=20261211-val"></script>
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
 <script src="./js/budget-upgrades.js?v=20261211-upgrades"></script>
 <script src="./js/dashboard.js?v=20261211-upgrades"></script>
 <script src="./js/projects.js?v=20261205-budget"></script>
-<script src="./js/procurement.js?v=20261211-upgrades"></script>
+<script src="./js/procurement.js?v=20261211-val"></script>
 <script src="./js/procurement-docgen.js"></script>
 <script src="./js/procurement-detail.js?v=20261205-budget"></script>
-<script src="./js/finance.js?v=20261208-withdraw"></script>
+<script src="./js/finance.js?v=20261211-val"></script>
 <script src="./js/finance-calc.js"></script>
 <script src="./js/staff.js?v=20261205-budget"></script>
 <script src="./js/vendors.js?v=20261205-budget"></script>

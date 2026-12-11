@@ -229,12 +229,33 @@ function financeRowInYear(rows,id,yearId){
 }
 
 function syncFinanceProjectFromProcurement(){
+  syncFinDocNoRequiredHint();
   const procurement = document.getElementById('finProcItem').value;
   if(!procurement || financeFormYear!==CY) return;
   const item=financeRowInYear(PROC,procurement,financeFormYear);
   if(item?.project_id && financeRowInYear(PROJECTS,item.project_id,financeFormYear)){
     document.getElementById('finProject').value=item.project_id;
   }
+}
+
+function syncFinDocNoRequiredHint(){
+  var req = document.getElementById('finDocNoReq');
+  if(!req) return;
+  var type = document.getElementById('finType')?.value;
+  var procVal = document.getElementById('finProcItem')?.value;
+  var need = Boolean(procurementWithdrawal || (type === 'จ่าย' && procVal));
+  req.style.display = need ? 'inline' : 'none';
+}
+
+function friendlyBudgetError(err){
+  var msg = String(err && err.message ? err.message : err || '');
+  if(msg.includes('invalid_payment_fields')) return 'ข้อมูลการเบิกจ่ายไม่ครบถ้วน กรุณาตรวจสอบ: วันที่, หมวดเงิน, ที่เก็บเงิน, จำนวนเงิน (ทศนิยมไม่เกิน 2 ตำแหน่ง) และเลขเอกสาร/เลขใบเบิก';
+  if(msg.includes('payment_date_outside_budget_year')) return 'วันที่เบิกจ่ายอยู่นอกช่วงปีงบประมาณที่เลือก (1 ต.ค. – 30 ก.ย.) กรุณาตรวจสอบวันที่อีกครั้ง';
+  if(msg.includes('payment_fund_unavailable')) return 'หมวดเงินที่เลือกไม่พร้อมใช้งาน กรุณาเลือกหมวดเงินใหม่';
+  if(msg.includes('procurement_payment_state_changed')) return 'ข้อมูลรายการถูกแก้ไขระหว่างทำรายการ กรุณารีเฟรชแล้วลองใหม่';
+  if(msg.includes('linked_payment_requires_review')) return 'รายการนี้มีข้อมูลการเบิกจ่ายเชื่อมอยู่ กรุณาแก้ไขผ่านหน้าการเงิน';
+  if(msg.includes('budget_project_required')) return 'กรุณาผูกโครงการให้รายการพัสดุนี้ก่อนทำรายการเบิกจ่าย';
+  return msg;
 }
 
 // แสดง/ซ่อน finProcGroup ตาม transaction type
@@ -249,6 +270,7 @@ function toggleFinProcGroup(){
     group.style.display = 'none';
     document.getElementById('finProcItem').value = '';
   }
+  syncFinDocNoRequiredHint();
 }
 
 // เติม dropdown รายการพัสดุ กรองตาม project ที่เลือก (ถ้ามี)
@@ -365,6 +387,7 @@ function openFinanceForm(id){
       // procurement link
       toggleFinProcGroup();
       if(tx.procurement_id) document.getElementById('finProcItem').value = tx.procurement_id;
+      syncFinDocNoRequiredHint();
     }
   } else {
     // mode: add
@@ -372,7 +395,8 @@ function openFinanceForm(id){
     document.getElementById('finDate').value    = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     setFinType('รับ');
     document.getElementById('finFund').value    = '';
-    document.getElementById('finHolding').value = localStorage.getItem('fin_last_holding')||'เงินฝากธนาคาร';
+    var savedHolding = localStorage.getItem('fin_last_holding');
+    document.getElementById('finHolding').value = ['เงินสด','เงินฝากธนาคาร','เงินฝากส่วนราชการผู้เบิก'].includes(savedHolding) ? savedHolding : 'เงินฝากธนาคาร';
     document.getElementById('finAmount').value  = '';
     document.getElementById('finDocNo').value   = '';
     document.getElementById('finDesc').value    = '';
@@ -403,6 +427,7 @@ function openBudgetWithdrawal(item){
   document.getElementById('finAmount').value=item.amount;
   document.getElementById('finDesc').value=item.title;
   setWithdrawalControlsLocked(true);
+  syncFinDocNoRequiredHint();
   document.getElementById('finDocNo').focus();
 }
 
@@ -477,10 +502,23 @@ async function saveFinanceTransaction(keepOpen){
 
   if(!date)                      return alert('กรุณาเลือกวันที่');
   if(!fundId)                    return alert('กรุณาเลือกหมวดเงิน');
+  if(!['เงินสด','เงินฝากธนาคาร','เงินฝากส่วนราชการผู้เบิก'].includes(holding)){
+    document.getElementById('finHolding')?.focus();
+    return alert('กรุณาเลือกที่เก็บเงิน');
+  }
   if(isNaN(amount)||amount<=0)   return alert('กรุณาระบุจำนวนเงินที่ถูกต้อง');
+  if(Math.round(amount*100)/100 !== amount){
+    document.getElementById('finAmount')?.focus();
+    return alert('จำนวนเงินต้องมีทศนิยมไม่เกิน 2 ตำแหน่ง');
+  }
 
   const previous = editId ? financeRowInYear(FINANCE_TRANSACTIONS,editId,financeFormYear) : null;
   if(editId&&!previous) return alert('รายการเดิมไม่อยู่ในปีงบที่เลือก กรุณาโหลดข้อมูลใหม่');
+  const willBeLinked = useBudgetApi && (procurementWithdrawal || procId || previous?.procurement_id);
+  if(willBeLinked && !docNo){
+    document.getElementById('finDocNo')?.focus();
+    return alert('กรุณาระบุเลขเอกสาร / เลขใบเบิก ก่อนบันทึกการเบิกจ่ายพัสดุ');
+  }
   if(procId){
     const item=financeRowInYear(PROC,procId,financeFormYear);
     if(!item) return alert('รายการพัสดุไม่อยู่ในปีงบที่เลือก กรุณาเลือกใหม่');
@@ -578,7 +616,7 @@ async function saveFinanceTransaction(keepOpen){
       closeFinanceForm();
     }
   }catch(e){
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    alert('บันทึกไม่สำเร็จ: '+friendlyBudgetError(e));
   }finally{
     financeSaving = false;
     hide('loadingOverlay');
