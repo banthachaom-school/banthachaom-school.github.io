@@ -141,10 +141,12 @@ function renderProc(){
   const sum=a=>a.reduce((s,i)=>s+Number(i.amount||0),0);
   tbody.innerHTML=pageRows.map(i=>{
     const isDone=i.withdraw_status==='เบิกแล้ว';
+    const docStatus=(typeof BudgetUpgrades!=='undefined')?BudgetUpgrades.evaluateDocReadiness(i):null;
+    const docTag=docStatus?`<div class="bu-doc-inline ${docStatus.ready?'bu-doc-ok':'bu-doc-warn'}">${docStatus.ready?'✓ ':'⚠ '}${escHtml(docStatus.label)}</div>`:'';
     return`<tr>
       <td style="font-family:var(--mono);font-size:12px;color:var(--muted)">จ.${escHtml(i.seq)}</td>
       <td><span class="badge ${i.type==='จัดซื้อ'?'b-buy':'b-hire'}">${escHtml(i.type)}</span></td>
-      <td class="ink" style="max-width:220px">${escHtml(i.title)}</td>
+      <td class="ink" style="max-width:220px">${escHtml(i.title)}${docTag}</td>
       <td style="font-size:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escHtml(i.projects?.name||'—')}</td>
       <td>${escHtml(i.person||'—')}</td>
       <td style="font-size:12px;color:var(--muted)">${escHtml(i.budget_source||'—')}</td>
@@ -169,6 +171,10 @@ function renderProc(){
       if(btn.dataset.procAction==='detail') openDetailForm(item.id);
     });
   });
+  if(typeof BudgetUpgrades!=='undefined'){
+    BudgetUpgrades.renderHealthBannerInto(document.getElementById('proc-health-banner'), PROJECTS, PROC);
+    BudgetUpgrades.renderProcurementMobileCards(document.getElementById('proc-mobile-cards'), pageRows);
+  }
 
   const ta=sum(rows), da=sum(rows.filter(i=>i.withdraw_status==='เบิกแล้ว')), pa=sum(rows.filter(i=>i.withdraw_status==='ยังไม่เบิก'));
   tfoot.innerHTML=`<tr class="sum-row">

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261209-liquid-glass">
+<link rel="stylesheet" href="./css/styles.css?v=20261211-upgrades">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -168,6 +168,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
 
+    <div id="db-health-banner"></div>
+    <div id="db-exec-summary"></div>
+
     <div class="section-sep">
       <div class="section-label">โครงการแยกตามสถานะงบ</div>
     </div>
@@ -312,7 +315,8 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <button class="tab-btn" data-ptab2="จัดซื้อ">จัดซื้อ</button>
         <button class="tab-btn" data-ptab2="จัดจ้าง">จัดจ้าง</button>
       </div>
-      <div class="table-card">
+      <div id="proc-health-banner"></div>
+      <div class="table-card" id="proc-table-card">
         <div class="table-meta">
           <span class="meta-txt" id="proc-info">—</span>
           <div class="meta-pills">
@@ -331,6 +335,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
           <tfoot id="proc-tfoot"></tfoot>
         </table>
         </div>
+        <div id="proc-mobile-cards" class="bu-mob-list" aria-label="รายการพัสดุสำหรับมือถือ"></div>
         <div id="proc-pagination"></div>
       </div>
     </div>
@@ -1366,9 +1371,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
-<script src="./js/dashboard.js"></script>
+<script src="./js/budget-upgrades.js?v=20261211-upgrades"></script>
+<script src="./js/dashboard.js?v=20261211-upgrades"></script>
 <script src="./js/projects.js?v=20261205-budget"></script>
-<script src="./js/procurement.js?v=20261209-project-req"></script>
+<script src="./js/procurement.js?v=20261211-upgrades"></script>
 <script src="./js/procurement-docgen.js"></script>
 <script src="./js/procurement-detail.js?v=20261205-budget"></script>
 <script src="./js/finance.js?v=20261208-withdraw"></script>

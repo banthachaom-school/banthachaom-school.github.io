@@ -69,4 +69,8 @@ function renderDashboard(){
         <tbody>${rows||'<tr><td colspan="6" class="no-data">ยังไม่มีข้อมูลโครงการ</td></tr>'}</tbody>
       </table>
     </div>`;
+  if(typeof BudgetUpgrades!=='undefined'){
+    BudgetUpgrades.renderHealthBannerInto(document.getElementById('db-health-banner'), PROJECTS, PROC);
+    BudgetUpgrades.renderExecutiveSummaryInto(document.getElementById('db-exec-summary'), CYbe, PROJECTS, PROC);
+  }
 }
