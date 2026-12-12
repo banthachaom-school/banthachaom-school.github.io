@@ -18,16 +18,54 @@
   var KG_SLOTS = ['AM', 'PM'];
 
   var DEFAULT_SUBJECTS = [
-    { name: 'คณิตศาสตร์', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false },
-    { name: 'ภาษาไทย', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false },
-    { name: 'ภาษาอังกฤษ', periodsPerWeek: 4, preferWindow: 'morning', allowCombined: false },
-    { name: 'วิทยาศาสตร์', periodsPerWeek: 4, preferWindow: 'any', allowCombined: false },
-    { name: 'สังคมศึกษา', periodsPerWeek: 3, preferWindow: 'any', allowCombined: false },
-    { name: 'สุขศึกษา/พลศึกษา', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false },
-    { name: 'ศิลปะ/ดนตรี', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false },
-    { name: 'การงานอาชีพ', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false },
-    { name: 'ลูกเสือ/ชุมนุม', periodsPerWeek: 3, preferWindow: 'afternoon', allowCombined: true }
+    { name: 'ภาษาไทย', group: 'ภาษาไทย', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'คณิตศาสตร์', group: 'คณิตศาสตร์', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'ภาษาอังกฤษ', group: 'ภาษาต่างประเทศ', periodsPerWeek: 4, preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'วิทยาศาสตร์และเทคโนโลยี', group: 'วิทยาศาสตร์และเทคโนโลยี', periodsPerWeek: 3, preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'วิทยาการคำนวณ/คอมพิวเตอร์', group: 'วิทยาศาสตร์และเทคโนโลยี', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'สังคมศึกษา ศาสนา และวัฒนธรรม', group: 'สังคมศึกษาฯ', periodsPerWeek: 2, preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'ประวัติศาสตร์', group: 'สังคมศึกษาฯ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'สุขศึกษาและพลศึกษา', group: 'สุขศึกษาและพลศึกษา', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', group: 'ศิลปะ', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'การงานอาชีพ', group: 'การงานอาชีพ', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'แนะแนว', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'ลูกเสือ–เนตรนารี', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: true, enabled: true },
+    { name: 'ชุมนุม/ลดเวลาเรียน', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: true, enabled: true },
+    { name: 'หน้าที่พลเมือง', group: 'สังคมศึกษาฯ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: false },
+    { name: 'ภาษาต่างประเทศเพิ่มเติม', group: 'ภาษาต่างประเทศ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: false }
   ];
+
+  function getActiveSubjects(list) {
+    return (Array.isArray(list) ? list : DEFAULT_SUBJECTS).filter(function (s) {
+      return s && s.enabled !== false && Number(s.periodsPerWeek) > 0;
+    });
+  }
+
+  function isNonTeachingStaff(staffRow) {
+    var grp = norm((staffRow && staffRow.subject_group) || '');
+    var pos = norm((staffRow && staffRow.position) || '');
+    var txt = grp + ' ' + pos;
+    return /ผู้บริหาร|ผู้อำนวยการ|นักการ|ภารโรง|แม่บ้าน|ธุรการ|เจ้าหน้าที่|พนักงานขับรถ|ยาม/.test(txt);
+  }
+
+  function mapStaffGroupToSubjects(subjectGroup, position) {
+    var txt = norm(subjectGroup) + ' ' + norm(position);
+    var out = [];
+    var add = function (name) { if (out.indexOf(name) === -1) out.push(name); };
+    if (/ภาษาไทย/.test(txt)) add('ภาษาไทย');
+    if (/คณิต/.test(txt)) add('คณิตศาสตร์');
+    if (/วิทย์|วิทยาศาสตร์/.test(txt)) add('วิทยาศาสตร์และเทคโนโลยี');
+    if (/คอมพิวเตอร์|เทคโนโลยี|วิทยาการคำนวณ/.test(txt)) add('วิทยาการคำนวณ/คอมพิวเตอร์');
+    if (/สังคม|พุทธ|ศาสนา/.test(txt)) { add('สังคมศึกษา ศาสนา และวัฒนธรรม'); add('ประวัติศาสตร์'); }
+    if (/ประวัติศาสตร์/.test(txt)) add('ประวัติศาสตร์');
+    if (/สุขศึกษา|พลศึกษา|พละ/.test(txt)) add('สุขศึกษาและพลศึกษา');
+    if (/ศิลปะ|ดนตรี|นาฏศิลป์/.test(txt)) add('ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)');
+    if (/การงาน|เกษตร|อาชีพ/.test(txt)) add('การงานอาชีพ');
+    if (/อังกฤษ|ต่างประเทศ/.test(txt)) add('ภาษาอังกฤษ');
+    if (/แนะแนว/.test(txt)) add('แนะแนว');
+    if (/ปฐมวัย|อนุบาล/.test(txt)) add('กิจกรรมอนุบาล');
+    return out;
+  }
 
   var DEFAULT_ROOMS = [
     { classroom: 'อ.1', level: 'kindergarten', mode: 'homeroom_only', coreSubjects: [] },
@@ -76,8 +114,9 @@
   function analyzeCapacity(config) {
     var teachers = (config && config.teachers) || [];
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
-    var subjects = (config && config.subjects) || DEFAULT_SUBJECTS;
+    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS);
     var primaryRooms = rooms.filter(function (r) { return r.level === 'primary'; });
+    var periodsPerRoom = subjects.reduce(function (sum, s) { return sum + Math.max(0, Number(s.periodsPerWeek) || 0); }, 0);
 
     var requiredBySubject = {};
     var totalRequired = 0;
@@ -115,6 +154,9 @@
     });
 
     var warnings = [];
+    if (periodsPerRoom > 30) {
+      warnings.push('จำนวนคาบต่อห้อง (' + periodsPerRoom + ' คาบ/สัปดาห์) เกินตาราง 5 วัน × 6 คาบ (30 คาบ) — กรุณาลดจำนวนคาบหรือปิดบางวิชา');
+    }
     if (totalRequired > totalCapacity) {
       warnings.push('จำนวนคาบสอนรวมทั้งโรงเรียน (' + totalRequired + ' คาบ) มากกว่าเพดานรวมของครูสายประถม (' + totalCapacity + ' คาบ) แนะนำเพิ่มเพดานคาบหรือเปิดสอนควบในวิชาชุมนุม/ลูกเสือ');
     }
@@ -126,7 +168,8 @@
     });
 
     return {
-      ok: missingMajors.length === 0 && totalRequired <= totalCapacity,
+      ok: missingMajors.length === 0 && totalRequired <= totalCapacity && periodsPerRoom <= 30,
+      periodsPerRoom: periodsPerRoom,
       totalRequired: totalRequired,
       totalCapacity: totalCapacity,
       missingMajors: missingMajors,
@@ -150,7 +193,7 @@
     }).filter(function (t) { return t.email; });
 
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
-    var subjects = (config && config.subjects) || DEFAULT_SUBJECTS;
+    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS);
     var dutySet = buildDutySet((config && config.dutyBlocks) || []);
 
     var entries = [];
@@ -458,6 +501,9 @@
     KG_SLOTS: KG_SLOTS,
     DEFAULT_SUBJECTS: DEFAULT_SUBJECTS,
     DEFAULT_ROOMS: DEFAULT_ROOMS,
+    getActiveSubjects: getActiveSubjects,
+    isNonTeachingStaff: isNonTeachingStaff,
+    mapStaffGroupToSubjects: mapStaffGroupToSubjects,
     analyzeCapacity: analyzeCapacity,
     generateTimetable: generateTimetable,
     rankSubstitutes: rankSubstitutes,

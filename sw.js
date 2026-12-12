@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v70-roster-print-a4'; // Official A4 Printable Class Roster Builder in Academic Registry (presets, custom check/write columns, Thai/Arabic digits, multi-class print, CSV export)
+const CACHE_NAME = 'banthacha-om-v71-scheduler-subjects-staff'; // Timetable scheduler: full 8-group OBEC subject catalog (30 periods default), 1-click Staff Directory import & zero-typing subject chip picker
 // ⚠️ พบว่า sw.js ใช้ stale-while-revalidate ทุกไฟล์ same-origin (ยกเว้น NO_CACHE_PATHS/HOSTS) รวมถึง
 // js/pdf-templates.js ด้วย — คืน cache เก่าทันทีเสมอ ค่อย update cache ใน background ไว้ใช้รอบถัดไป
 // ทำให้ push โค้ดใหม่ขึ้น GitHub Pages ไม่พอ ต้อง hard refresh ก็ยังไม่เห็นของใหม่ในรอบเดียว (Pam เจอจริง
