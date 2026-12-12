@@ -103,7 +103,8 @@ test('Full-school stress test: 6 primary rooms x 30 periods (180 total) with 6 t
     { email: 't3', name: 'ครูวิชัย', homeroom: 'ป.5', primarySubjects: ['วิทยาศาสตร์และเทคโนโลยี', 'สุขศึกษาและพลศึกษา'], secondarySubjects: ['วิทยาการคำนวณ/คอมพิวเตอร์', 'ชุมนุม/ลดเวลาเรียน', 'ลูกเสือ–เนตรนารี'], dutySlots: ['3|P4'], maxPeriodsPerWeek: 29 },
     { email: 't4', name: 'ครูนภา', homeroom: 'ป.6', primarySubjects: ['ภาษาอังกฤษ', 'สังคมศึกษา ศาสนา และวัฒนธรรม', 'ประวัติศาสตร์'], secondarySubjects: ['ภาษาต่างประเทศเพิ่มเติม', 'แนะแนว'], dutySlots: [], maxPeriodsPerWeek: 28 },
     { email: 't5', name: 'ครูอารี', homeroom: 'ป.2', primarySubjects: ['ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', 'การงานอาชีพ'], secondarySubjects: ['ภาษาไทย', 'คณิตศาสตร์', 'หน้าที่พลเมือง'], dutySlots: [], maxPeriodsPerWeek: 28 },
-    { email: 't6', name: 'ครูสมศรี', homeroom: 'ป.3', primarySubjects: ['คณิตศาสตร์', 'สังคมศึกษา ศาสนา และวัฒนธรรม'], secondarySubjects: ['วิทยาศาสตร์และเทคโนโลยี', 'ภาษาไทย', 'ประวัติศาสตร์'], dutySlots: [], maxPeriodsPerWeek: 28 }
+    { email: 't6', name: 'ครูสมศรี', homeroom: 'ป.3', primarySubjects: ['คณิตศาสตร์', 'สังคมศึกษา ศาสนา และวัฒนธรรม'], secondarySubjects: ['วิทยาศาสตร์และเทคโนโลยี', 'ภาษาไทย', 'ประวัติศาสตร์'], dutySlots: [], maxPeriodsPerWeek: 28 },
+    { email: 't7', name: 'ครูสายฝน', homeroom: '', primarySubjects: ['ภาษาไทย', 'กิจกรรมเข้าสี / สวดมนต์'], secondarySubjects: ['แนะแนว', 'ชุมนุม/ลดเวลาเรียน'], dutySlots: [], maxPeriodsPerWeek: 28 }
   ];
   const teacherAssignments = {
     'คณิตศาสตร์|ป.1': 't1',
@@ -135,4 +136,22 @@ test('Full-school stress test: 6 primary rooms x 30 periods (180 total) with 6 t
     if (e.teacher_email === 't1') assert.ok(!(e.day_of_week === 1 && (e.slot_code === 'P3' || e.slot_code === 'P4')));
     if (e.teacher_email === 't3') assert.ok(!(e.day_of_week === 3 && e.slot_code === 'P4'));
   });
+});
+
+test('fixedSlot places Scout on Thursday P6 (or P1) and Color/Prayer on Friday P6 across all 6 classrooms', () => {
+  const teachers = [
+    { email: 't1', name: 'ครู 1', primarySubjects: ['ลูกเสือ–เนตรนารี'], maxPeriodsPerWeek: 30 },
+    { email: 't2', name: 'ครู 2', primarySubjects: ['ภาษาไทย'], maxPeriodsPerWeek: 30 }
+  ];
+  const subjects = [
+    { name: 'ลูกเสือ–เนตรนารี', lowerPeriods: 1, upperPeriods: 1, allowCombined: true, fixedSlot: '4|P1', enabled: true },
+    { name: 'กิจกรรมเข้าสี / สวดมนต์', lowerPeriods: 1, upperPeriods: 1, allowCombined: true, fixedSlot: '5|P6', enabled: true }
+  ];
+  const gen = sched.generateTimetable({ term: '1', subjects, teachers });
+  const scouts = gen.entries.filter((e) => e.subject_name === 'ลูกเสือ–เนตรนารี');
+  const prayers = gen.entries.filter((e) => e.subject_name === 'กิจกรรมเข้าสี / สวดมนต์');
+  assert.equal(scouts.length, 6);
+  assert.ok(scouts.every((e) => e.day_of_week === 4 && e.slot_code === 'P1'));
+  assert.equal(prayers.length, 6);
+  assert.ok(prayers.every((e) => e.day_of_week === 5 && e.slot_code === 'P6'));
 });

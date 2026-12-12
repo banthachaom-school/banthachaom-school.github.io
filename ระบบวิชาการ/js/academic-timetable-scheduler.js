@@ -29,10 +29,11 @@
     { name: 'ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', group: 'ศิลปะ', lowerPeriods: 2, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
     { name: 'การงานอาชีพ', group: 'การงานอาชีพ', lowerPeriods: 1, upperPeriods: 2, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
     { name: 'แนะแนว', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
-    { name: 'ลูกเสือ–เนตรนารี', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, enabled: true },
-    { name: 'ชุมนุม/ลดเวลาเรียน', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 2, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, enabled: true },
-    { name: 'หน้าที่พลเมือง', group: 'สังคมศึกษาฯ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
-    { name: 'ภาษาต่างประเทศเพิ่มเติม', group: 'ภาษาต่างประเทศ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true }
+    { name: 'ลูกเสือ–เนตรนารี', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, fixedSlot: '4|P6', enabled: true },
+    { name: 'ชุมนุม/ลดเวลาเรียน', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, fixedSlot: '', enabled: true },
+    { name: 'กิจกรรมเข้าสี / สวดมนต์', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, fixedSlot: '5|P6', enabled: true },
+    { name: 'หน้าที่พลเมือง', group: 'สังคมศึกษาฯ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, fixedSlot: '', enabled: true },
+    { name: 'ภาษาต่างประเทศเพิ่มเติม', group: 'ภาษาต่างประเทศ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, fixedSlot: '', enabled: true }
   ];
 
   function isLowerPrimary(classroom) {
@@ -278,9 +279,13 @@
     var warnings = [];
     if (lowerPerRoom > 30) {
       warnings.push('จำนวนคาบ ป.ต้น (ป.1–ป.3) = ' + lowerPerRoom + ' คาบ/สัปดาห์ เกินตาราง 5×6 (30 คาบ) — กรุณาลดคาบหรือปิดบางวิชา');
+    } else if (lowerPerRoom < 30) {
+      warnings.push('จำนวนคาบ ป.ต้น (ป.1–ป.3) = ' + lowerPerRoom + '/30 คาบ (จะเหลือคาบว่าง ' + (30 - lowerPerRoom) + ' คาบที่คาบสุดท้าย — เพิ่มคาบให้ครบ 30 ได้)');
     }
     if (upperPerRoom > 30) {
       warnings.push('จำนวนคาบ ป.ปลาย (ป.4–ป.6) = ' + upperPerRoom + ' คาบ/สัปดาห์ เกินตาราง 5×6 (30 คาบ) — กรุณาลดคาบหรือปิดบางวิชา');
+    } else if (upperPerRoom < 30) {
+      warnings.push('จำนวนคาบ ป.ปลาย (ป.4–ป.6) = ' + upperPerRoom + '/30 คาบ (จะเหลือคาบว่าง ' + (30 - upperPerRoom) + ' คาบที่คาบสุดท้าย — เพิ่มคาบให้ครบ 30 ได้)');
     }
     if (totalRequired > totalCapacity) {
       warnings.push('จำนวนคาบสอนรวมทั้งโรงเรียน (' + totalRequired + ' คาบ) มากกว่าเพดานรวมของครูสายประถม (' + totalCapacity + ' คาบ) แนะนำเพิ่มเพดานคาบหรือเปิดสอนควบในวิชาชุมนุม/ลูกเสือ');
@@ -404,6 +409,7 @@
         if (!count) return;
         var isHomeroomCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
         var pinnedEmail = getAssignedTeacherEmail(assignments, subj.name, room.classroom);
+        var fixedSlot = String(subj.fixedSlot || '').trim();
         for (var i = 0; i < count; i++) {
           var task = {
             classroom: room.classroom,
@@ -411,14 +417,24 @@
             subject: subj.name,
             preferWindow: subj.preferWindow || 'any',
             allowCombined: !!subj.allowCombined,
+            fixedSlot: i === 0 ? fixedSlot : '',
             isHomeroomCore: isHomeroomCore,
             pinnedEmail: pinnedEmail,
             periodIndex: i
           };
           task.candidates = buildCandidatesForTask(task);
-          // True MRV priority: synchronized combined activities (Scout/Club) FIRST so all 6 rooms stack into 1 slot,
+          // For school-wide fixed combined activities (e.g. ลูกเสือ/เข้าสี/สวดมนต์), allow any primary teacher as fallback supervisor
+          if (task.fixedSlot && task.allowCombined && task.candidates.length < primaryTeachers.length) {
+            var seenC = {};
+            task.candidates.forEach(function (c) { seenC[norm(c.teacher.email)] = true; });
+            primaryTeachers.forEach(function (t) {
+              if (!seenC[norm(t.email)]) task.candidates.push({ teacher: t, tier: 'secondary', bonus: 10 });
+            });
+          }
+          // True MRV priority: fixed school-wide slots FIRST (+700), then combined activities (+500),
           // then fewest eligible teachers (MRV), then pinned/core, then morning subjects
           task.priority =
+            (task.fixedSlot ? 700 : 0) +
             (task.allowCombined ? 500 : 0) +
             (task.candidates.length === 1 ? 300 : task.candidates.length === 2 ? 180 : 0) +
             (pinnedEmail ? 120 : 0) +
@@ -527,17 +543,28 @@
 
       function findBestDirect(task) {
         var best = null;
-        for (var dIdx = 0; dIdx < DAYS.length; dIdx++) {
-          var day = DAYS[(dIdx + seed) % DAYS.length];
-          for (var sIdx = 0; sIdx < PRIMARY_SLOTS.length; sIdx++) {
-            var slot = PRIMARY_SLOTS[sIdx];
+        var fixedDay = null, fixedCode = null;
+        if (task.fixedSlot) {
+          var fp = String(task.fixedSlot).split('|');
+          if (fp.length === 2) { fixedDay = Number(fp[0]); fixedCode = String(fp[1]).toUpperCase(); }
+        }
+        var dayList = fixedDay ? [fixedDay] : DAYS;
+        var slotList = fixedCode ? [fixedCode] : PRIMARY_SLOTS;
+
+        for (var dIdx = 0; dIdx < dayList.length; dIdx++) {
+          var day = fixedDay ? dayList[dIdx] : dayList[(dIdx + seed) % dayList.length];
+          for (var sIdx = 0; sIdx < slotList.length; sIdx++) {
+            var slot = slotList[sIdx];
             if (roomSlotUsed[task.classroom + '|' + day + '|' + slot]) continue;
 
             var inPreferredWindow =
+              Boolean(fixedCode) ||
               task.preferWindow === 'any' ||
               (task.preferWindow === 'morning' && MORNING_SLOTS.indexOf(slot) !== -1) ||
               (task.preferWindow === 'afternoon' && AFTERNOON_SLOTS.indexOf(slot) !== -1);
             var sameDaySubjCount = roomDaySubject[task.classroom + '|' + day + '|' + norm(task.subject)] || 0;
+            // Compact slot bias: fill P1..P5 before P6 so any remaining free periods land at the end of the day (no mid-day gaps!)
+            var slotOrderBonus = (5 - PRIMARY_SLOTS.indexOf(slot)) * 1.5;
 
             for (var cIdx = 0; cIdx < task.candidates.length; cIdx++) {
               var cand = task.candidates[cIdx];
@@ -557,13 +584,13 @@
               if (!existingFirst && currentLoad >= t.maxPeriodsPerWeek) continue;
 
               var dayLoad = teacherDayLoad[tEmailNorm + '|' + day] || 0;
-              var score = cand.bonus;
+              var score = cand.bonus + slotOrderBonus;
               if (inPreferredWindow) score += 22;
               if (sameDaySubjCount === 0) score += 16;
               else score -= sameDaySubjCount * 18;
               if (existingFirst && task.allowCombined) score += 250; // Strongly stack combined Scout/Club across all rooms in 1 slot!
-              // Pigeonhole optimization: prefer placing combined subjects on slots where a teacher has kitchen duty!
-              if (task.allowCombined && dutyCountByDaySlot[day + '|' + slot]) score += 140;
+              // Pigeonhole optimization: prefer placing non-fixed combined subjects on slots where a teacher has kitchen duty!
+              if (!fixedCode && task.allowCombined && dutyCountByDaySlot[day + '|' + slot]) score += 140;
               score -= currentLoad * 1.1;
               score -= dayLoad * 3.0;
 
@@ -595,7 +622,7 @@
               var arr = teacherSlotEntries[tNorm + '|' + d1 + '|' + s1];
               if (!arr || arr.length !== 1) continue;
               var blocker = arr[0];
-              if (blocker.level !== 'primary' || blocker._allowCombined) continue;
+              if (blocker.level !== 'primary' || blocker._allowCombined || blocker._fixedSlot) continue;
 
               // Can blocker move to another free (d2, s2) for both blocker.classroom and t?
               for (var d2Idx = 0; d2Idx < DAYS.length; d2Idx++) {
@@ -638,7 +665,7 @@
               if (isDutyBlocked(dutySet, t.email, d3, s3)) continue;
               if (teacherSlotEntries[tNorm + '|' + d3 + '|' + s3]) continue;
               var roomBlocker = roomSlotUsed[task.classroom + '|' + d3 + '|' + s3];
-              if (!roomBlocker || roomBlocker.level !== 'primary' || roomBlocker._allowCombined) continue;
+              if (!roomBlocker || roomBlocker.level !== 'primary' || roomBlocker._allowCombined || roomBlocker._fixedSlot) continue;
               var rbNorm = norm(roomBlocker.teacher_email);
 
               // Can roomBlocker move to a free slot (d4, s4) of task.classroom where roomBlocker's teacher is free?
@@ -767,7 +794,8 @@
             classroom: task.classroom,
             subject_name: task.subject,
             teacher_email: best.teacher.email,
-            _allowCombined: task.allowCombined
+            _allowCombined: task.allowCombined,
+            _fixedSlot: Boolean(task.fixedSlot)
           }, best.tier, best.windowMatched);
         } else {
           pending.push(task);

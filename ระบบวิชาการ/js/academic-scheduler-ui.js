@@ -10,7 +10,8 @@
 (function (global) {
   'use strict';
 
-  var CFG_KEY = 'academicSchedulerConfigV3';
+  var CFG_KEY = 'academicSchedulerConfigV4';
+  var CFG_PREV_KEY = 'academicSchedulerConfigV3';
   var GEN_KEY = 'academicSchedulerLastGenV3';
   var SUPABASE_URL = 'https://cgwtgqyllalaogdgyxlo.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78';
@@ -103,6 +104,22 @@
           };
         }
       }
+      // Seamlessly migrate saved teachers & assignments from V3 while adopting new V4 subjects (fixedSlot + สวดมนต์)
+      var prevRaw = global.localStorage.getItem(CFG_PREV_KEY);
+      if (prevRaw) {
+        var prev = JSON.parse(prevRaw);
+        if (prev && Array.isArray(prev.teachers) && prev.teachers.length) {
+          return {
+            term: String(prev.term || '1'),
+            subjects: fallback.subjects,
+            rooms: prev.rooms || fallback.rooms,
+            teachers: prev.teachers.map(function (t) {
+              return Object.assign({ allowedRooms: [], dutySlots: [] }, t);
+            }),
+            teacherAssignments: (prev.teacherAssignments && typeof prev.teacherAssignments === 'object') ? prev.teacherAssignments : {}
+          };
+        }
+      }
     } catch (e) {}
     return fallback;
   }
@@ -190,6 +207,31 @@
     }
   }
 
+  function buildFixedSlotOptions(selectedVal) {
+    var S = global.AcademicScheduler;
+    var val = String(selectedVal || '').trim();
+    var opts = ['<option value=""' + (!val ? ' selected' : '') + '>อัตโนมัติ</option>'];
+    var quick = [
+      { v: '4|P6', l: '📌 พฤหัสฯ คาบ 6 (ลูกเสือ)' },
+      { v: '4|P1', l: '📌 พฤหัสฯ คาบ 1 (ลูกเสือ)' },
+      { v: '5|P6', l: '📌 ศุกร์ คาบ 6 (เข้าสี/สวดมนต์)' },
+      { v: '3|P6', l: '📌 พุธ คาบ 6' }
+    ];
+    var seen = {};
+    quick.forEach(function (q) {
+      seen[q.v] = true;
+      opts.push('<option value="' + q.v + '"' + (val === q.v ? ' selected' : '') + '>' + q.l + '</option>');
+    });
+    S.DAYS.forEach(function (d) {
+      S.PRIMARY_SLOTS.forEach(function (sl, i) {
+        var v = d + '|' + sl;
+        if (seen[v]) return;
+        opts.push('<option value="' + v + '"' + (val === v ? ' selected' : '') + '>' + S.DAY_NAMES[d] + ' คาบ ' + (i + 1) + '</option>');
+      });
+    });
+    return opts.join('');
+  }
+
   function renderSubjectsTable() {
     var tbody = global.document.getElementById('sched-subjects-tbody');
     if (!tbody) return;
@@ -200,6 +242,7 @@
       var activeThisTerm = on && (scope === 'both' || scope === curTerm);
       var lp = s.lowerPeriods != null ? Number(s.lowerPeriods) : Number(s.periodsPerWeek || 0);
       var up = s.upperPeriods != null ? Number(s.upperPeriods) : Number(s.periodsPerWeek || 0);
+      var fixedVal = String(s.fixedSlot || '').trim();
       return '<tr style="' + (activeThisTerm ? '' : 'opacity:0.52;') + '">' +
         '<td style="text-align:center;"><input type="checkbox" class="sched-subj-en" data-idx="' + idx + '"' + (on ? ' checked' : '') + ' aria-label="เปิดใช้วิชา ' + esc(s.name) + '"></td>' +
         '<td><strong>' + esc(s.name) + '</strong>' +
@@ -207,14 +250,17 @@
             (s.group ? esc(s.group) + ' · ' : '') +
             'ป.ต้น ' + (lp * 20) + ' ชม./เทอม · ป.ปลาย ' + (up * 20) + ' ชม./เทอม' +
           '</div></td>' +
-        '<td><input type="number" class="inp sched-subj-lp" data-idx="' + idx + '" min="0" max="10" value="' + lp + '" style="width:62px;padding:6px 6px;"' + (on ? '' : ' disabled') + ' aria-label="คาบ ป.ต้น"></td>' +
-        '<td><input type="number" class="inp sched-subj-up" data-idx="' + idx + '" min="0" max="10" value="' + up + '" style="width:62px;padding:6px 6px;"' + (on ? '' : ' disabled') + ' aria-label="คาบ ป.ปลาย"></td>' +
-        '<td><select class="sel sched-subj-term" data-idx="' + idx + '" style="padding:6px 6px;font-size:13px;"' + (on ? '' : ' disabled') + '>' +
+        '<td><input type="number" class="inp sched-subj-lp" data-idx="' + idx + '" min="0" max="10" value="' + lp + '" style="width:58px;padding:6px 5px;"' + (on ? '' : ' disabled') + ' aria-label="คาบ ป.ต้น"></td>' +
+        '<td><input type="number" class="inp sched-subj-up" data-idx="' + idx + '" min="0" max="10" value="' + up + '" style="width:58px;padding:6px 5px;"' + (on ? '' : ' disabled') + ' aria-label="คาบ ป.ปลาย"></td>' +
+        '<td><select class="sel sched-subj-term" data-idx="' + idx + '" style="padding:6px 6px;font-size:12.5px;"' + (on ? '' : ' disabled') + '>' +
           '<option value="both"' + (scope === 'both' ? ' selected' : '') + '>ทั้ง 2 เทอม</option>' +
           '<option value="1"' + (scope === '1' ? ' selected' : '') + '>เฉพาะเทอม 1</option>' +
           '<option value="2"' + (scope === '2' ? ' selected' : '') + '>เฉพาะเทอม 2</option>' +
         '</select></td>' +
-        '<td><select class="sel sched-subj-w" data-idx="' + idx + '" style="padding:6px 6px;font-size:13px;"' + (on ? '' : ' disabled') + '>' +
+        '<td><select class="sel sched-subj-fixed' + (fixedVal ? ' sched-assign-pinned' : '') + '" data-idx="' + idx + '" style="padding:6px 6px;font-size:12.5px;max-width:155px;"' + (on ? '' : ' disabled') + ' aria-label="ล็อกวันและคาบ">' +
+          buildFixedSlotOptions(fixedVal) +
+        '</select></td>' +
+        '<td><select class="sel sched-subj-w" data-idx="' + idx + '" style="padding:6px 6px;font-size:12.5px;"' + (on ? '' : ' disabled') + '>' +
           '<option value="morning"' + (s.preferWindow === 'morning' ? ' selected' : '') + '>เช้า (1–3)</option>' +
           '<option value="afternoon"' + (s.preferWindow === 'afternoon' ? ' selected' : '') + '>บ่าย (4–6)</option>' +
           '<option value="any"' + (s.preferWindow === 'any' ? ' selected' : '') + '>ช่วงไหนก็ได้</option>' +
@@ -1042,6 +1088,10 @@
         }
         if (e.target.classList.contains('sched-subj-term')) {
           s.termScope = e.target.value;
+          renderSubjectsTable();
+        }
+        if (e.target.classList.contains('sched-subj-fixed')) {
+          s.fixedSlot = e.target.value;
           renderSubjectsTable();
         }
         if (e.target.classList.contains('sched-subj-w')) s.preferWindow = e.target.value;
