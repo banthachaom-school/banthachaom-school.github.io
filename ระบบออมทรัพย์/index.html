@@ -1218,6 +1218,34 @@ body { background: transparent !important; background-image: none !important; }
   </div>
 </div>
 
+<!-- ซิงก์รายชื่อจากทะเบียนนักเรียนกลาง (ฝ่ายวิชาการ) — Preview ก่อนยืนยันทุกครั้ง + ล็อกเด็กที่ยังมียอดเงินค้าง -->
+<div class="mo" id="mo-regsync" onclick="if(event.target===this&&!_regSyncBusy)closeMo('regsync')">
+  <div class="mb mb-wide">
+    <div class="mt">🔄 ซิงก์รายชื่อจากทะเบียนกลาง</div>
+    <div class="ms">ดึงรายชื่อจากฝ่ายวิชาการ (เทียบให้ดูก่อนยืนยัน · ยอดเงินและประวัติฝาก-ถอนเดิมปลอดภัย 100%)</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 10px">
+      <select class="minp" id="regsync-year" onchange="loadRegSyncPreview()" style="margin:0;flex:1;min-width:150px">
+        <option value="2569">ปีการศึกษา 2569</option>
+        <option value="2570">ปีการศึกษา 2570</option>
+        <option value="2568">ปีการศึกษา 2568</option>
+      </select>
+      <button type="button" class="mbtn mbtn-c" onclick="loadRegSyncPreview()" style="flex:0 0 auto;padding:8px 12px;font-size:13px">🔍 โหลดเทียบใหม่</button>
+    </div>
+    <div class="merr" id="regsync-err"></div>
+    <div id="regsync-body" style="max-height:52vh;overflow-y:auto;margin:8px 0"></div>
+    <div id="regsync-progress" style="font-size:12.5px;color:var(--ga-text);min-height:18px;margin-bottom:6px"></div>
+    <div style="font-size:11.5px;color:var(--ts);margin-bottom:10px;line-height:1.45">
+      ℹ หลังซิงก์ลงออมทรัพย์เสร็จ ระบบค่ารถรับ-ส่งและระบบดูแลช่วยเหลือนักเรียนจะได้รับรายชื่อล่าสุดจากชีทนี้โดยอัตโนมัติ
+    </div>
+    <div class="mbtns">
+      <button class="mbtn mbtn-c" id="regsync-cancel" onclick="if(!_regSyncBusy)closeMo('regsync')">ปิด</button>
+      <button class="mbtn mbtn-b" id="regsync-submit" onclick="confirmRegSync()" disabled>🔄 ยืนยันซิงก์ (0)</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/school-auth.js"></script>
+<script src="./js/registry-sync.js?v=20261212-regsync"></script>
 <script>
 // ===== CONFIG =====
 var API = 'https://script.google.com/macros/s/AKfycbx7IuLmP5QrvmeafBXKV6WeHNqq4P946T7e5TLLcU99Y5ZZkP-Tm7aJiYctNmGFurNnVg/exec';
@@ -2615,6 +2643,11 @@ function renderOv(c) {
     '<div class="gv">'+fmt(adData.grandTotal)+' บาท</div>'+
     '<div class="gs">นักเรียน '+adData.totalStudents+' คน · '+GRADES.length+' ชั้นเรียน</div></div>';
 
+  html += '<div class="ovblk" style="margin-bottom:10px"><div class="ovhd" onclick="openRegSync()" style="cursor:pointer">'+
+    '<div><div class="ovg">🔄 ซิงก์รายชื่อจากทะเบียนกลาง (ฝ่ายวิชาการ)</div>'+
+    '<div style="font-size:12px;color:var(--ts);margin-top:2px">เพิ่มเด็กใหม่ · แก้ชื่อ/เลขที่ · ตรวจเด็กย้ายออก (Preview ก่อนยืนยัน · ยอดเงินไม่หาย)</div></div>'+
+    '<div style="font-size:13px;font-weight:700;color:var(--ga-text);white-space:nowrap">เปิดเทียบ →</div></div></div>';
+
   // ฟีเจอร์ใหม่ (2026-08-11 ตามที่ Pam ถาม): แยกคนที่มี/ไม่มีเลขบัญชี ธ.ก.ส. — เดิมมีแค่ตอนสร้างทะเบียนฝากธนาคาร
   // (แท็บ 🏦 ฝากธนาคาร) เห็นเฉพาะคนที่ "ฝากเดือนนี้แต่ไม่มีบัญชี" อันนี้เป็นภาพรวมทั้งโรงเรียนไม่ผูกกับเดือนไหน
   // ให้แอดมินตามงานล่วงหน้าได้ก่อนถึงรอบส่งธนาคารจริง
@@ -2649,6 +2682,216 @@ function renderOv(c) {
   c.innerHTML=html;
 }
 function toggleOv(id) {var e=document.getElementById('ov-'+id); if(e) e.classList.toggle('on');}
+
+// ===== CENTRAL STUDENT REGISTRY SYNC (ฝ่ายวิชาการ -> ออมทรัพย์ -> ค่ารถ/ดูแลช่วยเหลือฯ) =====
+var _regSyncPlan = null;
+var _regSyncBusy = false;
+
+function openRegSync() {
+  if (_regSyncBusy) return;
+  hide('regsync-err');
+  var prog = document.getElementById('regsync-progress');
+  if (prog) prog.textContent = '';
+  openMo('regsync');
+  loadRegSyncPreview();
+}
+
+function updateRegSyncSubmitBtn() {
+  var body = document.getElementById('regsync-body');
+  var btn = document.getElementById('regsync-submit');
+  if (!body || !btn) return;
+  var cnt = body.querySelectorAll('.regsync-chk:checked').length;
+  btn.disabled = cnt === 0 || _regSyncBusy;
+  btn.textContent = '🔄 ยืนยันซิงก์ (' + cnt + ' รายการ)';
+}
+
+function setRegSyncChecks(checked) {
+  var body = document.getElementById('regsync-body');
+  if (!body) return;
+  body.querySelectorAll('.regsync-chk:not(:disabled)').forEach(function (el) { el.checked = checked; });
+  updateRegSyncSubmitBtn();
+}
+
+async function loadRegSyncPreview() {
+  var body = document.getElementById('regsync-body');
+  var errEl = document.getElementById('regsync-err');
+  var btn = document.getElementById('regsync-submit');
+  if (!body) return;
+  hide('regsync-err');
+  if (btn) { btn.disabled = true; btn.textContent = '🔄 ยืนยันซิงก์ (0)'; }
+  body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--ts)">⏳ กำลังดึงรายชื่อจากทะเบียนนักเรียนกลาง...</div>';
+
+  if (typeof window.SchoolAuth === 'undefined' || typeof window.SavingsRegistrySync === 'undefined') {
+    if (errEl) { errEl.textContent = 'ระบบเชื่อมต่อทะเบียนกลางยังไม่พร้อม กรุณารีเฟรชหน้า'; errEl.style.display = 'block'; }
+    body.innerHTML = '';
+    return;
+  }
+
+  try {
+    var session = await window.SchoolAuth.getSession();
+    if (!session || !session.access_token) {
+      body.innerHTML = '<div style="padding:14px;border-radius:12px;background:rgba(217,119,6,.10);border:1px solid rgba(217,119,6,.3);font-size:13px;line-height:1.6">' +
+        '<b>🔒 ต้องเข้าสู่ระบบบัญชีโรงเรียน (Google) ก่อน</b><br>' +
+        'กรุณากลับไปที่หน้าหลักของเว็บโรงเรียน → กดเข้าสู่ระบบบัญชีโรงเรียนด้วย Google แล้วกลับมาเปิดปุ่มซิงก์นี้อีกครั้งครับ</div>';
+      return;
+    }
+
+    var yrSel = document.getElementById('regsync-year');
+    var acadYear = (yrSel && yrSel.value) || '2569';
+    var regRows = await window.SchoolAuth.callRpc('academic_student_list', {
+      p_academic_year: String(acadYear),
+      p_include_inactive: true
+    }, 'api');
+
+    if (!adData || !adData.grades) {
+      await new Promise(function (resolve) {
+        apiCall({ action: 'getAllSummary', password: _pw }, function (r) {
+          if (r && r.ok) adData = r;
+          resolve();
+        });
+      });
+    }
+
+    var plan = window.SavingsRegistrySync.computeRegistrySyncPlan(regRows || [], (adData && adData.grades) || {}, GRADES);
+    _regSyncPlan = plan;
+
+    var actionable = plan.toAdd.length + plan.toUpdate.length + plan.toRemoveZero.length;
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:8px 10px;border-radius:10px;background:rgba(47,74,42,.07);font-size:12.5px">' +
+      '<span>ตรงกันแล้ว <b>' + plan.alreadySyncedCount + '</b> คน · รอซิงก์ <b>' + actionable + '</b> รายการ</span>' +
+      (actionable ? '<div style="display:flex;gap:6px"><button type="button" class="mbtn mbtn-c" style="padding:4px 10px;font-size:12px" onclick="setRegSyncChecks(true)">☑ เลือกทั้งหมดที่ปลอดภัย</button><button type="button" class="mbtn mbtn-c" style="padding:4px 10px;font-size:12px" onclick="setRegSyncChecks(false)">ล้าง</button></div>' : '') +
+      '</div>';
+
+    if (plan.toAdd.length) {
+      html += '<div style="font-size:13px;font-weight:700;color:var(--ga-text);margin:8px 0 4px">➕ นักเรียนเข้าใหม่ (' + plan.toAdd.length + ' คน)</div>';
+      plan.toAdd.forEach(function (x, i) {
+        html += '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:13px;cursor:pointer">' +
+          '<input type="checkbox" class="regsync-chk" data-kind="add" data-idx="' + i + '" checked onchange="updateRegSyncSubmitBtn()">' +
+          '<span><b>' + esc(x.name) + '</b> · ' + esc(x.grade) + (x.rollNo ? (' · เลขที่ ' + esc(x.rollNo)) : '') + '</span></label>';
+      });
+    }
+
+    if (plan.toUpdate.length) {
+      html += '<div style="font-size:13px;font-weight:700;color:#2563eb;margin:10px 0 4px">✏️ อัปเดตชื่อ / เลขที่ — ยอดเงินและเลขบัญชีเดิมอยู่ครบ (' + plan.toUpdate.length + ' คน)</div>';
+      plan.toUpdate.forEach(function (x, i) {
+        html += '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:13px;cursor:pointer">' +
+          '<input type="checkbox" class="regsync-chk" data-kind="update" data-idx="' + i + '" checked onchange="updateRegSyncSubmitBtn()">' +
+          '<span>' + esc(x.grade) + ': <span style="color:var(--ts)">' + esc(x.oldName) + (x.oldRollNo ? (' (#' + esc(x.oldRollNo) + ')') : '') + '</span> → <b>' + esc(x.newName) + (x.newRollNo ? (' (#' + esc(x.newRollNo) + ')') : '') + '</b></span></label>';
+      });
+    }
+
+    if (plan.toRemoveZero.length) {
+      html += '<div style="font-size:13px;font-weight:700;color:#b45309;margin:10px 0 4px">🚪 ย้ายออก / พ้นสภาพ และยอดออมเป็น 0 บาท (' + plan.toRemoveZero.length + ' คน)</div>';
+      plan.toRemoveZero.forEach(function (x, i) {
+        html += '<label style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-bottom:1px solid var(--bd);font-size:13px;cursor:pointer">' +
+          '<input type="checkbox" class="regsync-chk" data-kind="remove" data-idx="' + i + '" checked onchange="updateRegSyncSubmitBtn()">' +
+          '<span><b>' + esc(x.name) + '</b> (' + esc(x.grade) + ') · <span style="color:#b45309">' + esc(x.status) + ' · ยอด 0 บ.</span></span></label>';
+      });
+    }
+
+    if (plan.blockedWithBalance.length) {
+      html += '<div style="font-size:13px;font-weight:700;color:#dc2626;margin:10px 0 4px">🔒 ย้ายออกแต่ยังมียอดออมค้าง — ล็อกไม่ให้ลบอัตโนมัติ (' + plan.blockedWithBalance.length + ' คน)</div>';
+      plan.blockedWithBalance.forEach(function (x) {
+        html += '<div style="padding:6px 8px;border-bottom:1px solid var(--bd);font-size:12.5px;background:rgba(220,38,38,.06);border-radius:6px;margin-bottom:4px">' +
+          '🔒 <b>' + esc(x.name) + '</b> (' + esc(x.grade) + ') · ' + esc(x.status) + ' · <b style="color:#dc2626">ยังเหลือ ' + fmt(x.balance) + ' บาท</b> — กรุณาถอนคืนเป็น 0 บ. ก่อน</div>';
+      });
+    }
+
+    if (plan.gradeMismatch.length) {
+      html += '<div style="font-size:12.5px;color:#b45309;margin:10px 0 4px;padding:8px;border-radius:8px;background:rgba(217,119,6,.08)">' +
+        '⚠ พบนักเรียนที่ชั้นเรียนต่างกันระหว่างออมทรัพย์กับทะเบียนกลาง <b>' + plan.gradeMismatch.length + ' คน</b> (ข้ามไว้ไม่สร้างซ้ำ — แนะนำใช้แท็บ 🎓 เลื่อนชั้นเมื่อขึ้นปีการศึกษาใหม่)</div>';
+    }
+
+    if (plan.unmatchedInSavings.length) {
+      html += '<div style="font-size:12px;color:var(--ts);margin:10px 0 4px;padding:8px;border-radius:8px;background:rgba(100,116,139,.08)">' +
+        'ℹ มีรายชื่อในออมทรัพย์ที่ไม่พบในทะเบียนกลาง <b>' + plan.unmatchedInSavings.length + ' คน</b> (ข้ามไว้ไม่ลบเพื่อความปลอดภัย): ' +
+        plan.unmatchedInSavings.slice(0, 6).map(function (s) { return esc(s.name) + ' (' + esc(s.grade) + ')'; }).join(', ') +
+        (plan.unmatchedInSavings.length > 6 ? ' และอีก ' + (plan.unmatchedInSavings.length - 6) + ' คน' : '') +
+        '</div>';
+    }
+
+    if (!actionable && !plan.blockedWithBalance.length && !plan.gradeMismatch.length) {
+      html += '<div style="text-align:center;padding:18px;color:var(--ga-text);font-weight:600">✅ รายชื่อออมทรัพย์ตรงกับทะเบียนนักเรียนกลางครบทุกคนแล้ว</div>';
+    }
+
+    body.innerHTML = html;
+    updateRegSyncSubmitBtn();
+  } catch (e) {
+    if (errEl) { errEl.textContent = 'ดึงข้อมูลทะเบียนกลางไม่สำเร็จ: ' + ((e && e.message) || 'กรุณาลองใหม่'); errEl.style.display = 'block'; }
+    body.innerHTML = '';
+  }
+}
+
+function apiCallAsync(payload) {
+  return new Promise(function (resolve) {
+    apiCall(payload, function (r) { resolve(r || { ok: false, error: 'ไม่ได้รับคำตอบจากเซิร์ฟเวอร์' }); });
+  });
+}
+
+async function confirmRegSync() {
+  if (_regSyncBusy || !_regSyncPlan) return;
+  var body = document.getElementById('regsync-body');
+  var prog = document.getElementById('regsync-progress');
+  var errEl = document.getElementById('regsync-err');
+  var btn = document.getElementById('regsync-submit');
+  if (!body) return;
+
+  var tasks = [];
+  body.querySelectorAll('.regsync-chk:checked').forEach(function (chk) {
+    var kind = chk.getAttribute('data-kind');
+    var idx = Number(chk.getAttribute('data-idx'));
+    if (kind === 'add' && _regSyncPlan.toAdd[idx]) tasks.push({ kind: 'add', item: _regSyncPlan.toAdd[idx] });
+    if (kind === 'update' && _regSyncPlan.toUpdate[idx]) tasks.push({ kind: 'update', item: _regSyncPlan.toUpdate[idx] });
+    if (kind === 'remove' && _regSyncPlan.toRemoveZero[idx]) {
+      var rm = _regSyncPlan.toRemoveZero[idx];
+      // Double-guard: never delete if balance > 0
+      if (Number(rm.balance || 0) <= 0) tasks.push({ kind: 'remove', item: rm });
+    }
+  });
+  if (!tasks.length) return;
+
+  _regSyncBusy = true;
+  if (btn) btn.disabled = true;
+  hide('regsync-err');
+  var added = 0, updated = 0, removed = 0, fails = [];
+
+  for (var i = 0; i < tasks.length; i++) {
+    var t = tasks[i];
+    var lbl = t.kind === 'add' ? ('เพิ่ม ' + t.item.name) : (t.kind === 'update' ? ('อัปเดต ' + t.item.newName) : ('นำออก ' + t.item.name));
+    if (prog) prog.textContent = '⏳ กำลังซิงก์ ' + (i + 1) + ' / ' + tasks.length + ' : ' + lbl + '...';
+    var res;
+    if (t.kind === 'add') {
+      res = await apiCallAsync({ action: 'addStudent', name: t.item.name, bankAccount: '', rollNo: t.item.rollNo || '', grade: t.item.grade, password: _pw });
+      if (res.ok) added++; else fails.push(t.item.name + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
+    } else if (t.kind === 'update') {
+      res = await apiCallAsync({ action: 'editStudent', studentId: t.item.studentId, name: t.item.newName, bankAccount: t.item.bankAccount || '', rollNo: t.item.newRollNo || '', password: _pw });
+      if (res.ok) updated++; else fails.push(t.item.newName + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
+    } else if (t.kind === 'remove') {
+      res = await apiCallAsync({ action: 'deleteStudent', studentId: t.item.studentId, password: _pw });
+      if (res.ok) removed++; else fails.push(t.item.name + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
+    }
+  }
+
+  _regSyncBusy = false;
+  if (prog) prog.textContent = '';
+  // Refresh admin overview from Google Sheets
+  await new Promise(function (resolve) {
+    apiCall({ action: 'getAllSummary', password: _pw }, function (r) {
+      if (r && r.ok) { adData = r; renderOv(document.getElementById('admin-body')); }
+      resolve();
+    });
+  });
+
+  if (fails.length === 0) {
+    closeMo('regsync');
+    toast('✅ ซิงก์เรียบร้อย: เพิ่ม ' + added + ' · อัปเดต ' + updated + ' · นำออก ' + removed, 'ok');
+  } else {
+    await loadRegSyncPreview();
+    if (errEl) {
+      errEl.textContent = 'ซิงก์สำเร็จ ' + (added + updated + removed) + ' รายการ · ไม่สำเร็จ ' + fails.length + ': ' + fails.slice(0, 2).join(', ');
+      errEl.style.display = 'block';
+    }
+  }
+}
 var adTxMode = 'today'; // 'today' | 'month' — เอา 'all' ออกแล้ว (2026-08-07 ตามที่ Pam ขอ) รายเดือนแยกตามชั้นแทน (ดู renderAdTxByGrade)
 var adTxMonth = null;  // เดือนที่เลือก เช่น "มิ.ย."
 var adTxYear  = null;  // ปีที่เลือก เช่น 2569
