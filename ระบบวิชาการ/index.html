@@ -142,6 +142,17 @@ html.dark-mode .btn-primary {
   color: var(--lg-amber) !important;
   font-weight: 700;
 }
+.sched-fold { padding: 12px 14px; }
+.sched-fold-sum {
+  cursor: pointer; list-style: none; display: flex; align-items: center;
+  justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700;
+}
+.sched-fold-sum::-webkit-details-marker { display: none; }
+.sched-fold-sum::before { content: '▾ '; color: var(--lg-ink-muted); }
+.sched-fold:not([open]) .sched-fold-sum::before { content: '▸ '; }
+.sched-fold-body { margin-top: 10px; }
+.sched-cell-editable { cursor: pointer; transition: outline-color .15s, transform .12s; }
+.sched-cell-editable:hover { outline: 2px solid var(--lg-primary); outline-offset: -2px; }
 .sched-choice-grid {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
   max-height: 52vh; overflow-y: auto; padding: 2px;
@@ -547,10 +558,9 @@ html.dark-mode .roster-preview-wrap {
   </div>
 
   <nav class="tabs lg-glass" role="tablist" aria-label="หมวดงานฝ่ายวิชาการ">
-    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry">📋 ทะเบียนนักเรียน (Q-Info)</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="scheduler">🗓️ จัดตารางสอนอัตโนมัติ (5×6)</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute">🔄 จัดตารางสอนแทน + การ์ด PNG</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="setup">⚙️ ตารางสอนปกติ & เวรอาหารกลางวัน</button>
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry">📋 ทะเบียนนักเรียน</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="scheduler">🗓️ ตารางสอน &amp; เวรอาหาร</button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute">🔄 จัดสอนแทนประจำวัน</button>
   </nav>
 
   <!-- TAB 1: STUDENT REGISTRY + Q-INFO EXCEL IMPORT -->
@@ -628,57 +638,63 @@ html.dark-mode .roster-preview-wrap {
 
     <div class="alert-box" id="sched-preflight"></div>
 
-    <div class="alert-box">
-      <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
-        <strong>1. เลือกรายวิชา แยกคาบ ป.ต้น (ป.1–ป.3) / ป.ปลาย (ป.4–ป.6) และภาคเรียน</strong>
-        <div class="row-flex">
+    <details class="alert-box sched-fold" open>
+      <summary class="sched-fold-sum">
+        <span>1. เลือกรายวิชา แยกคาบ ป.ต้น / ป.ปลาย (แตะเพื่อพับเก็บ)</span>
+        <span class="row-flex">
           <span class="chip chip-ok" id="sched-lower-pill">ป.ต้น: 30/30 คาบ</span>
           <span class="chip chip-ok" id="sched-upper-pill">ป.ปลาย: 30/30 คาบ</span>
-          <button type="button" class="btn" id="btn-sched-reset-subj" style="padding:5px 12px;min-height:34px;font-size:12.5px;">↺ ค่ามาตรฐาน 30 คาบ</button>
+        </span>
+      </summary>
+      <div class="sched-fold-body">
+        <div class="row-flex" style="margin-bottom:8px;">
+          <input type="text" class="inp" id="sched-new-subj-name" placeholder="เพิ่มรายวิชาเอง เช่น ภาษาจีน, ติว O-NET..." style="flex:2;min-width:150px;">
+          <input type="number" class="inp" id="sched-new-subj-lp" min="0" max="10" value="1" aria-label="คาบ ป.ต้น" title="คาบ ป.ต้น" style="width:72px;flex:0 0 auto;">
+          <input type="number" class="inp" id="sched-new-subj-up" min="0" max="10" value="1" aria-label="คาบ ป.ปลาย" title="คาบ ป.ปลาย" style="width:72px;flex:0 0 auto;">
+          <select class="sel" id="sched-new-subj-window" aria-label="ช่วงเวลาที่แนะนำ" style="flex:1;min-width:120px;">
+            <option value="any">ช่วงไหนก็ได้</option>
+            <option value="morning">ช่วงเช้า (คาบ 1–3)</option>
+            <option value="afternoon">ช่วงบ่าย (คาบ 4–6)</option>
+          </select>
+          <button type="button" class="btn btn-emerald" id="btn-sched-add-subj">+ เพิ่มวิชา</button>
+          <button type="button" class="btn" id="btn-sched-reset-subj" style="padding:5px 12px;min-height:38px;font-size:12.5px;">↺ ค่ามาตรฐาน</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ใช้</th><th>รายวิชา (คำนวณ ชม./เทอม อัตโนมัติ)</th><th>ป.ต้น</th><th>ป.ปลาย</th><th>ภาคเรียน</th><th>ช่วงเวลา</th><th>ควบ</th><th>ลบ</th></tr></thead>
+            <tbody id="sched-subjects-tbody"></tbody>
+          </table>
         </div>
       </div>
-      <div class="row-flex" style="margin-bottom:8px;">
-        <input type="text" class="inp" id="sched-new-subj-name" placeholder="เพิ่มรายวิชาเอง เช่น ภาษาจีน, ติว O-NET..." style="flex:2;min-width:150px;">
-        <input type="number" class="inp" id="sched-new-subj-lp" min="0" max="10" value="1" aria-label="คาบ ป.ต้น" title="คาบ ป.ต้น" style="width:72px;flex:0 0 auto;">
-        <input type="number" class="inp" id="sched-new-subj-up" min="0" max="10" value="1" aria-label="คาบ ป.ปลาย" title="คาบ ป.ปลาย" style="width:72px;flex:0 0 auto;">
-        <select class="sel" id="sched-new-subj-window" aria-label="ช่วงเวลาที่แนะนำ" style="flex:1;min-width:120px;">
-          <option value="any">ช่วงไหนก็ได้</option>
-          <option value="morning">ช่วงเช้า (คาบ 1–3)</option>
-          <option value="afternoon">ช่วงบ่าย (คาบ 4–6)</option>
-        </select>
-        <button type="button" class="btn btn-emerald" id="btn-sched-add-subj">+ เพิ่มวิชา</button>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>ใช้</th><th>รายวิชา (คำนวณ ชม./เทอม อัตโนมัติ)</th><th>ป.ต้น</th><th>ป.ปลาย</th><th>ภาคเรียน</th><th>ช่วงเวลา</th><th>ควบ</th><th>ลบ</th></tr></thead>
-          <tbody id="sched-subjects-tbody"></tbody>
-        </table>
-      </div>
-    </div>
+    </details>
 
-    <div class="alert-box">
-      <div class="row-flex" style="justify-content:space-between;margin-bottom:6px;">
-        <strong>2. กำหนดครูผู้สอน ชั้นที่สอนได้ วิชาเอก/เสริม และเวรอาหารกลางวัน</strong>
-        <button type="button" class="btn btn-primary" id="btn-sched-import-staff">📥 ดึงรายชื่อครูจากทำเนียบบุคลากร</button>
+    <details class="alert-box sched-fold" open>
+      <summary class="sched-fold-sum">
+        <span>2. กำหนดครูผู้สอน ชั้นที่สอนได้ วิชาเอก/เสริม และเวรอาหารกลางวัน (แตะเพื่อพับเก็บ)</span>
+      </summary>
+      <div class="sched-fold-body">
+        <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+          <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:0;">กด <strong>ตั้งชั้น</strong> เพื่อจำกัดชั้นที่ครูสอน และกด <strong>🍲 ตั้งเวร</strong> เพื่อล็อกคาบทำอาหารกลางวันไม่ให้จัดสอนชน</p>
+          <button type="button" class="btn btn-primary" id="btn-sched-import-staff">📥 ดึงรายชื่อครูจากทำเนียบบุคลากร</button>
+        </div>
+        <div class="row-flex" style="margin-bottom:8px;">
+          <input type="text" class="inp" id="sched-new-teacher-name" placeholder="เพิ่มครูเพิ่มเติม (เช่น ครูอัตราจ้าง / ครูฝึกสอน)..." style="flex:2;min-width:170px;">
+          <select class="sel" id="sched-new-teacher-hr" aria-label="ชั้นประจำชั้น" style="flex:0 0 auto;min-width:120px;">
+            <option value="">ไม่มีประจำชั้น</option>
+            <option value="อ.1">อ.1</option><option value="อ.2">อ.2</option><option value="อ.3">อ.3</option>
+            <option value="ป.1">ป.1</option><option value="ป.2">ป.2</option><option value="ป.3">ป.3</option>
+            <option value="ป.4">ป.4</option><option value="ป.5">ป.5</option><option value="ป.6">ป.6</option>
+          </select>
+          <button type="button" class="btn btn-emerald" id="btn-sched-add-teacher">+ เพิ่มครู</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>ชื่อครู</th><th>ประจำชั้น</th><th>ชั้นที่สอนได้</th><th>วิชาเอก</th><th>สอนเสริม</th><th>เวรอาหาร</th><th>สูงสุด</th><th>ลบ</th></tr></thead>
+            <tbody id="sched-teachers-tbody"></tbody>
+          </table>
+        </div>
       </div>
-      <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:0 0 10px;">กด <strong>ตั้งชั้น</strong> เพื่อจำกัดชั้นที่ครูสอน (เช่น ป.1, 4, 5, 6) และกด <strong>🍲 ตั้งเวร</strong> เพื่อล็อกคาบทำอาหารกลางวันไม่ให้จัดสอนชน</p>
-      <div class="row-flex" style="margin-bottom:8px;">
-        <input type="text" class="inp" id="sched-new-teacher-name" placeholder="เพิ่มครูเพิ่มเติม (เช่น ครูอัตราจ้าง / ครูฝึกสอน)..." style="flex:2;min-width:170px;">
-        <select class="sel" id="sched-new-teacher-hr" aria-label="ชั้นประจำชั้น" style="flex:0 0 auto;min-width:120px;">
-          <option value="">ไม่มีประจำชั้น</option>
-          <option value="อ.1">อ.1</option><option value="อ.2">อ.2</option><option value="อ.3">อ.3</option>
-          <option value="ป.1">ป.1</option><option value="ป.2">ป.2</option><option value="ป.3">ป.3</option>
-          <option value="ป.4">ป.4</option><option value="ป.5">ป.5</option><option value="ป.6">ป.6</option>
-        </select>
-        <button type="button" class="btn btn-emerald" id="btn-sched-add-teacher">+ เพิ่มครู</button>
-      </div>
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>ชื่อครู</th><th>ประจำชั้น</th><th>ชั้นที่สอนได้</th><th>วิชาเอก</th><th>สอนเสริม</th><th>เวรอาหาร</th><th>สูงสุด</th><th>ลบ</th></tr></thead>
-          <tbody id="sched-teachers-tbody"></tbody>
-        </table>
-      </div>
-    </div>
+    </details>
 
     <div class="alert-box">
       <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;">
@@ -1081,8 +1097,32 @@ html.dark-mode .roster-preview-wrap {
   </div>
 </div>
 
-<script src="./js/academic-app.js"></script>
-<script src="./js/academic-scheduler-ui.js?v=20261212-sched-v3"></script>
+<div class="reg-modal-backdrop" id="sched-cell-modal" role="dialog" aria-modal="true" aria-labelledby="sched-cell-title" hidden>
+  <div class="reg-modal-box lg-glass-strong" style="width:min(440px,96vw);">
+    <div class="panel-head" style="margin-bottom:8px;">
+      <h3 id="sched-cell-title" style="font-size:16.5px;">แก้ไขคาบเรียน</h3>
+      <button type="button" class="btn" data-sched-cell-close="1" style="padding:4px 12px;min-height:34px;">ปิด</button>
+    </div>
+    <div class="field" style="margin-bottom:10px;">
+      <label for="sched-cell-subj">รายวิชา</label>
+      <select class="sel" id="sched-cell-subj"></select>
+    </div>
+    <div class="field" style="margin-bottom:14px;">
+      <label for="sched-cell-teacher">ครูผู้สอน</label>
+      <select class="sel" id="sched-cell-teacher"></select>
+    </div>
+    <div class="row-flex" style="justify-content:space-between;">
+      <button type="button" class="btn" id="btn-sched-cell-clear">ล้างคาบนี้ (ว่าง)</button>
+      <div class="row-flex">
+        <button type="button" class="btn" data-sched-cell-close="1">ยกเลิก</button>
+        <button type="button" class="btn btn-primary" id="btn-sched-cell-save">บันทึกคาบนี้</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="./js/academic-app.js?v=20261212-sched-v4"></script>
+<script src="./js/academic-scheduler-ui.js?v=20261212-sched-v4"></script>
 <script src="./js/academic-registry-actions.js"></script>
 <script src="./js/academic-roster-print.js?v=20261212-roster"></script>
 </body>

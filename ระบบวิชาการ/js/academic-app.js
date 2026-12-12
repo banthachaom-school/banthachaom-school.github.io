@@ -1008,8 +1008,28 @@
       renderAll();
       return { promoted_count: promoted, graduated_count: graduated };
     },
-    applyGeneratedTimetable: function (entries) {
+    applyGeneratedTimetable: function (entries, meta) {
       if (!Array.isArray(entries) || !entries.length) return;
+      var m = meta || {};
+      if (Array.isArray(m.teachers) && m.teachers.length) {
+        state.teachers = m.teachers.map(function (t) {
+          return {
+            id: String(t.email || t.id || ''),
+            name: String(t.name || t.email || ''),
+            homeroom: String(t.homeroom || '')
+          };
+        }).filter(function (t) { return t.id; });
+      }
+      if (Array.isArray(m.dutyBlocks)) {
+        state.dutyBlocks = m.dutyBlocks.map(function (d) {
+          return {
+            teacher_id: String(d.teacher_id || d.teacher_email || ''),
+            day_of_week: Number(d.day_of_week),
+            slot_code: String(d.slot_code || '').toUpperCase(),
+            cover_own_class: !!d.cover_own_class
+          };
+        }).filter(function (d) { return d.teacher_id && d.day_of_week && d.slot_code; });
+      }
       state.timetable = entries.map(function (e) {
         return {
           level_group: e.level_group || e.level || 'primary',
@@ -1024,7 +1044,7 @@
       renderAll();
       var ab = window.AcademicBackend;
       if (ab && typeof ab.saveTimetable === 'function' && typeof ab.isBackendEnabled === 'function' && ab.isBackendEnabled()) {
-        ab.saveTimetable(state.academicYear || '2569', 1, state.timetable, state.dutyBlocks || []).catch(function () {});
+        ab.saveTimetable(state.academicYear || '2569', Number(m.term || 1), state.timetable, state.dutyBlocks || []).catch(function () {});
       }
     }
   };

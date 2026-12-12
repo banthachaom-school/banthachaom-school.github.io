@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v73-scheduler-pro'; // Timetable scheduler v3: Lower/Upper primary periods + hrs/term, per-teacher allowedRooms & kitchen duty 5x6 blocker, Room/Teacher dual view + high-res PNG export
+const CACHE_NAME = 'banthacha-om-v74-academic-3tabs'; // Streamline Academic to 3 tabs, collapsible setup steps, click-to-edit timetable cell & auto-sync teachers/kitchen duty to Substitute tab
 // ⚠️ พบว่า sw.js ใช้ stale-while-revalidate ทุกไฟล์ same-origin (ยกเว้น NO_CACHE_PATHS/HOSTS) รวมถึง
 // js/pdf-templates.js ด้วย — คืน cache เก่าทันทีเสมอ ค่อย update cache ใน background ไว้ใช้รอบถัดไป
 // ทำให้ push โค้ดใหม่ขึ้น GitHub Pages ไม่พอ ต้อง hard refresh ก็ยังไม่เห็นของใหม่ในรอบเดียว (Pam เจอจริง

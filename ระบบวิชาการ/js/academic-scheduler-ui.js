@@ -11,6 +11,7 @@
   'use strict';
 
   var CFG_KEY = 'academicSchedulerConfigV3';
+  var GEN_KEY = 'academicSchedulerLastGenV3';
   var SUPABASE_URL = 'https://cgwtgqyllalaogdgyxlo.supabase.co';
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78';
   var HOMEROOM_OPTS = ['', 'อ.1', 'อ.2', 'อ.3', 'ป.1', 'ป.2', 'ป.3', 'ป.4', 'ป.5', 'ป.6'];
@@ -32,6 +33,7 @@
   var pickerContext = null; // { teacherIdx, field }
   var roomPickerIdx = null;
   var dutyPickerIdx = null;
+  var cellEditCtx = null; // { room, day, slot }
   var viewMode = 'room'; // 'room' | 'teacher'
 
   function esc(s) {
@@ -105,6 +107,23 @@
 
   function saveConfig() {
     try { global.localStorage.setItem(CFG_KEY, JSON.stringify(configState)); } catch (e) {}
+  }
+
+  function saveLastGenerated() {
+    try {
+      if (lastGenerated) global.localStorage.setItem(GEN_KEY, JSON.stringify(lastGenerated));
+    } catch (e) {}
+  }
+
+  function loadLastGenerated() {
+    try {
+      var raw = global.localStorage.getItem(GEN_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.entries) && parsed.entries.length) return parsed;
+      }
+    } catch (e) {}
+    return null;
   }
 
   function setAcademicMascot(pose, text) {
@@ -595,23 +614,102 @@
     var rows = S.DAYS.map(function (day) {
       var cells = view.slots.map(function (slot) {
         var c = view.grid[day + '|' + slot];
-        if (!c) return '<td style="color:var(--lg-ink-faint);text-align:center;">— ว่าง —</td>';
-        var cls = c.kind === 'duty' ? 'mtx-duty' : 'sched-cell-filled';
-        return '<td class="' + cls + '"><strong>' + esc(c.title) + '</strong><div style="font-size:12px;color:var(--lg-ink-muted);">' + esc(c.sub) + '</div></td>';
+        var editable = view.mode === 'room';
+        var editAttrs = editable ? (' data-edit-day="' + day + '" data-edit-slot="' + esc(slot) + '" title="แตะเพื่อแก้ไขคาบนี้"') : '';
+        var editCls = editable ? ' sched-cell-editable' : '';
+        if (!c) return '<td class="' + editCls.trim() + '" style="color:var(--lg-ink-faint);text-align:center;"' + editAttrs + '>— ว่าง —</td>';
+        var cls = (c.kind === 'duty' ? 'mtx-duty' : 'sched-cell-filled') + editCls;
+        return '<td class="' + cls + '"' + editAttrs + '><strong>' + esc(c.title) + '</strong><div style="font-size:12px;color:var(--lg-ink-muted);">' + esc(c.sub) + '</div></td>';
       }).join('');
       return '<tr><th>' + esc(S.DAY_NAMES[day]) + '</th>' + cells + '</tr>';
     }).join('');
 
-    var st = lastGenerated.stats;
+    var st = lastGenerated.stats || { placedCount: lastGenerated.entries.length, totalRequested: lastGenerated.entries.length, primaryMatches: 0 };
+    var unplacedLen = Array.isArray(lastGenerated.unplaced) ? lastGenerated.unplaced.length : 0;
     wrap.innerHTML =
       '<div class="row-flex" style="margin-bottom:10px;justify-content:space-between;">' +
         '<div style="font-size:13.5px;"><strong>' + esc(view.title) + '</strong> · ' + esc(view.footer) +
-          ' <span style="color:var(--lg-ink-muted);">(ทั้งโรงเรียน ' + st.placedCount + '/' + st.totalRequested + ' คาบ · ตรงเอก ' + st.primaryMatches + ')</span></div>' +
-        (lastGenerated.unplaced.length
-          ? '<span class="chip chip-warn">ยังจัดไม่ลง ' + lastGenerated.unplaced.length + ' คาบ</span>'
+          (view.mode === 'room' ? ' <span style="color:var(--lg-ink-muted);">(แตะช่องใดก็ได้เพื่อแก้คาบ)</span>' : '') + '</div>' +
+        (unplacedLen
+          ? '<span class="chip chip-warn">ยังจัดไม่ลง ' + unplacedLen + ' คาบ</span>'
           : '<span class="chip chip-ok">✓ ครบทุกคาบไม่มีชน</span>') +
       '</div>' +
       '<div class="table-scroll"><table><thead><tr><th>วัน / คาบ</th>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+
+    if (view.mode === 'room') {
+      var curRoom = (global.document.getElementById('sched-view-room') || {}).value || 'ป.4';
+      wrap.querySelectorAll('.sched-cell-editable').forEach(function (td) {
+        td.addEventListener('click', function () {
+          openCellEditor(curRoom, Number(td.getAttribute('data-edit-day')), td.getAttribute('data-edit-slot'));
+        });
+      });
+    }
+  }
+
+  function openCellEditor(room, day, slot) {
+    var doc = global.document;
+    var modal = doc.getElementById('sched-cell-modal');
+    var titleEl = doc.getElementById('sched-cell-title');
+    var subjSel = doc.getElementById('sched-cell-subj');
+    var teachSel = doc.getElementById('sched-cell-teacher');
+    if (!modal || !subjSel || !teachSel || !lastGenerated) return;
+
+    var S = global.AcademicScheduler;
+    cellEditCtx = { room: room, day: day, slot: slot };
+    if (titleEl) {
+      titleEl.textContent = 'แก้ไขคาบเรียน — ' + room + ' · วัน' + (S.DAY_NAMES[day] || day) + ' ' + (slot.startsWith('P') ? ('คาบ ' + slot.slice(1)) : slot);
+    }
+
+    var existing = lastGenerated.entries.find(function (e) {
+      return e.classroom === room && Number(e.day_of_week) === day && e.slot_code === slot;
+    });
+
+    var subjNames = (configState.subjects || []).map(function (s) { return s.name; });
+    if (existing && existing.subject_name && subjNames.indexOf(existing.subject_name) === -1) subjNames.unshift(existing.subject_name);
+    subjSel.innerHTML = subjNames.map(function (n) {
+      return '<option value="' + esc(n) + '"' + (existing && existing.subject_name === n ? ' selected' : '') + '>' + esc(n) + '</option>';
+    }).join('');
+
+    teachSel.innerHTML = (configState.teachers || []).map(function (t) {
+      return '<option value="' + esc(t.email) + '"' + (existing && existing.teacher_email === t.email ? ' selected' : '') + '>' + esc(t.name) + '</option>';
+    }).join('');
+
+    modal.hidden = false;
+  }
+
+  function closeCellEditor() {
+    var modal = global.document.getElementById('sched-cell-modal');
+    if (modal) modal.hidden = true;
+    cellEditCtx = null;
+  }
+
+  function saveCellEditor(clearSlot) {
+    if (!cellEditCtx || !lastGenerated) return;
+    var doc = global.document;
+    var room = cellEditCtx.room, day = cellEditCtx.day, slot = cellEditCtx.slot;
+    lastGenerated.entries = lastGenerated.entries.filter(function (e) {
+      return !(e.classroom === room && Number(e.day_of_week) === day && e.slot_code === slot);
+    });
+    if (!clearSlot) {
+      var subj = (doc.getElementById('sched-cell-subj') || {}).value || '';
+      var tEmail = (doc.getElementById('sched-cell-teacher') || {}).value || '';
+      if (subj && tEmail) {
+        var snap = global.AcademicAppBridge ? global.AcademicAppBridge.getSnapshot() : null;
+        lastGenerated.entries.push({
+          academic_year: (snap && snap.academicYear) || '2569',
+          term: String(configState.term || '1'),
+          level: room.startsWith('อ.') ? 'kindergarten' : 'primary',
+          day_of_week: day,
+          slot_code: slot,
+          classroom: room,
+          subject_name: subj,
+          teacher_email: tEmail
+        });
+      }
+    }
+    saveLastGenerated();
+    renderGeneratedGrid();
+    closeCellEditor();
   }
 
   function wrapCanvasText(ctx, text, maxW, maxLines) {
@@ -831,6 +929,14 @@
     renderPreFlight();
     renderAvailabilityMatrix();
 
+    var restored = loadLastGenerated();
+    if (restored) {
+      lastGenerated = restored;
+      renderGeneratedGrid();
+      var applyInitBtn = doc.getElementById('btn-sched-apply');
+      if (applyInitBtn) applyInitBtn.disabled = false;
+    }
+
     var subjTbody = doc.getElementById('sched-subjects-tbody');
     if (subjTbody) {
       subjTbody.addEventListener('change', function (e) {
@@ -1008,6 +1114,12 @@
     var saveDuty = doc.getElementById('btn-sched-duty-save');
     if (saveDuty) saveDuty.addEventListener('click', saveDutyPicker);
 
+    var cellModal = wireModal('sched-cell-modal', 'data-sched-cell-close', closeCellEditor);
+    var saveCellBtn = doc.getElementById('btn-sched-cell-save');
+    if (saveCellBtn) saveCellBtn.addEventListener('click', function () { saveCellEditor(false); });
+    var clearCellBtn = doc.getElementById('btn-sched-cell-clear');
+    if (clearCellBtn) clearCellBtn.addEventListener('click', function () { saveCellEditor(true); });
+
     // View mode toggle (Room <-> Teacher) + PNG export
     var btnModeRoom = doc.getElementById('btn-sched-mode-room');
     var btnModeTeacher = doc.getElementById('btn-sched-mode-teacher');
@@ -1044,10 +1156,11 @@
           dutyBlocks: dutyBlocks
         });
         syncTeacherViewSelect();
+        saveLastGenerated();
         renderGeneratedGrid();
         var applyBtn = doc.getElementById('btn-sched-apply');
         if (applyBtn) applyBtn.disabled = false;
-        setAcademicMascot('cheer', 'เย้! จัดตารางสอนอัตโนมัติได้ ' + lastGenerated.stats.placedCount + ' คาบ สลับดูรายชั้น/รายครู หรือกดส่งออกเป็นรูป PNG ได้เลยครับ!');
+        setAcademicMascot('cheer', 'เย้! จัดตารางสอนอัตโนมัติได้ ' + lastGenerated.stats.placedCount + ' คาบ แตะแก้เฉพาะคาบที่อยากปรับ สลับดูรายชั้น/รายครู หรือกดส่งออก PNG ได้เลยครับ!');
         if (global.ChaomMascot && !lastGenerated.unplaced.length) global.ChaomMascot.celebrate();
       });
     }
@@ -1056,8 +1169,21 @@
     if (btnApply) {
       btnApply.addEventListener('click', function () {
         if (!lastGenerated || !global.AcademicAppBridge) return;
-        global.AcademicAppBridge.applyGeneratedTimetable(lastGenerated.entries);
-        setAcademicMascot('cheer', 'บันทึกตารางสอนหลักเรียบร้อย! ระบบจัดสอนแทนดึงตารางใหม่นี้ไปใช้ทันทีครับ');
+        var dutyBlocks = [];
+        (configState.teachers || []).forEach(function (t) {
+          (t.dutySlots || []).forEach(function (ds) {
+            var parts = String(ds).split('|');
+            if (parts.length === 2) {
+              dutyBlocks.push({ teacher_id: t.email, day_of_week: Number(parts[0]), slot_code: String(parts[1]).toUpperCase(), cover_own_class: false });
+            }
+          });
+        });
+        global.AcademicAppBridge.applyGeneratedTimetable(lastGenerated.entries, {
+          teachers: configState.teachers,
+          dutyBlocks: dutyBlocks,
+          term: configState.term || '1'
+        });
+        setAcademicMascot('cheer', 'บันทึกตารางสอน + รายชื่อครู + เวรอาหารกลางวันเรียบร้อย! แท็บ "จัดสอนแทนประจำวัน" พร้อมใช้งานทันทีครับ');
       });
     }
 
@@ -1067,6 +1193,7 @@
         if (pickerModal && !pickerModal.hidden) closeSubjectPicker();
         if (roomsModal && !roomsModal.hidden) closeRoomsPicker();
         if (dutyModal && !dutyModal.hidden) closeDutyPicker();
+        if (cellModal && !cellModal.hidden) closeCellEditor();
       }
     });
 
