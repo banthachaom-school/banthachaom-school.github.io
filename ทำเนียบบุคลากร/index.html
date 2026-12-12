@@ -160,9 +160,16 @@ button {
 .staff-row-name { font-size: 15px; font-weight: 600; color: var(--ink); }
 .staff-row-meta { font-size: 13px; color: var(--ink-muted); }
 .staff-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
-.btn-small { padding: 6px 12px; font-size: 13px; border-radius: var(--radius-full); }
+.btn-small { min-height: 40px; padding: 6px 14px; font-size: 13px; border-radius: var(--radius-full); }
 .btn-edit { background: var(--canvas-soft); border: 1px solid var(--hairline); color: var(--ink); }
 .btn-delete { background: var(--red-bg); color: var(--red); }
+.staff-row-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.staff-tag { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background: var(--green-bg); color: var(--green); }
+.staff-tag-room { background: var(--orange-bg); color: var(--orange); }
+@media (max-width: 640px) {
+  .staff-row { flex-wrap: wrap; }
+  .staff-row-actions { width: 100%; justify-content: flex-end; margin-top: 4px; }
+}
 </style>
 </head>
 <body>
@@ -196,7 +203,44 @@ button {
       <input type="text" id="add-position" placeholder="เช่น ครูผู้สอน">
 
       <label for="add-head-of">หัวหน้าฝ่าย (ถ้ามี — เว้นว่างได้)</label>
-      <input type="text" id="add-head-of" placeholder="เช่น หัวหน้าฝ่ายวิชาการ">
+      <input type="text" id="add-head-of" list="head-of-suggestions" placeholder="เช่น หัวหน้าฝ่ายบริหารงานวิชาการ">
+      <datalist id="head-of-suggestions">
+        <option value="หัวหน้าฝ่ายบริหารงานวิชาการ"></option>
+        <option value="หัวหน้าฝ่ายบริหารงานงบประมาณ"></option>
+        <option value="หัวหน้าฝ่ายบริหารงานบุคคล"></option>
+        <option value="หัวหน้าฝ่ายบริหารงานทั่วไป"></option>
+      </datalist>
+
+      <label for="add-subject-group">กลุ่มสาระการเรียนรู้ / สายงาน (ถ้ามี)</label>
+      <select id="add-subject-group">
+        <option value="">— ยังไม่ระบุกลุ่มสาระฯ —</option>
+        <option value="บริหารสถานศึกษา">บริหารสถานศึกษา</option>
+        <option value="ปฐมวัย">ปฐมวัย</option>
+        <option value="ภาษาไทย">ภาษาไทย</option>
+        <option value="คณิตศาสตร์">คณิตศาสตร์</option>
+        <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
+        <option value="สังคมศึกษา ศาสนา และวัฒนธรรม">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+        <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
+        <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
+        <option value="ศิลปะ">ศิลปะ</option>
+        <option value="การงานอาชีพ">การงานอาชีพ</option>
+        <option value="สนับสนุนการสอน">สนับสนุนการสอน</option>
+      </select>
+
+      <label for="add-homeroom-class">ครูประจำชั้น / งานหลักที่รับผิดชอบ (ถ้ามี)</label>
+      <input type="text" id="add-homeroom-class" list="homeroom-suggestions" placeholder="เช่น ประจำชั้น ป.4, อนุบาล 2, งานธุรการ">
+      <datalist id="homeroom-suggestions">
+        <option value="อนุบาล 2"></option>
+        <option value="อนุบาล 3"></option>
+        <option value="ป.1"></option>
+        <option value="ป.2"></option>
+        <option value="ป.3"></option>
+        <option value="ป.4"></option>
+        <option value="ป.5"></option>
+        <option value="ป.6"></option>
+        <option value="งานธุรการ"></option>
+        <option value="นักการภารโรง"></option>
+      </datalist>
 
       <label for="add-employment-type">ประเภทบุคลากร</label>
       <select id="add-employment-type">
@@ -222,6 +266,7 @@ button {
     <div class="card" style="margin-top:16px;">
       <h2 style="font-size:16px; font-weight:700; margin-bottom:4px;">รายชื่อบุคลากรทั้งหมด</h2>
       <p id="staff-list-status" style="font-size:13px; color:var(--ink-muted); margin-bottom:8px;">กำลังโหลด...</p>
+      <input type="text" id="staff-admin-search" placeholder="🔍 ค้นหาชื่อ ตำแหน่ง กลุ่มสาระ หรือชั้นประจำ..." style="margin-bottom:10px;">
       <p id="staff-order-status" role="status"></p>
       <div id="staff-list-container"></div>
     </div>
@@ -313,6 +358,8 @@ function resetFormToAddMode() {
   document.getElementById('add-full-name').value = '';
   document.getElementById('add-position').value = '';
   document.getElementById('add-head-of').value = '';
+  document.getElementById('add-subject-group').value = '';
+  document.getElementById('add-homeroom-class').value = '';
   document.getElementById('add-employment-type').value = '';
   document.getElementById('add-photo').value = '';
   document.getElementById('add-submit-btn').textContent = 'เพิ่มบุคลากร';
@@ -329,6 +376,8 @@ function startEdit(person) {
   document.getElementById('add-full-name').value = person.full_name || '';
   document.getElementById('add-position').value = person.position || '';
   document.getElementById('add-head-of').value = person.head_of || '';
+  document.getElementById('add-subject-group').value = person.subject_group || '';
+  document.getElementById('add-homeroom-class').value = person.homeroom_class || '';
   document.getElementById('add-employment-type').value = person.employment_type || '';
   document.getElementById('add-display-order').value = person.display_order || 0;
   document.getElementById('add-photo').value = '';
@@ -344,6 +393,8 @@ function handleSaveStaff() {
   var fullName = document.getElementById('add-full-name').value.trim();
   var position = document.getElementById('add-position').value.trim();
   var headOf   = document.getElementById('add-head-of').value.trim();
+  var subjGrp  = document.getElementById('add-subject-group').value.trim();
+  var homeroom = document.getElementById('add-homeroom-class').value.trim();
   var empType  = document.getElementById('add-employment-type').value;
   var order    = parseInt(document.getElementById('add-display-order').value, 10);
   var fileInput= document.getElementById('add-photo');
@@ -374,7 +425,7 @@ function handleSaveStaff() {
 
   photoPromise.then(function(photoDataUrl) {
     if(!isEdit&&!addRecordId) addRecordId=crypto.randomUUID();
-    const data={full_name:fullName,position,display_order:order,head_of:headOf||null,employment_type:empType||null};
+    const data={full_name:fullName,position,display_order:order,head_of:headOf||null,employment_type:empType||null,subject_group:subjGrp||null,homeroom_class:homeroom||null};
     if(photoDataUrl || removePhoto) data.photo=photoDataUrl;
     return saveGoogleDirectory(isEdit?'edit':'add',isEdit?editingId:addRecordId,isEdit?version:null,data);
   }).then(function(res) {
@@ -408,9 +459,62 @@ function normalizeStaffPhoto(value) {
   return payload && /^[A-Za-z0-9+/]+={0,2}$/.test(payload) ? value : '';
 }
 
+function renderStaffListRows() {
+  var listEl = document.getElementById('staff-list-container');
+  var searchEl = document.getElementById('staff-admin-search');
+  var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+  var rows = _staffCache.filter(function(p) {
+    if (!q) return true;
+    var hay = [p.full_name, p.position, p.head_of, p.subject_group, p.homeroom_class, p.employment_type].filter(Boolean).join(' ').toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+  listEl.innerHTML = rows.map(function(p) {
+    var safePhoto = normalizeStaffPhoto(p.photo);
+    var photoHtml = safePhoto
+      ? '<img class="staff-row-photo" src="' + escapeHtml(safePhoto) + '" alt="">'
+      : '<div class="staff-row-photo-placeholder">🧑</div>';
+    var metaParts = [p.position];
+    if (p.head_of) metaParts.push(p.head_of);
+    if (p.employment_type) metaParts.push(p.employment_type);
+    metaParts.push('ลำดับ ' + p.display_order);
+    var tagsHtml = (p.subject_group || p.homeroom_class)
+      ? '<div class="staff-row-tags">' +
+          (p.subject_group ? '<span class="staff-tag">📚 ' + escapeHtml(p.subject_group) + '</span>' : '') +
+          (p.homeroom_class ? '<span class="staff-tag staff-tag-room">🏫 ' + escapeHtml(p.homeroom_class) + '</span>' : '') +
+        '</div>'
+      : '';
+    return '<div class="staff-row" draggable="true" data-id="' + p.id + '">' +
+      '<span class="staff-row-handle" aria-hidden="true">⠿</span>' +
+      photoHtml +
+      '<div class="staff-row-info">' +
+        '<div class="staff-row-name">' + escapeHtml(p.full_name) + '</div>' +
+        '<div class="staff-row-meta">' + escapeHtml(metaParts.filter(Boolean).join(' · ')) + '</div>' +
+        tagsHtml +
+      '</div>' +
+      '<div class="staff-row-actions">' +
+        '<button type="button" class="btn-small btn-edit" data-id="' + p.id + '">แก้ไข</button>' +
+        '<button type="button" class="btn-small btn-delete" data-id="' + p.id + '">ลบ</button>' +
+      '</div>' +
+    '</div>';
+  }).join('') || '<p style="font-size:14px; color:var(--ink-muted);">ไม่พบรายชื่อที่ค้นหา</p>';
+
+  listEl.querySelectorAll('.btn-edit').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var person = _staffCache.find(function(p) { return p.id === btn.dataset.id; });
+      if (person) startEdit(person);
+    });
+  });
+  listEl.querySelectorAll('.btn-delete').forEach(function(btn) {
+    btn.addEventListener('click', function() { handleDeleteStaff(btn.dataset.id); });
+  });
+  if (!q) wireDragToReorder(listEl);
+}
+
+var _searchEl = document.getElementById('staff-admin-search');
+if (_searchEl) _searchEl.addEventListener('input', renderStaffListRows);
+
 function renderStaffList() {
   var statusEl = document.getElementById('staff-list-status');
-  var listEl   = document.getElementById('staff-list-container');
   statusEl.textContent = 'กำลังโหลด...';
 
   return fetch(SUPABASE_URL + '/rest/v1/staff_directory?select=*&order=display_order.asc,full_name.asc', {
@@ -420,39 +524,7 @@ function renderStaffList() {
     .then(function(rows) {
       _staffCache = rows || [];
       statusEl.textContent = 'ทั้งหมด ' + _staffCache.length + ' คน — ลากที่ไอคอน ⠿ เพื่อจัดลำดับใหม่';
-      listEl.innerHTML = _staffCache.map(function(p) {
-        var safePhoto = normalizeStaffPhoto(p.photo);
-        var photoHtml = safePhoto
-          ? '<img class="staff-row-photo" src="' + escapeHtml(safePhoto) + '" alt="">'
-          : '<div class="staff-row-photo-placeholder">🧑</div>';
-        var metaParts = [p.position];
-        if (p.head_of) metaParts.push(p.head_of);
-        if (p.employment_type) metaParts.push(p.employment_type);
-        metaParts.push('ลำดับ ' + p.display_order);
-        return '<div class="staff-row" draggable="true" data-id="' + p.id + '">' +
-          '<span class="staff-row-handle" aria-hidden="true">⠿</span>' +
-          photoHtml +
-          '<div class="staff-row-info">' +
-            '<div class="staff-row-name">' + escapeHtml(p.full_name) + '</div>' +
-            '<div class="staff-row-meta">' + escapeHtml(metaParts.filter(Boolean).join(' · ')) + '</div>' +
-          '</div>' +
-          '<div class="staff-row-actions">' +
-            '<button type="button" class="btn-small btn-edit" data-id="' + p.id + '">แก้ไข</button>' +
-            '<button type="button" class="btn-small btn-delete" data-id="' + p.id + '">ลบ</button>' +
-          '</div>' +
-        '</div>';
-      }).join('') || '<p style="font-size:14px; color:var(--ink-muted);">ยังไม่มีบุคลากรในระบบ</p>';
-
-      listEl.querySelectorAll('.btn-edit').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          var person = _staffCache.find(function(p) { return p.id === btn.dataset.id; });
-          if (person) startEdit(person);
-        });
-      });
-      listEl.querySelectorAll('.btn-delete').forEach(function(btn) {
-        btn.addEventListener('click', function() { handleDeleteStaff(btn.dataset.id); });
-      });
-      wireDragToReorder(listEl);
+      renderStaffListRows();
     })
     .catch(function() {
       statusEl.textContent = '❌ โหลดรายชื่อไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองรีเฟรชหน้า';
