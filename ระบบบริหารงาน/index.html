@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261211-basket">
+<link rel="stylesheet" href="./css/styles.css?v=20261212-mobile-acad">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -185,7 +185,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <h2 class="page-title">ข้อมูลโครงการ</h2>
         <p class="page-sub">งบประมาณ ยอดใช้ไป และเงินคงเหลือแยกตามโครงการ</p>
       </div>
-      <button class="btn-sm admin-only" data-ui-click="openProjectForm">+ เพิ่มโครงการ</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn-outline-sm" type="button" id="btnOpenAcadSummary">🎓 สรุปตามปีการศึกษา</button>
+        <button class="btn-sm admin-only" data-ui-click="openProjectForm">+ เพิ่มโครงการ</button>
+      </div>
     </div>
 
     <div class="stat-row">
@@ -1354,6 +1357,29 @@ body:not(.is-admin) .admin-only { display: none !important; }
   </div>
 </div>
 
+<div class="overlay" id="acadSummaryOverlay">
+  <div class="modal" style="width:720px;max-width:100%;">
+    <div class="modal-head">
+      <h2>🎓 สรุปงบโครงการตามปีการศึกษา (ข้าม 2 ปีงบประมาณ)</h2>
+      <button class="modal-x" type="button" id="btnCloseAcadSummary" aria-label="ปิด">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--slate);margin-bottom:12px;">รวมยอดเบิกจ่าย <strong>เทอม 1 (พ.ค.–ก.ย.)</strong> และ <strong>เทอม 2 (ต.ค.–มี.ค. ของปีงบถัดไป)</strong> เข้าด้วยกันโดยไม่กระทบการปิดบัญชีปีงบประมาณ</p>
+    <div class="bu-acad-controls">
+      <select class="fc" id="acadYearSelect" aria-label="เลือกปีการศึกษา"></select>
+      <select class="fc" id="acadBudgetMode" aria-label="ฐานงบประมาณ">
+        <option value="term1">ฐานงบ: ใช้งบปีเริ่ม (เทอม 1)</option>
+        <option value="sum">ฐานงบ: รวมงบทั้ง 2 ปีงบ</option>
+      </select>
+      <label class="bu-acad-chk"><input type="checkbox" id="acadIncludeUndated" checked> รวมรายการที่ยังไม่ระบุวันที่</label>
+    </div>
+    <div id="acadSummaryBody" style="max-height:58vh;overflow-y:auto;padding-right:2px;"></div>
+    <div class="modal-foot">
+      <button class="btn-cancel" type="button" id="btnCloseAcadSummaryFoot">ปิด</button>
+      <button class="btn-sm" type="button" id="acadExportCsvBtn">📥 ส่งออก CSV ปีการศึกษา</button>
+    </div>
+  </div>
+</div>
+
 <div id="bu-print-slip" class="bu-print-only" aria-hidden="true"></div>
 <div id="toast"></div>
 
@@ -1374,7 +1400,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
-<script src="./js/budget-upgrades.js?v=20261211-basket"></script>
+<script src="./js/budget-upgrades.js?v=20261212-mobile-acad"></script>
 <script src="./js/dashboard.js?v=20261211-upgrades"></script>
 <script src="./js/projects.js?v=20261205-budget"></script>
 <script src="./js/procurement.js?v=20261211-basket"></script>

@@ -664,6 +664,319 @@
     });
   }
 
+  // ---- Cross-Fiscal-Year Academic Project Summary (ปีการศึกษา พ.ค.–มี.ค. ข้าม 2 ปีงบประมาณ) ----
+  function normalizeProjectMatchKey(name) {
+    return String(name || '')
+      .replace(/ปีงบประมาณ\s*25\d{2}/g, '')
+      .replace(/ปีการศึกษา\s*25\d{2}/g, '')
+      .replace(/ปี\s*25\d{2}/g, '')
+      .replace(/25\d{2}/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function inDateRange(dateStr, minIso, maxIso) {
+    if (!dateStr) return false;
+    var s = String(dateStr).slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) && s >= minIso && s <= maxIso;
+  }
+
+  function computeAcademicYearSummary(acadYearBe, projectsY1, procY1, projectsY2, procY2, opts) {
+    var options = opts || {};
+    var budgetMode = options.budgetMode === 'sum' ? 'sum' : 'term1';
+    var includeUndated = options.includeUndated !== false;
+    var yBe = Number(acadYearBe) || 2569;
+    var yCE = yBe - 543;
+    var t1Min = yCE + '-05-01';
+    var t1Max = yCE + '-09-30';
+    var t2Min = yCE + '-10-01';
+    var t2Max = (yCE + 1) + '-04-30';
+
+    var map = {};
+    var order = [];
+
+    function ensureRow(proj, isTerm2) {
+      var key = normalizeProjectMatchKey(proj && proj.name) || ('id:' + String(proj && proj.id));
+      if (!map[key]) {
+        map[key] = {
+          key: key,
+          name: String((proj && proj.name) || 'ไม่ระบุชื่อโครงการ').trim(),
+          teacher: String((proj && proj.teacher_name) || '').trim(),
+          budgetY1: 0,
+          budgetY2: 0,
+          hasY1: false,
+          hasY2: false,
+          t1Paid: 0,
+          t1Pending: 0,
+          t2Paid: 0,
+          t2Pending: 0,
+          undatedCount: 0,
+          idsY1: {},
+          idsY2: {}
+        };
+        order.push(key);
+      }
+      var r = map[key];
+      if (!isTerm2) {
+        r.hasY1 = true;
+        r.budgetY1 += Number(proj.budget_amount || 0);
+        if (proj.id) r.idsY1[String(proj.id)] = true;
+        if (!r.teacher && proj.teacher_name) r.teacher = String(proj.teacher_name).trim();
+      } else {
+        r.hasY2 = true;
+        r.budgetY2 += Number(proj.budget_amount || 0);
+        if (proj.id) r.idsY2[String(proj.id)] = true;
+        if (!r.teacher && proj.teacher_name) r.teacher = String(proj.teacher_name).trim();
+      }
+      return r;
+    }
+
+    var idToKeyY1 = {};
+    (projectsY1 || []).forEach(function (p) {
+      var r = ensureRow(p, false);
+      if (p && p.id) idToKeyY1[String(p.id)] = r.key;
+    });
+    var idToKeyY2 = {};
+    (projectsY2 || []).forEach(function (p) {
+      var r = ensureRow(p, true);
+      if (p && p.id) idToKeyY2[String(p.id)] = r.key;
+    });
+
+    var totalUndated = 0;
+
+    (procY1 || []).forEach(function (item) {
+      if (!item || !item.project_id) return;
+      var k = idToKeyY1[String(item.project_id)];
+      if (!k || !map[k]) return;
+      var hasDate = Boolean(item.report_date);
+      if (!hasDate) {
+        if (!includeUndated) return;
+        map[k].undatedCount++;
+        totalUndated++;
+      } else if (!inDateRange(item.report_date, t1Min, t1Max)) {
+        return;
+      }
+      var amt = Number(item.amount || 0);
+      if (item.withdraw_status === 'เบิกแล้ว') map[k].t1Paid += amt;
+      else map[k].t1Pending += amt;
+    });
+
+    (procY2 || []).forEach(function (item) {
+      if (!item || !item.project_id) return;
+      var k = idToKeyY2[String(item.project_id)];
+      if (!k || !map[k]) return;
+      var hasDate = Boolean(item.report_date);
+      if (!hasDate) {
+        if (!includeUndated) return;
+        map[k].undatedCount++;
+        totalUndated++;
+      } else if (!inDateRange(item.report_date, t2Min, t2Max)) {
+        return;
+      }
+      var amt = Number(item.amount || 0);
+      if (item.withdraw_status === 'เบิกแล้ว') map[k].t2Paid += amt;
+      else map[k].t2Pending += amt;
+    });
+
+    var rows = order.map(function (k) {
+      var r = map[k];
+      var baseBudget = budgetMode === 'sum'
+        ? (r.budgetY1 + r.budgetY2)
+        : (r.hasY1 ? r.budgetY1 : r.budgetY2);
+      var t1Total = r.t1Paid + r.t1Pending;
+      var t2Total = r.t2Paid + r.t2Pending;
+      var totalUsed = t1Total + t2Total;
+      var remaining = baseBudget - totalUsed;
+      var matchStatus = (r.hasY1 && r.hasY2) ? 'both' : (r.hasY1 ? 'term1_only' : 'term2_only');
+      return {
+        name: r.name,
+        teacher: r.teacher,
+        matchStatus: matchStatus,
+        budgetY1: r.budgetY1,
+        budgetY2: r.budgetY2,
+        baseBudget: baseBudget,
+        budgetDiffWarning: r.hasY1 && r.hasY2 && r.budgetY2 > 0 && r.budgetY1 !== r.budgetY2,
+        t1Paid: r.t1Paid,
+        t1Pending: r.t1Pending,
+        t1Total: t1Total,
+        t2Paid: r.t2Paid,
+        t2Pending: r.t2Pending,
+        t2Total: t2Total,
+        totalUsed: totalUsed,
+        remaining: remaining,
+        undatedCount: r.undatedCount
+      };
+    });
+
+    var totals = rows.reduce(function (acc, r) {
+      acc.baseBudget += r.baseBudget;
+      acc.t1Total += r.t1Total;
+      acc.t2Total += r.t2Total;
+      acc.totalUsed += r.totalUsed;
+      acc.remaining += r.remaining;
+      return acc;
+    }, { baseBudget: 0, t1Total: 0, t2Total: 0, totalUsed: 0, remaining: 0 });
+
+    return {
+      acadYearBe: yBe,
+      fiscalY1Be: yBe,
+      fiscalY2Be: yBe + 1,
+      budgetMode: budgetMode,
+      includeUndated: includeUndated,
+      totalUndated: totalUndated,
+      rows: rows,
+      totals: totals
+    };
+  }
+
+  function buildAcademicSummaryCsv(summary) {
+    var s = summary || { rows: [], totals: {} };
+    var lines = [
+      ['สรุปงบประมาณโครงการตามปีการศึกษา ' + s.acadYearBe, 'เทอม 1 (พ.ค.-ก.ย. ปีงบ ' + s.fiscalY1Be + ') + เทอม 2 (ต.ค.-มี.ค. ปีงบ ' + s.fiscalY2Be + ')'],
+      ['โหมดฐานงบประมาณ', s.budgetMode === 'sum' ? 'รวมงบทั้ง 2 ปีงบประมาณ' : 'ใช้งบปีเริ่ม (เทอม 1)'],
+      [],
+      ['โครงการ', 'ผู้รับผิดชอบ', 'การจับคู่', 'งบตั้งไว้', 'ใช้เทอม 1 (เบิกแล้ว)', 'ใช้เทอม 1 (รอเบิก)', 'ใช้เทอม 2 (เบิกแล้ว)', 'ใช้เทอม 2 (รอเบิก)', 'รวมใช้ทั้งปีการศึกษา', 'คงเหลือสุทธิ']
+    ];
+    (s.rows || []).forEach(function (r) {
+      var mLbl = r.matchStatus === 'both' ? 'จับคู่ 2 ปีงบ' : (r.matchStatus === 'term1_only' ? 'เฉพาะเทอม 1' : 'เฉพาะเทอม 2');
+      lines.push([
+        r.name, r.teacher || '', mLbl,
+        r.baseBudget.toFixed(2), r.t1Paid.toFixed(2), r.t1Pending.toFixed(2),
+        r.t2Paid.toFixed(2), r.t2Pending.toFixed(2), r.totalUsed.toFixed(2), r.remaining.toFixed(2)
+      ]);
+    });
+    return '\uFEFF' + lines.map(function (row) {
+      return row.map(function (cell) {
+        var str = String(cell == null ? '' : cell);
+        return /[",\n]/.test(str) ? '"' + str.replace(/"/g, '""') + '"' : str;
+      }).join(',');
+    }).join('\r\n');
+  }
+
+  var acadCache = {};
+  var acadState = { yearBe: null, budgetMode: 'term1', includeUndated: true };
+
+  async function loadAcademicYearData(yBe) {
+    var yearsArr = Array.isArray(global.YEARS) ? global.YEARS : [];
+    var y1Obj = yearsArr.find(function (y) { return Number(y.year_be) === Number(yBe); });
+    var y2Obj = yearsArr.find(function (y) { return Number(y.year_be) === Number(yBe) + 1; });
+    var key = String(yBe) + ':' + (y1Obj ? y1Obj.id : 'none') + ':' + (y2Obj ? y2Obj.id : 'none');
+    if (acadCache[key]) return acadCache[key];
+
+    var fetchPair = async function (yObj) {
+      if (!yObj) return { projects: [], proc: [] };
+      if (String(yObj.id) === String(global.CY) && Array.isArray(global.PROJECTS) && Array.isArray(global.PROC)) {
+        return { projects: global.PROJECTS, proc: global.PROC };
+      }
+      if (typeof global.GET !== 'function') return { projects: [], proc: [] };
+      var res = await Promise.all([
+        global.GET('projects', 'select=*&year_id=eq.' + yObj.id + '&order=sort_order').catch(function () { return []; }),
+        global.GET('procurement_items', 'select=*,projects(name,teacher_name)&year_id=eq.' + yObj.id + '&order=type,seq').catch(function () { return []; })
+      ]);
+      return { projects: res[0] || [], proc: res[1] || [] };
+    };
+
+    var pair = await Promise.all([fetchPair(y1Obj), fetchPair(y2Obj)]);
+    var data = { y1: pair[0], y2: pair[1], hasY1: Boolean(y1Obj), hasY2: Boolean(y2Obj) };
+    acadCache[key] = data;
+    return data;
+  }
+
+  async function renderAcademicSummaryModal() {
+    var body = global.document && global.document.getElementById('acadSummaryBody');
+    if (!body) return;
+    body.innerHTML = '<div class="no-data">กำลังดึงข้อมูลโครงการข้าม 2 ปีงบประมาณ...</div>';
+    try {
+      var data = await loadAcademicYearData(acadState.yearBe);
+      var sum = computeAcademicYearSummary(acadState.yearBe, data.y1.projects, data.y1.proc, data.y2.projects, data.y2.proc, {
+        budgetMode: acadState.budgetMode,
+        includeUndated: acadState.includeUndated
+      });
+      var noteParts = [];
+      if (!data.hasY2) noteParts.push('ยังไม่มีข้อมูลปีงบประมาณ ' + (Number(acadState.yearBe) + 1) + ' ในระบบ (แสดงยอดเทอม 1 ก่อน)');
+      if (sum.totalUndated > 0) noteParts.push('รวมรายการที่ยังไม่ระบุวันที่รายงาน ' + sum.totalUndated + ' รายการ');
+
+      var cardsHtml = sum.rows.length ? sum.rows.map(function (r) {
+        var tag = r.matchStatus === 'both'
+          ? '<span class="bu-doc-pill bu-doc-ok">🔗 จับคู่ 2 ปีงบ</span>'
+          : (r.matchStatus === 'term1_only' ? '<span class="bu-chip bu-chip-muted">เฉพาะเทอม 1</span>' : '<span class="bu-chip bu-chip-warn">เฉพาะเทอม 2</span>');
+        return '<div class="bu-acad-card">' +
+          '<div class="bu-acad-card-top"><strong>' + esc(r.name) + '</strong>' + tag + '</div>' +
+          (r.teacher ? '<div class="bu-acad-teacher">👤 ' + esc(r.teacher) + '</div>' : '') +
+          '<div class="bu-acad-nums">' +
+            '<div><span>งบตั้งไว้</span><strong>' + fmtMoney(r.baseBudget) + '</strong></div>' +
+            '<div><span>เทอม 1 (ปีงบ ' + sum.fiscalY1Be + ')</span><strong>' + fmtMoney(r.t1Total) + '</strong></div>' +
+            '<div><span>เทอม 2 (ปีงบ ' + sum.fiscalY2Be + ')</span><strong>' + fmtMoney(r.t2Total) + '</strong></div>' +
+            '<div><span>คงเหลือสุทธิ</span><strong style="color:' + (r.remaining < 0 ? 'var(--signal)' : 'var(--up)') + '">' + fmtMoney(r.remaining) + '</strong></div>' +
+          '</div>' +
+          (r.budgetDiffWarning ? '<div class="bu-acad-warn">⚠ งบตั้งไว้ปีงบ ' + sum.fiscalY1Be + ' (' + fmtMoney(r.budgetY1) + ') ต่างจากปีงบ ' + sum.fiscalY2Be + ' (' + fmtMoney(r.budgetY2) + ') — เลือกโหมดฐานงบด้านบนได้</div>' : '') +
+        '</div>';
+      }).join('') : '<div class="no-data">ไม่พบโครงการในปีการศึกษา ' + esc(acadState.yearBe) + '</div>';
+
+      body.innerHTML =
+        '<div class="bu-exec-grid" style="margin-bottom:12px;">' +
+          '<div class="bu-kpi"><span>งบตั้งไว้รวม</span><strong>' + fmtMoney(sum.totals.baseBudget) + '</strong></div>' +
+          '<div class="bu-kpi"><span>ใช้เทอม 1 (ปีงบ ' + sum.fiscalY1Be + ')</span><strong style="color:var(--up)">' + fmtMoney(sum.totals.t1Total) + '</strong></div>' +
+          '<div class="bu-kpi"><span>ใช้เทอม 2 (ปีงบ ' + sum.fiscalY2Be + ')</span><strong style="color:var(--arc)">' + fmtMoney(sum.totals.t2Total) + '</strong></div>' +
+          '<div class="bu-kpi"><span>คงเหลือสุทธิ</span><strong style="color:' + (sum.totals.remaining < 0 ? 'var(--signal)' : 'var(--ink)') + '">' + fmtMoney(sum.totals.remaining) + '</strong></div>' +
+        '</div>' +
+        (noteParts.length ? '<div class="bu-basket-warn-strip" style="margin:0 0 12px;">ℹ ' + esc(noteParts.join(' · ')) + '</div>' : '') +
+        '<div class="bu-acad-list">' + cardsHtml + '</div>';
+
+      var csvBtn = global.document.getElementById('acadExportCsvBtn');
+      if (csvBtn) {
+        csvBtn.onclick = function () {
+          var csv = buildAcademicSummaryCsv(sum);
+          var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          var url = URL.createObjectURL(blob);
+          var a = global.document.createElement('a');
+          a.href = url;
+          a.download = 'academic-project-summary-' + sum.acadYearBe + '.csv';
+          global.document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        };
+      }
+    } catch (e) {
+      body.innerHTML = '<div class="no-data">โหลดข้อมูลข้ามปีงบประมาณไม่สำเร็จ: ' + esc(e && e.message) + '</div>';
+    }
+  }
+
+  function openAcademicSummaryModal() {
+    var overlay = global.document && global.document.getElementById('acadSummaryOverlay');
+    if (!overlay) return;
+    acadCache = {};
+    var yearsArr = (Array.isArray(global.YEARS) ? global.YEARS : []).slice().sort(function (a, b) { return Number(b.year_be) - Number(a.year_be); });
+    var sel = global.document.getElementById('acadYearSelect');
+    if (sel) {
+      sel.innerHTML = yearsArr.map(function (y) {
+        return '<option value="' + esc(y.year_be) + '">ปีการศึกษา ' + esc(y.year_be) + ' (ปีงบ ' + esc(y.year_be) + ' + ' + esc(Number(y.year_be) + 1) + ')</option>';
+      }).join('');
+      acadState.yearBe = Number(global.CYbe) || (yearsArr[0] && Number(yearsArr[0].year_be)) || 2569;
+      sel.value = String(acadState.yearBe);
+      sel.onchange = function () { acadState.yearBe = Number(sel.value); renderAcademicSummaryModal(); };
+    }
+    var modeSel = global.document.getElementById('acadBudgetMode');
+    if (modeSel) {
+      modeSel.value = acadState.budgetMode;
+      modeSel.onchange = function () { acadState.budgetMode = modeSel.value; renderAcademicSummaryModal(); };
+    }
+    var undatedChk = global.document.getElementById('acadIncludeUndated');
+    if (undatedChk) {
+      undatedChk.checked = acadState.includeUndated;
+      undatedChk.onchange = function () { acadState.includeUndated = undatedChk.checked; renderAcademicSummaryModal(); };
+    }
+    overlay.classList.add('open');
+    renderAcademicSummaryModal();
+  }
+
+  function closeAcademicSummaryModal() {
+    var overlay = global.document && global.document.getElementById('acadSummaryOverlay');
+    if (overlay) overlay.classList.remove('open');
+  }
+
   var api = {
     computeHealthIssues: computeHealthIssues,
     computeExecutiveSummary: computeExecutiveSummary,
@@ -671,6 +984,11 @@
     buildExecutiveCsv: buildExecutiveCsv,
     computeWithdrawBasket: computeWithdrawBasket,
     buildWithdrawLineText: buildWithdrawLineText,
+    normalizeProjectMatchKey: normalizeProjectMatchKey,
+    computeAcademicYearSummary: computeAcademicYearSummary,
+    buildAcademicSummaryCsv: buildAcademicSummaryCsv,
+    openAcademicSummaryModal: openAcademicSummaryModal,
+    closeAcademicSummaryModal: closeAcademicSummaryModal,
     syncPendingYear: syncPendingYear,
     isPendingSelected: isPendingSelected,
     togglePendingSelect: togglePendingSelect,
@@ -683,6 +1001,26 @@
   };
 
   global.BudgetUpgrades = Object.freeze(api);
+  if (typeof global.document !== 'undefined' && global.document.addEventListener) {
+    var wireAcadButtons = function () {
+      var openBtn = global.document.getElementById('btnOpenAcadSummary');
+      if (openBtn) openBtn.addEventListener('click', openAcademicSummaryModal);
+      var closeBtn = global.document.getElementById('btnCloseAcadSummary');
+      if (closeBtn) closeBtn.addEventListener('click', closeAcademicSummaryModal);
+      var closeFoot = global.document.getElementById('btnCloseAcadSummaryFoot');
+      if (closeFoot) closeFoot.addEventListener('click', closeAcademicSummaryModal);
+      var overlay = global.document.getElementById('acadSummaryOverlay');
+      if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) closeAcademicSummaryModal(); });
+      global.document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && overlay && overlay.classList.contains('open')) closeAcademicSummaryModal();
+      });
+    };
+    if (global.document.readyState === 'loading') {
+      global.document.addEventListener('DOMContentLoaded', wireAcadButtons);
+    } else {
+      wireAcadButtons();
+    }
+  }
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }

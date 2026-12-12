@@ -116,3 +116,48 @@ test('syncPendingYear clears selection on fiscal year change and prunes newly-pa
   upgrades.syncPendingYear(5, updated);
   assert.equal(upgrades.isPendingSelected('i4'), false);
 });
+
+test('computeAcademicYearSummary matches projects across 2 fiscal years and filters Term 1 vs Term 2 dates', () => {
+  const proj2569 = [
+    { id: 'p69-1', name: 'โครงการพัฒนาคุณภาพผู้เรียน ปี 2569', teacher_name: 'ครูเอ', budget_amount: 45000 },
+  ];
+  const proc2569 = [
+    // Feb 2026 -> belongs to Academic Year 2568 Term 2, MUST be excluded from Academic Year 2569!
+    { id: 'x0', project_id: 'p69-1', amount: 5000, withdraw_status: 'เบิกแล้ว', report_date: '2026-02-10' },
+    // Jun 2026 -> Academic Year 2569 Term 1 (included)
+    { id: 'x1', project_id: 'p69-1', amount: 18000, withdraw_status: 'เบิกแล้ว', report_date: '2026-06-15' },
+    // Undated in Y1
+    { id: 'x2', project_id: 'p69-1', amount: 2000, withdraw_status: 'ยังไม่เบิก', report_date: null },
+  ];
+  const proj2570 = [
+    { id: 'p70-1', name: 'โครงการพัฒนาคุณภาพผู้เรียน', teacher_name: 'ครูเอ', budget_amount: 25000 },
+  ];
+  const proc2570 = [
+    // Dec 2026 -> Academic Year 2569 Term 2 (included)
+    { id: 'x3', project_id: 'p70-1', amount: 12000, withdraw_status: 'เบิกแล้ว', report_date: '2026-12-05' },
+    // Jun 2027 -> Academic Year 2570 Term 1, MUST be excluded!
+    { id: 'x4', project_id: 'p70-1', amount: 9000, withdraw_status: 'เบิกแล้ว', report_date: '2027-06-01' },
+  ];
+
+  const sumTerm1Base = upgrades.computeAcademicYearSummary(2569, proj2569, proc2569, proj2570, proc2570, { budgetMode: 'term1', includeUndated: true });
+  assert.equal(sumTerm1Base.rows.length, 1);
+  const r = sumTerm1Base.rows[0];
+  assert.equal(r.matchStatus, 'both');
+  assert.equal(r.baseBudget, 45000);
+  assert.equal(r.budgetDiffWarning, true);
+  assert.equal(r.t1Total, 20000); // 18000 + 2000 undated (excludes Feb 5000)
+  assert.equal(r.t2Total, 12000); // Dec 12000 (excludes Jun 2027 9000)
+  assert.equal(r.totalUsed, 32000);
+  assert.equal(r.remaining, 13000);
+  assert.equal(sumTerm1Base.totalUndated, 1);
+
+  const sumBothBase = upgrades.computeAcademicYearSummary(2569, proj2569, proc2569, proj2570, proc2570, { budgetMode: 'sum', includeUndated: false });
+  assert.equal(sumBothBase.rows[0].baseBudget, 70000);
+  assert.equal(sumBothBase.rows[0].t1Total, 18000); // undated excluded
+  assert.equal(sumBothBase.rows[0].remaining, 40000);
+
+  const csv = upgrades.buildAcademicSummaryCsv(sumTerm1Base);
+  assert.ok(csv.startsWith('\uFEFF'));
+  assert.ok(csv.includes('สรุปงบประมาณโครงการตามปีการศึกษา 2569'));
+  assert.ok(csv.includes('จับคู่ 2 ปีงบ'));
+});
