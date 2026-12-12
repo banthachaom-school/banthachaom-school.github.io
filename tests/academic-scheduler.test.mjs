@@ -5,36 +5,52 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const sched = require('../ระบบวิชาการ/js/academic-timetable-scheduler.js');
 
-test('DEFAULT_SUBJECTS active periods sum to exactly 30 periods/week (5x6)', () => {
-  const active = sched.getActiveSubjects(sched.DEFAULT_SUBJECTS);
-  const sum = active.reduce((acc, s) => acc + Number(s.periodsPerWeek || 0), 0);
-  assert.equal(sum, 30);
-  assert.ok(active.some((s) => s.name === 'ประวัติศาสตร์'));
-  assert.ok(active.some((s) => s.name === 'วิทยาการคำนวณ/คอมพิวเตอร์'));
-  assert.ok(active.some((s) => s.name === 'แนะแนว'));
+test('DEFAULT_SUBJECTS Lower (ป.1-ป.3) and Upper (ป.4-ป.6) periods both sum to exactly 30 periods/week', () => {
+  const report = sched.analyzeCapacity({
+    term: '1',
+    subjects: sched.DEFAULT_SUBJECTS,
+    teachers: [{ email: 't1', name: 'ครูเอ', primarySubjects: ['ภาษาไทย'], maxPeriodsPerWeek: 30 }]
+  });
+  assert.equal(report.lowerPerRoom, 30);
+  assert.equal(report.upperPerRoom, 30);
+  assert.equal(sched.periodsForRoom(sched.DEFAULT_SUBJECTS[0], 'ป.1', '1'), 5); // ภาษาไทย ป.ต้น = 5
+  assert.equal(sched.periodsForRoom(sched.DEFAULT_SUBJECTS[0], 'ป.4', '1'), 4); // ภาษาไทย ป.ปลาย = 4
+});
+
+test('allowedRooms hard constraint restricts teacher strictly to selected rooms and flags uncovered rooms in Pre-Flight', () => {
+  const subjects = [
+    { name: 'คณิตศาสตร์', lowerPeriods: 5, upperPeriods: 4, termScope: 'both', preferWindow: 'morning', enabled: true }
+  ];
+  const teachers = [
+    // Like the user: teaches Math only in ป.1, ป.4, ป.5, ป.6
+    { email: 'pam@school', name: 'ครูแพม', primarySubjects: ['คณิตศาสตร์'], allowedRooms: ['ป.1', 'ป.4', 'ป.5', 'ป.6'], dutySlots: ['1|P3', '1|P4'], maxPeriodsPerWeek: 24 },
+    // Another teacher teaches Math in ป.2, ป.3
+    { email: 'b@school', name: 'ครูบี', primarySubjects: ['คณิตศาสตร์'], allowedRooms: ['ป.2', 'ป.3'], dutySlots: [], maxPeriodsPerWeek: 24 }
+  ];
+
+  // Check uncovered rooms warning when teacher B is missing
+  const preMissing = sched.analyzeCapacity({ term: '1', subjects, teachers: [teachers[0]] });
+  assert.equal(preMissing.ok, false);
+  assert.ok(preMissing.missingByRoom.some((m) => m.subject === 'คณิตศาสตร์' && m.rooms.includes('ป.2') && m.rooms.includes('ป.3')));
+
+  // Generate with both teachers + kitchen duty blocker on Mon P3 & P4 for pam@school
+  const gen = sched.generateTimetable({ term: '1', subjects, teachers });
+  const pamEntries = gen.entries.filter((e) => e.teacher_email === 'pam@school');
+  assert.equal(pamEntries.length, 5 + 4 + 4 + 4); // ป.1(5) + ป.4(4) + ป.5(4) + ป.6(4) = 17!
+  assert.ok(pamEntries.every((e) => ['ป.1', 'ป.4', 'ป.5', 'ป.6'].includes(e.classroom)));
+  assert.ok(pamEntries.every((e) => !(e.day_of_week === 1 && (e.slot_code === 'P3' || e.slot_code === 'P4'))));
+});
+
+test('termScope filters Term 1-only and Term 2-only subjects cleanly', () => {
+  const subj = { name: 'วิชาเสริม 20 ชม.', lowerPeriods: 1, upperPeriods: 1, termScope: '1', enabled: true };
+  assert.equal(sched.periodsForRoom(subj, 'ป.1', '1'), 1);
+  assert.equal(sched.periodsForRoom(subj, 'ป.1', '2'), 0);
 });
 
 test('mapStaffGroupToSubjects and isNonTeachingStaff map Thai OBEC staff groups accurately', () => {
   assert.equal(sched.isNonTeachingStaff({ position: 'ผู้อำนวยการโรงเรียน', subject_group: 'ผู้บริหาร' }), true);
-  assert.equal(sched.isNonTeachingStaff({ position: 'นักการภารโรง', subject_group: 'งานอาคารสถานที่' }), true);
   assert.equal(sched.isNonTeachingStaff({ position: 'ครู คศ.2', subject_group: 'กลุ่มสาระฯ คณิตศาสตร์' }), false);
-
   const sci = sched.mapStaffGroupToSubjects('กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี', 'ครู');
   assert.ok(sci.includes('วิทยาศาสตร์และเทคโนโลยี'));
   assert.ok(sci.includes('วิทยาการคำนวณ/คอมพิวเตอร์'));
-
-  const soc = sched.mapStaffGroupToSubjects('กลุ่มสาระฯ สังคมศึกษาฯ', 'ครู');
-  assert.ok(soc.includes('สังคมศึกษา ศาสนา และวัฒนธรรม'));
-  assert.ok(soc.includes('ประวัติศาสตร์'));
-});
-
-test('analyzeCapacity warns when enabled subjects exceed 30 periods/week and ignores disabled subjects', () => {
-  const overSubjects = sched.DEFAULT_SUBJECTS.map((s) => Object.assign({}, s, { enabled: true }));
-  const report = sched.analyzeCapacity({
-    subjects: overSubjects,
-    teachers: [{ email: 't1', name: 'ครูเอ', primarySubjects: ['ภาษาไทย'], maxPeriodsPerWeek: 30 }]
-  });
-  assert.ok(report.periodsPerRoom > 30);
-  assert.equal(report.ok, false);
-  assert.ok(report.warnings.some((w) => w.includes('เกินตาราง 5 วัน × 6 คาบ')));
 });

@@ -18,26 +18,54 @@
   var KG_SLOTS = ['AM', 'PM'];
 
   var DEFAULT_SUBJECTS = [
-    { name: 'ภาษาไทย', group: 'ภาษาไทย', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false, enabled: true },
-    { name: 'คณิตศาสตร์', group: 'คณิตศาสตร์', periodsPerWeek: 5, preferWindow: 'morning', allowCombined: false, enabled: true },
-    { name: 'ภาษาอังกฤษ', group: 'ภาษาต่างประเทศ', periodsPerWeek: 4, preferWindow: 'morning', allowCombined: false, enabled: true },
-    { name: 'วิทยาศาสตร์และเทคโนโลยี', group: 'วิทยาศาสตร์และเทคโนโลยี', periodsPerWeek: 3, preferWindow: 'any', allowCombined: false, enabled: true },
-    { name: 'วิทยาการคำนวณ/คอมพิวเตอร์', group: 'วิทยาศาสตร์และเทคโนโลยี', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: true },
-    { name: 'สังคมศึกษา ศาสนา และวัฒนธรรม', group: 'สังคมศึกษาฯ', periodsPerWeek: 2, preferWindow: 'any', allowCombined: false, enabled: true },
-    { name: 'ประวัติศาสตร์', group: 'สังคมศึกษาฯ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: true },
-    { name: 'สุขศึกษาและพลศึกษา', group: 'สุขศึกษาและพลศึกษา', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false, enabled: true },
-    { name: 'ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', group: 'ศิลปะ', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: false, enabled: true },
-    { name: 'การงานอาชีพ', group: 'การงานอาชีพ', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: false, enabled: true },
-    { name: 'แนะแนว', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: false, enabled: true },
-    { name: 'ลูกเสือ–เนตรนารี', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 1, preferWindow: 'afternoon', allowCombined: true, enabled: true },
-    { name: 'ชุมนุม/ลดเวลาเรียน', group: 'กิจกรรมพัฒนาผู้เรียน', periodsPerWeek: 2, preferWindow: 'afternoon', allowCombined: true, enabled: true },
-    { name: 'หน้าที่พลเมือง', group: 'สังคมศึกษาฯ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: false },
-    { name: 'ภาษาต่างประเทศเพิ่มเติม', group: 'ภาษาต่างประเทศ', periodsPerWeek: 1, preferWindow: 'any', allowCombined: false, enabled: false }
+    { name: 'ภาษาไทย', group: 'ภาษาไทย', lowerPeriods: 5, upperPeriods: 4, periodsPerWeek: 5, termScope: 'both', preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'คณิตศาสตร์', group: 'คณิตศาสตร์', lowerPeriods: 5, upperPeriods: 4, periodsPerWeek: 5, termScope: 'both', preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'ภาษาอังกฤษ', group: 'ภาษาต่างประเทศ', lowerPeriods: 4, upperPeriods: 3, periodsPerWeek: 4, termScope: 'both', preferWindow: 'morning', allowCombined: false, enabled: true },
+    { name: 'วิทยาศาสตร์และเทคโนโลยี', group: 'วิทยาศาสตร์และเทคโนโลยี', lowerPeriods: 2, upperPeriods: 3, periodsPerWeek: 3, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'วิทยาการคำนวณ/คอมพิวเตอร์', group: 'วิทยาศาสตร์และเทคโนโลยี', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'สังคมศึกษา ศาสนา และวัฒนธรรม', group: 'สังคมศึกษาฯ', lowerPeriods: 1, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'ประวัติศาสตร์', group: 'สังคมศึกษาฯ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'สุขศึกษาและพลศึกษา', group: 'สุขศึกษาและพลศึกษา', lowerPeriods: 2, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', group: 'ศิลปะ', lowerPeriods: 2, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'การงานอาชีพ', group: 'การงานอาชีพ', lowerPeriods: 1, upperPeriods: 2, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'แนะแนว', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: false, enabled: true },
+    { name: 'ลูกเสือ–เนตรนารี', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, enabled: true },
+    { name: 'ชุมนุม/ลดเวลาเรียน', group: 'กิจกรรมพัฒนาผู้เรียน', lowerPeriods: 2, upperPeriods: 2, periodsPerWeek: 2, termScope: 'both', preferWindow: 'afternoon', allowCombined: true, enabled: true },
+    { name: 'หน้าที่พลเมือง', group: 'สังคมศึกษาฯ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true },
+    { name: 'ภาษาต่างประเทศเพิ่มเติม', group: 'ภาษาต่างประเทศ', lowerPeriods: 1, upperPeriods: 1, periodsPerWeek: 1, termScope: 'both', preferWindow: 'any', allowCombined: false, enabled: true }
   ];
 
-  function getActiveSubjects(list) {
+  function isLowerPrimary(classroom) {
+    return /^ป\.?\s*[123](?:\b|\/)/.test(String(classroom || '').trim());
+  }
+
+  function isSubjectActiveInTerm(subj, term) {
+    if (!subj || subj.enabled === false) return false;
+    var scope = String(subj.termScope || 'both');
+    if (scope === 'both' || !term) return true;
+    return scope === String(term);
+  }
+
+  function periodsForRoom(subj, classroom, term) {
+    if (!isSubjectActiveInTerm(subj, term)) return 0;
+    var val = isLowerPrimary(classroom)
+      ? (subj.lowerPeriods != null ? subj.lowerPeriods : subj.periodsPerWeek)
+      : (subj.upperPeriods != null ? subj.upperPeriods : subj.periodsPerWeek);
+    return Math.max(0, Number(val) || 0);
+  }
+
+  function canTeachRoom(teacher, classroom) {
+    var allowed = listFrom(teacher && teacher.allowedRooms);
+    if (!allowed.length) return true;
+    return allowed.indexOf(String(classroom || '').trim()) !== -1;
+  }
+
+  function getActiveSubjects(list, term) {
     return (Array.isArray(list) ? list : DEFAULT_SUBJECTS).filter(function (s) {
-      return s && s.enabled !== false && Number(s.periodsPerWeek) > 0;
+      if (!isSubjectActiveInTerm(s, term)) return false;
+      var lp = s.lowerPeriods != null ? Number(s.lowerPeriods) : Number(s.periodsPerWeek || 0);
+      var up = s.upperPeriods != null ? Number(s.upperPeriods) : Number(s.periodsPerWeek || 0);
+      return lp > 0 || up > 0;
     });
   }
 
@@ -114,17 +142,23 @@
   function analyzeCapacity(config) {
     var teachers = (config && config.teachers) || [];
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
-    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS);
+    var term = (config && config.term) || '1';
+    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS, term);
     var primaryRooms = rooms.filter(function (r) { return r.level === 'primary'; });
-    var periodsPerRoom = subjects.reduce(function (sum, s) { return sum + Math.max(0, Number(s.periodsPerWeek) || 0); }, 0);
+    var lowerPerRoom = subjects.reduce(function (sum, s) { return sum + periodsForRoom(s, 'ป.1', term); }, 0);
+    var upperPerRoom = subjects.reduce(function (sum, s) { return sum + periodsForRoom(s, 'ป.4', term); }, 0);
+    var periodsPerRoom = Math.max(lowerPerRoom, upperPerRoom);
 
     var requiredBySubject = {};
+    var roomsBySubject = {};
     var totalRequired = 0;
     primaryRooms.forEach(function (room) {
       subjects.forEach(function (subj) {
-        var count = Math.max(0, Number(subj.periodsPerWeek) || 0);
+        var count = periodsForRoom(subj, room.classroom, term);
         if (!count) return;
         requiredBySubject[subj.name] = (requiredBySubject[subj.name] || 0) + count;
+        if (!roomsBySubject[subj.name]) roomsBySubject[subj.name] = [];
+        roomsBySubject[subj.name].push(room.classroom);
         totalRequired += count;
       });
     });
@@ -138,24 +172,38 @@
     }, 0);
 
     var missingMajors = [];
+    var missingByRoom = [];
     var helperReliant = [];
     Object.keys(requiredBySubject).forEach(function (subjName) {
       var primaryCapable = primaryTeachers.filter(function (t) { return hasSubject(t.primarySubjects, subjName); });
       var secondaryCapable = primaryTeachers.filter(function (t) { return hasSubject(t.secondarySubjects, subjName); });
       if (primaryCapable.length === 0 && secondaryCapable.length === 0) {
         missingMajors.push({ subject: subjName, periodsNeeded: requiredBySubject[subjName] });
-      } else if (primaryCapable.length === 0 && secondaryCapable.length > 0) {
-        helperReliant.push({
-          subject: subjName,
-          periodsNeeded: requiredBySubject[subjName],
-          helpers: secondaryCapable.map(function (t) { return t.name || t.email; })
+      } else {
+        if (primaryCapable.length === 0 && secondaryCapable.length > 0) {
+          helperReliant.push({
+            subject: subjName,
+            periodsNeeded: requiredBySubject[subjName],
+            helpers: secondaryCapable.map(function (t) { return t.name || t.email; })
+          });
+        }
+        // Check per-room allowedRooms coverage
+        var allCapable = primaryCapable.concat(secondaryCapable);
+        var uncovered = (roomsBySubject[subjName] || []).filter(function (rm) {
+          return !allCapable.some(function (t) { return canTeachRoom(t, rm); });
         });
+        if (uncovered.length) {
+          missingByRoom.push({ subject: subjName, rooms: uncovered });
+        }
       }
     });
 
     var warnings = [];
-    if (periodsPerRoom > 30) {
-      warnings.push('จำนวนคาบต่อห้อง (' + periodsPerRoom + ' คาบ/สัปดาห์) เกินตาราง 5 วัน × 6 คาบ (30 คาบ) — กรุณาลดจำนวนคาบหรือปิดบางวิชา');
+    if (lowerPerRoom > 30) {
+      warnings.push('จำนวนคาบ ป.ต้น (ป.1–ป.3) = ' + lowerPerRoom + ' คาบ/สัปดาห์ เกินตาราง 5×6 (30 คาบ) — กรุณาลดคาบหรือปิดบางวิชา');
+    }
+    if (upperPerRoom > 30) {
+      warnings.push('จำนวนคาบ ป.ปลาย (ป.4–ป.6) = ' + upperPerRoom + ' คาบ/สัปดาห์ เกินตาราง 5×6 (30 คาบ) — กรุณาลดคาบหรือปิดบางวิชา');
     }
     if (totalRequired > totalCapacity) {
       warnings.push('จำนวนคาบสอนรวมทั้งโรงเรียน (' + totalRequired + ' คาบ) มากกว่าเพดานรวมของครูสายประถม (' + totalCapacity + ' คาบ) แนะนำเพิ่มเพดานคาบหรือเปิดสอนควบในวิชาชุมนุม/ลูกเสือ');
@@ -163,16 +211,22 @@
     missingMajors.forEach(function (m) {
       warnings.push('ยังไม่มีครูสอนวิชา "' + m.subject + '" (' + m.periodsNeeded + ' คาบ/สัปดาห์) — กรุณากำหนดครูวิชาเอกหรือครูสอนเสริม');
     });
+    missingByRoom.forEach(function (mr) {
+      warnings.push('วิชา "' + mr.subject + '" ยังไม่มีครูที่รับผิดชอบชั้น ' + mr.rooms.join(', ') + ' — กรุณาเพิ่มชั้นที่สอนได้ให้ครู');
+    });
     helperReliant.forEach(function (h) {
       warnings.push('วิชา "' + h.subject + '" ไม่มีครูตรงเอก ระบบจะใช้ครูสอนเสริม (' + h.helpers.join(', ') + ') ช่วยสอน');
     });
 
     return {
-      ok: missingMajors.length === 0 && totalRequired <= totalCapacity && periodsPerRoom <= 30,
+      ok: missingMajors.length === 0 && missingByRoom.length === 0 && totalRequired <= totalCapacity && lowerPerRoom <= 30 && upperPerRoom <= 30,
+      lowerPerRoom: lowerPerRoom,
+      upperPerRoom: upperPerRoom,
       periodsPerRoom: periodsPerRoom,
       totalRequired: totalRequired,
       totalCapacity: totalCapacity,
       missingMajors: missingMajors,
+      missingByRoom: missingByRoom,
       helperReliant: helperReliant,
       warnings: warnings
     };
@@ -188,13 +242,24 @@
         homeroom: String(t.homeroom || '').trim(),
         primarySubjects: listFrom(t.primarySubjects),
         secondarySubjects: listFrom(t.secondarySubjects),
+        allowedRooms: listFrom(t.allowedRooms),
+        dutySlots: listFrom(t.dutySlots),
         maxPeriodsPerWeek: Math.max(1, Number(t.maxPeriodsPerWeek) || 22)
       };
     }).filter(function (t) { return t.email; });
 
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
-    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS);
-    var dutySet = buildDutySet((config && config.dutyBlocks) || []);
+    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS, term);
+    var mergedDutyBlocks = ((config && config.dutyBlocks) || []).slice();
+    teachers.forEach(function (t) {
+      (t.dutySlots || []).forEach(function (ds) {
+        var parts = String(ds).split('|');
+        if (parts.length === 2) {
+          mergedDutyBlocks.push({ teacher_email: t.email, day_of_week: Number(parts[0]), slot_code: String(parts[1]).toUpperCase() });
+        }
+      });
+    });
+    var dutySet = buildDutySet(mergedDutyBlocks);
 
     var entries = [];
     var unplaced = [];
@@ -255,7 +320,8 @@
     primaryRooms.forEach(function (room) {
       var coreList = listFrom(room.coreSubjects);
       subjects.forEach(function (subj) {
-        var count = Math.max(0, Number(subj.periodsPerWeek) || 0);
+        var count = periodsForRoom(subj, room.classroom, term);
+        if (!count) return;
         var isHomeroomCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
         for (var i = 0; i < count; i++) {
           tasks.push({
@@ -281,12 +347,13 @@
       stats.totalRequested++;
       var hrTeacher = primaryTeachers.find(function (t) { return t.homeroom === task.classroom; });
 
-      // Candidate teachers ordered by tier
+      // Candidate teachers ordered by tier (respecting teacher allowedRooms hard constraint)
       var candidates = [];
-      if (task.isHomeroomCore && hrTeacher) {
+      if (task.isHomeroomCore && hrTeacher && canTeachRoom(hrTeacher, task.classroom)) {
         candidates.push({ teacher: hrTeacher, tier: 'primary', bonus: 50 });
       }
       primaryTeachers.forEach(function (t) {
+        if (!canTeachRoom(t, task.classroom)) return;
         if (task.isHomeroomCore && hrTeacher && norm(t.email) === norm(hrTeacher.email)) return;
         if (hasSubject(t.primarySubjects, task.subject)) {
           candidates.push({ teacher: t, tier: 'primary', bonus: 35 });
@@ -294,9 +361,10 @@
           candidates.push({ teacher: t, tier: 'secondary', bonus: 18 });
         }
       });
-      // Fallback: if no primary/secondary configured, allow any primary teacher under load cap
+      // Fallback: if no primary/secondary configured, allow any primary teacher allowed for this room
       if (candidates.length === 0) {
         primaryTeachers.forEach(function (t) {
+          if (!canTeachRoom(t, task.classroom)) return;
           candidates.push({ teacher: t, tier: 'fallback', bonus: 5 });
         });
       }
@@ -501,6 +569,9 @@
     KG_SLOTS: KG_SLOTS,
     DEFAULT_SUBJECTS: DEFAULT_SUBJECTS,
     DEFAULT_ROOMS: DEFAULT_ROOMS,
+    isLowerPrimary: isLowerPrimary,
+    periodsForRoom: periodsForRoom,
+    canTeachRoom: canTeachRoom,
     getActiveSubjects: getActiveSubjects,
     isNonTeachingStaff: isNonTeachingStaff,
     mapStaffGroupToSubjects: mapStaffGroupToSubjects,
