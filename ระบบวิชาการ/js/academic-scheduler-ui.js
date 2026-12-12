@@ -69,7 +69,7 @@
         secondarySubjects: d.s.slice(),
         allowedRooms: [],
         dutySlots: [],
-        maxPeriodsPerWeek: 24
+        maxPeriodsPerWeek: 28
       };
     });
   }
@@ -160,13 +160,34 @@
           report.warnings.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') +
         '</ul>'
       : '<p style="font-size:13px;color:var(--lg-ink-muted);margin-top:6px;">จำนวนครู ช่วงชั้น และเพดานคาบสอนเพียงพอสำหรับทุกวิชา</p>';
+    var needsCapBump = report.totalRequired > report.totalCapacity || (report.overloadedTeachers && report.overloadedTeachers.length > 0);
+    var autoCapBtnHtml = needsCapBump
+      ? ' <button type="button" class="btn btn-emerald" id="btn-sched-autofit-cap" style="padding:4px 12px;min-height:32px;font-size:12.5px;">⚡ ปรับเพดานครูให้พอดีอัตโนมัติ</button>'
+      : '';
     box.innerHTML =
       '<div class="row-flex" style="justify-content:space-between;">' +
         '<strong>Pre-Flight ตรวจความพร้อมก่อนจัดตาราง (ภาคเรียนที่ ' + esc(configState.term || '1') + ')</strong>' +
-        statusHtml +
+        '<div class="row-flex">' + autoCapBtnHtml + statusHtml + '</div>' +
       '</div>' +
       '<div style="font-size:13px;color:var(--lg-ink-muted);margin-top:4px;">ป.ต้น <strong>' + report.lowerPerRoom + '/30</strong> · ป.ปลาย <strong>' + report.upperPerRoom + '/30</strong> คาบ · คาบรวมสายประถม <strong>' + report.totalRequired + '</strong> · ความจุครูรวม <strong>' + report.totalCapacity + '</strong> คาบ/สัปดาห์</div>' +
       warnHtml;
+    var capBtn = global.document.getElementById('btn-sched-autofit-cap');
+    if (capBtn) {
+      capBtn.addEventListener('click', function () {
+        var primaryTeachers = (configState.teachers || []).filter(function (t) { return !String(t.homeroom || '').trim().startsWith('อ.'); });
+        if (!primaryTeachers.length) return;
+        var avgNeeded = Math.min(30, Math.ceil(report.totalRequired / primaryTeachers.length) + 1);
+        var pinnedMap = report.pinnedLoadByEmail || {};
+        primaryTeachers.forEach(function (t) {
+          var pinned = pinnedMap[String(t.email || '').trim().toLowerCase()] || 0;
+          var target = Math.min(30, Math.max(Number(t.maxPeriodsPerWeek) || 28, avgNeeded, pinned));
+          t.maxPeriodsPerWeek = target;
+        });
+        saveConfig();
+        renderTeachersTable();
+        renderPreFlight();
+      });
+    }
   }
 
   function renderSubjectsTable() {
@@ -678,6 +699,16 @@
 
     var st = lastGenerated.stats || { placedCount: lastGenerated.entries.length, totalRequested: lastGenerated.entries.length, primaryMatches: 0 };
     var unplacedLen = Array.isArray(lastGenerated.unplaced) ? lastGenerated.unplaced.length : 0;
+    var unplacedHtml = unplacedLen
+      ? '<div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--lg-amber-soft);border:1px solid rgba(217,119,6,.3);font-size:12.5px;">' +
+          '<strong style="color:var(--lg-amber);">🔍 รายละเอียดคาบที่ยังจัดไม่ลง (' + unplacedLen + ' คาบ):</strong>' +
+          '<ul style="margin:6px 0 0 18px;color:var(--lg-ink);">' +
+          lastGenerated.unplaced.slice(0, 12).map(function (u) {
+            return '<li><strong>' + esc(u.classroom) + ' · ' + esc(u.subject) + '</strong> — ' + esc(u.reason) + '</li>';
+          }).join('') +
+          (unplacedLen > 12 ? '<li>...และอีก ' + (unplacedLen - 12) + ' คาบ</li>' : '') +
+          '</ul></div>'
+      : '';
     wrap.innerHTML =
       '<div class="row-flex" style="margin-bottom:10px;justify-content:space-between;">' +
         '<div style="font-size:13.5px;"><strong>' + esc(view.title) + '</strong> · ' + esc(view.footer) +
@@ -686,7 +717,8 @@
           ? '<span class="chip chip-warn">ยังจัดไม่ลง ' + unplacedLen + ' คาบ</span>'
           : '<span class="chip chip-ok">✓ ครบทุกคาบไม่มีชน</span>') +
       '</div>' +
-      '<div class="table-scroll"><table><thead><tr><th>วัน / คาบ</th>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+      '<div class="table-scroll"><table><thead><tr><th>วัน / คาบ</th>' + headCells + '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+      unplacedHtml;
 
     if (view.mode === 'room') {
       var curRoom = (global.document.getElementById('sched-view-room') || {}).value || 'ป.4';

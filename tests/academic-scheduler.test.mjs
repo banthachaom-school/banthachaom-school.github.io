@@ -95,3 +95,44 @@ test('teacherAssignments (Subject x Room pins) strictly assigns Math ป.1,4,5,6
   assert.equal(engEntries.length, 9);
   assert.ok(engEntries.every((e) => e.subject_name === 'ภาษาอังกฤษ' && ['ป.4', 'ป.5', 'ป.6'].includes(e.classroom)));
 });
+
+test('Full-school stress test: 6 primary rooms x 30 periods (180 total) with 6 teachers + kitchen duty places 180/180 with 0 unplaced & 0 conflicts', () => {
+  const teachers = [
+    { email: 't1', name: 'ครูแพม', homeroom: 'ป.4', primarySubjects: ['คณิตศาสตร์', 'ลูกเสือ–เนตรนารี'], secondarySubjects: ['วิทยาการคำนวณ/คอมพิวเตอร์', 'ชุมนุม/ลดเวลาเรียน'], dutySlots: ['1|P3', '1|P4'], maxPeriodsPerWeek: 28 },
+    { email: 't2', name: 'ครูมาลี', homeroom: 'ป.1', primarySubjects: ['ภาษาไทย', 'ภาษาอังกฤษ'], secondarySubjects: ['แนะแนว', 'หน้าที่พลเมือง'], dutySlots: [], maxPeriodsPerWeek: 28 },
+    { email: 't3', name: 'ครูวิชัย', homeroom: 'ป.5', primarySubjects: ['วิทยาศาสตร์และเทคโนโลยี', 'สุขศึกษาและพลศึกษา'], secondarySubjects: ['วิทยาการคำนวณ/คอมพิวเตอร์', 'ชุมนุม/ลดเวลาเรียน', 'ลูกเสือ–เนตรนารี'], dutySlots: ['3|P4'], maxPeriodsPerWeek: 29 },
+    { email: 't4', name: 'ครูนภา', homeroom: 'ป.6', primarySubjects: ['ภาษาอังกฤษ', 'สังคมศึกษา ศาสนา และวัฒนธรรม', 'ประวัติศาสตร์'], secondarySubjects: ['ภาษาต่างประเทศเพิ่มเติม', 'แนะแนว'], dutySlots: [], maxPeriodsPerWeek: 28 },
+    { email: 't5', name: 'ครูอารี', homeroom: 'ป.2', primarySubjects: ['ศิลปะ (ทัศนศิลป์/ดนตรี/นาฏศิลป์)', 'การงานอาชีพ'], secondarySubjects: ['ภาษาไทย', 'คณิตศาสตร์', 'หน้าที่พลเมือง'], dutySlots: [], maxPeriodsPerWeek: 28 },
+    { email: 't6', name: 'ครูสมศรี', homeroom: 'ป.3', primarySubjects: ['คณิตศาสตร์', 'สังคมศึกษา ศาสนา และวัฒนธรรม'], secondarySubjects: ['วิทยาศาสตร์และเทคโนโลยี', 'ภาษาไทย', 'ประวัติศาสตร์'], dutySlots: [], maxPeriodsPerWeek: 28 }
+  ];
+  const teacherAssignments = {
+    'คณิตศาสตร์|ป.1': 't1',
+    'คณิตศาสตร์|ป.4': 't1',
+    'คณิตศาสตร์|ป.5': 't1',
+    'คณิตศาสตร์|ป.6': 't1',
+    'ภาษาอังกฤษ|ป.4': 't4',
+    'ภาษาอังกฤษ|ป.5': 't4',
+    'ภาษาอังกฤษ|ป.6': 't4'
+  };
+
+  const gen = sched.generateTimetable({
+    term: '1',
+    subjects: sched.DEFAULT_SUBJECTS,
+    teachers,
+    teacherAssignments
+  });
+
+  assert.equal(gen.stats.totalRequested, 180);
+  assert.equal(gen.unplaced.length, 0, 'Expected 0 unplaced, got: ' + JSON.stringify(gen.unplaced.slice(0, 3)));
+  assert.equal(gen.stats.placedCount, 180);
+
+  // Verify zero room collisions & zero kitchen duty violations
+  const roomSlots = new Set();
+  gen.entries.forEach((e) => {
+    const rk = `${e.classroom}|${e.day_of_week}|${e.slot_code}`;
+    assert.equal(roomSlots.has(rk), false, 'Duplicate room slot: ' + rk);
+    roomSlots.add(rk);
+    if (e.teacher_email === 't1') assert.ok(!(e.day_of_week === 1 && (e.slot_code === 'P3' || e.slot_code === 'P4')));
+    if (e.teacher_email === 't3') assert.ok(!(e.day_of_week === 3 && e.slot_code === 'P4'));
+  });
+});

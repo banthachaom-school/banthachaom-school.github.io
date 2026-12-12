@@ -285,6 +285,19 @@
     if (totalRequired > totalCapacity) {
       warnings.push('จำนวนคาบสอนรวมทั้งโรงเรียน (' + totalRequired + ' คาบ) มากกว่าเพดานรวมของครูสายประถม (' + totalCapacity + ' คาบ) แนะนำเพิ่มเพดานคาบหรือเปิดสอนควบในวิชาชุมนุม/ลูกเสือ');
     }
+    // Pigeonhole check: when teachers <= rooms, each slot where a teacher is on kitchen duty needs a combined subject
+    if (primaryTeachers.length > 0 && primaryTeachers.length <= primaryRooms.length && lowerPerRoom === 30 && upperPerRoom === 30) {
+      var dutySlotSet = {};
+      primaryTeachers.forEach(function (t) {
+        listFrom(t.dutySlots).forEach(function (ds) { dutySlotSet[String(ds).toUpperCase()] = true; });
+      });
+      var uniqueDutySlots = Object.keys(dutySlotSet).length;
+      var combinedSlots = subjects.filter(function (s) { return s.allowCombined; })
+        .reduce(function (sum, s) { return sum + periodsForRoom(s, 'ป.1', term); }, 0);
+      if (uniqueDutySlots > combinedSlots) {
+        warnings.push('มีคาบติดเวรอาหาร ' + uniqueDutySlots + ' ช่วงเวลา แต่มีครูสายประถม ' + primaryTeachers.length + ' คน สำหรับ ' + primaryRooms.length + ' ห้อง (มีวิชาสอนควบแค่ ' + combinedSlots + ' คาบ) — แนะนำติ๊ก "ควบ" เพิ่มอีก ' + (uniqueDutySlots - combinedSlots) + ' คาบ หรือลดคาบเรียนลงจาก 30 คาบ');
+      }
+    }
     overloadedTeachers.forEach(function (ov) {
       warnings.push('ครู "' + ov.name + '" ถูกล็อกสอน ' + ov.pinned + ' คาบ/สัปดาห์ เกินเพดานที่ตั้งไว้ (' + ov.cap + ' คาบ)');
     });
@@ -326,7 +339,7 @@
         secondarySubjects: listFrom(t.secondarySubjects),
         allowedRooms: listFrom(t.allowedRooms),
         dutySlots: listFrom(t.dutySlots),
-        maxPeriodsPerWeek: Math.max(1, Number(t.maxPeriodsPerWeek) || 22)
+        maxPeriodsPerWeek: Math.max(1, Number(t.maxPeriodsPerWeek) || 28)
       };
     }).filter(function (t) { return t.email; });
 
@@ -343,100 +356,21 @@
       });
     });
     var dutySet = buildDutySet(mergedDutyBlocks);
-
-    var entries = [];
-    var unplaced = [];
-    var roomSlotUsed = {};      // room|day|slot -> entry
-    var teacherSlotUsed = {};   // email|day|slot -> { subject, allowCombined }
-    var teacherLoad = {};       // email -> count
-    var teacherDayLoad = {};    // email|day -> count
-    var roomDaySubject = {};    // room|day|subject -> count
-    var stats = { placedCount: 0, totalRequested: 0, primaryMatches: 0, secondaryMatches: 0, fallbackMatches: 0, windowMatches: 0 };
-
-    function markPlaced(entry, tier, windowMatched) {
-      entries.push(entry);
-      roomSlotUsed[entry.classroom + '|' + entry.day_of_week + '|' + entry.slot_code] = entry;
-      var tKey = norm(entry.teacher_email) + '|' + entry.day_of_week + '|' + entry.slot_code;
-      teacherSlotUsed[tKey] = { subject: entry.subject_name, allowCombined: !!entry._allowCombined };
-      teacherLoad[norm(entry.teacher_email)] = (teacherLoad[norm(entry.teacher_email)] || 0) + 1;
-      var tdKey = norm(entry.teacher_email) + '|' + entry.day_of_week;
-      teacherDayLoad[tdKey] = (teacherDayLoad[tdKey] || 0) + 1;
-      var rdsKey = entry.classroom + '|' + entry.day_of_week + '|' + norm(entry.subject_name);
-      roomDaySubject[rdsKey] = (roomDaySubject[rdsKey] || 0) + 1;
-      stats.placedCount++;
-      if (tier === 'primary') stats.primaryMatches++;
-      else if (tier === 'secondary') stats.secondaryMatches++;
-      else stats.fallbackMatches++;
-      if (windowMatched) stats.windowMatches++;
-    }
-
-    // 1. Kindergarten fixed homeroom (อ.1-อ.3: AM & PM)
-    rooms.filter(function (r) { return r.mode === 'homeroom_only' || r.level === 'kindergarten'; }).forEach(function (room) {
-      var hrTeacher = teachers.find(function (t) { return t.homeroom === room.classroom; });
-      if (!hrTeacher) return;
-      DAYS.forEach(function (day) {
-        KG_SLOTS.forEach(function (slot) {
-          stats.totalRequested++;
-          if (isDutyBlocked(dutySet, hrTeacher.email, day, slot)) {
-            unplaced.push({ classroom: room.classroom, subject: 'กิจกรรมอนุบาล', reason: 'ครูประจำชั้นติดเวรครัว (' + DAY_NAMES[day] + ' ' + slot + ')' });
-            return;
-          }
-          markPlaced({
-            academic_year: academicYear,
-            term: term,
-            level: 'kindergarten',
-            day_of_week: day,
-            slot_code: slot,
-            classroom: room.classroom,
-            subject_name: slot === 'AM' ? 'กิจกรรมเสริมประสบการณ์ (เช้า)' : 'กิจกรรมสร้างสรรค์ (บ่าย)',
-            teacher_email: hrTeacher.email
-          }, 'primary', true);
-        });
-      });
+    var dutyCountByDaySlot = {};
+    mergedDutyBlocks.forEach(function (d) {
+      var k = Number(d.day_of_week) + '|' + String(d.slot_code || '').toUpperCase();
+      dutyCountByDaySlot[k] = (dutyCountByDaySlot[k] || 0) + 1;
     });
 
-    // 2. Build primary placement tasks (homeroom_core first, then scarce/morning subjects)
     var primaryRooms = rooms.filter(function (r) { return r.level === 'primary' && r.mode !== 'homeroom_only'; });
     var primaryTeachers = teachers.filter(function (t) { return !t.homeroom.startsWith('อ.'); });
-    var tasks = [];
+    var teacherByEmail = {};
+    primaryTeachers.forEach(function (t) { teacherByEmail[norm(t.email)] = t; });
 
-    primaryRooms.forEach(function (room) {
-      var coreList = listFrom(room.coreSubjects);
-      subjects.forEach(function (subj) {
-        var count = periodsForRoom(subj, room.classroom, term);
-        if (!count) return;
-        var isHomeroomCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
-        var pinnedEmail = getAssignedTeacherEmail(assignments, subj.name, room.classroom);
-        for (var i = 0; i < count; i++) {
-          tasks.push({
-            classroom: room.classroom,
-            mode: room.mode,
-            subject: subj.name,
-            preferWindow: subj.preferWindow || 'any',
-            allowCombined: !!subj.allowCombined,
-            isHomeroomCore: isHomeroomCore,
-            pinnedEmail: pinnedEmail,
-            priority: (pinnedEmail ? 200 : 0) + (isHomeroomCore ? 100 : 0) + (subj.preferWindow === 'morning' ? 30 : subj.preferWindow === 'afternoon' ? 15 : 10)
-          });
-        }
-      });
-    });
-
-    // Sort hardest / highest-priority tasks first (MRV-inspired)
-    tasks.sort(function (a, b) {
-      if (b.priority !== a.priority) return b.priority - a.priority;
-      return a.classroom.localeCompare(b.classroom, 'th');
-    });
-
-    tasks.forEach(function (task) {
-      stats.totalRequested++;
+    function buildCandidatesForTask(task) {
       var hrTeacher = primaryTeachers.find(function (t) { return t.homeroom === task.classroom; });
-
-      // Candidate teachers ordered by tier (explicit Subject x Room pin takes absolute precedence)
       var candidates = [];
-      var pinnedTeacher = task.pinnedEmail
-        ? primaryTeachers.find(function (t) { return norm(t.email) === norm(task.pinnedEmail); })
-        : null;
+      var pinnedTeacher = task.pinnedEmail ? teacherByEmail[norm(task.pinnedEmail)] : null;
       if (pinnedTeacher) {
         candidates.push({ teacher: pinnedTeacher, tier: 'primary', bonus: 80 });
       } else {
@@ -452,7 +386,6 @@
             candidates.push({ teacher: t, tier: 'secondary', bonus: 18 });
           }
         });
-        // Fallback: if no primary/secondary configured, allow any primary teacher allowed for this room
         if (candidates.length === 0) {
           primaryTeachers.forEach(function (t) {
             if (!canTeachRoom(t, task.classroom)) return;
@@ -460,77 +393,477 @@
           });
         }
       }
+      return candidates;
+    }
 
-      var best = null;
-      for (var dIdx = 0; dIdx < DAYS.length; dIdx++) {
-        var day = DAYS[dIdx];
-        for (var sIdx = 0; sIdx < PRIMARY_SLOTS.length; sIdx++) {
-          var slot = PRIMARY_SLOTS[sIdx];
-          if (roomSlotUsed[task.classroom + '|' + day + '|' + slot]) continue;
+    var baseTasks = [];
+    primaryRooms.forEach(function (room) {
+      var coreList = listFrom(room.coreSubjects);
+      subjects.forEach(function (subj) {
+        var count = periodsForRoom(subj, room.classroom, term);
+        if (!count) return;
+        var isHomeroomCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
+        var pinnedEmail = getAssignedTeacherEmail(assignments, subj.name, room.classroom);
+        for (var i = 0; i < count; i++) {
+          var task = {
+            classroom: room.classroom,
+            mode: room.mode,
+            subject: subj.name,
+            preferWindow: subj.preferWindow || 'any',
+            allowCombined: !!subj.allowCombined,
+            isHomeroomCore: isHomeroomCore,
+            pinnedEmail: pinnedEmail,
+            periodIndex: i
+          };
+          task.candidates = buildCandidatesForTask(task);
+          // True MRV priority: synchronized combined activities (Scout/Club) FIRST so all 6 rooms stack into 1 slot,
+          // then fewest eligible teachers (MRV), then pinned/core, then morning subjects
+          task.priority =
+            (task.allowCombined ? 500 : 0) +
+            (task.candidates.length === 1 ? 300 : task.candidates.length === 2 ? 180 : 0) +
+            (pinnedEmail ? 120 : 0) +
+            (isHomeroomCore ? 90 : 0) +
+            (subj.preferWindow === 'morning' ? 25 : subj.preferWindow === 'afternoon' ? 12 : 5);
+          baseTasks.push(task);
+        }
+      });
+    });
 
-          var inPreferredWindow =
-            task.preferWindow === 'any' ||
-            (task.preferWindow === 'morning' && MORNING_SLOTS.indexOf(slot) !== -1) ||
-            (task.preferWindow === 'afternoon' && AFTERNOON_SLOTS.indexOf(slot) !== -1);
+    function runAttempt(seed) {
+      var entries = [];
+      var unplaced = [];
+      var roomSlotUsed = {};      // room|day|slot -> entry
+      var teacherSlotEntries = {}; // email|day|slot -> [entry, ...]
+      var teacherLoad = {};       // email -> distinct time slots count
+      var teacherDayLoad = {};    // email|day -> distinct time slots count
+      var roomDaySubject = {};    // room|day|subject -> count
+      var stats = { placedCount: 0, totalRequested: 0, primaryMatches: 0, secondaryMatches: 0, fallbackMatches: 0, windowMatches: 0 };
 
-          var sameDaySubjCount = roomDaySubject[task.classroom + '|' + day + '|' + norm(task.subject)] || 0;
+      function addEntry(entry, tier, windowMatched) {
+        entry._tier = tier;
+        entry._windowMatched = !!windowMatched;
+        entries.push(entry);
+        roomSlotUsed[entry.classroom + '|' + entry.day_of_week + '|' + entry.slot_code] = entry;
+        var tNorm = norm(entry.teacher_email);
+        var tKey = tNorm + '|' + entry.day_of_week + '|' + entry.slot_code;
+        if (!teacherSlotEntries[tKey]) teacherSlotEntries[tKey] = [];
+        var wasEmpty = teacherSlotEntries[tKey].length === 0;
+        teacherSlotEntries[tKey].push(entry);
+        // Combined slots in same day+slot count as 1 teaching period for the teacher!
+        if (wasEmpty) {
+          teacherLoad[tNorm] = (teacherLoad[tNorm] || 0) + 1;
+          var tdKey = tNorm + '|' + entry.day_of_week;
+          teacherDayLoad[tdKey] = (teacherDayLoad[tdKey] || 0) + 1;
+        }
+        var rdsKey = entry.classroom + '|' + entry.day_of_week + '|' + norm(entry.subject_name);
+        roomDaySubject[rdsKey] = (roomDaySubject[rdsKey] || 0) + 1;
+        stats.placedCount++;
+        if (tier === 'primary') stats.primaryMatches++;
+        else if (tier === 'secondary') stats.secondaryMatches++;
+        else stats.fallbackMatches++;
+        if (windowMatched) stats.windowMatches++;
+      }
 
-          for (var cIdx = 0; cIdx < candidates.length; cIdx++) {
-            var cand = candidates[cIdx];
-            var t = cand.teacher;
-            var tEmailNorm = norm(t.email);
-            if (isDutyBlocked(dutySet, t.email, day, slot)) continue;
+      function removeEntry(entry) {
+        var idx = entries.indexOf(entry);
+        if (idx !== -1) entries.splice(idx, 1);
+        delete roomSlotUsed[entry.classroom + '|' + entry.day_of_week + '|' + entry.slot_code];
+        var tNorm = norm(entry.teacher_email);
+        var tKey = tNorm + '|' + entry.day_of_week + '|' + entry.slot_code;
+        var arr = teacherSlotEntries[tKey];
+        if (arr) {
+          var eIdx = arr.indexOf(entry);
+          if (eIdx !== -1) arr.splice(eIdx, 1);
+          if (arr.length === 0) {
+            delete teacherSlotEntries[tKey];
+            teacherLoad[tNorm] = Math.max(0, (teacherLoad[tNorm] || 1) - 1);
+            var tdKey = tNorm + '|' + entry.day_of_week;
+            teacherDayLoad[tdKey] = Math.max(0, (teacherDayLoad[tdKey] || 1) - 1);
+          }
+        }
+        var rdsKey = entry.classroom + '|' + entry.day_of_week + '|' + norm(entry.subject_name);
+        if (roomDaySubject[rdsKey]) roomDaySubject[rdsKey]--;
+        stats.placedCount--;
+        if (entry._tier === 'primary') stats.primaryMatches--;
+        else if (entry._tier === 'secondary') stats.secondaryMatches--;
+        else stats.fallbackMatches--;
+        if (entry._windowMatched) stats.windowMatches--;
+      }
 
-            var existingTeacherSlot = teacherSlotUsed[tEmailNorm + '|' + day + '|' + slot];
-            if (existingTeacherSlot) {
-              // Only allow combined teaching when both slots explicitly allowCombined & same subject
-              if (!(task.allowCombined && existingTeacherSlot.allowCombined && norm(existingTeacherSlot.subject) === norm(task.subject))) {
-                continue;
-              }
+      // 1. Kindergarten fixed homeroom (อ.1-อ.3: AM & PM)
+      rooms.filter(function (r) { return r.mode === 'homeroom_only' || r.level === 'kindergarten'; }).forEach(function (room) {
+        var hrTeacher = teachers.find(function (t) { return t.homeroom === room.classroom; });
+        if (!hrTeacher) return;
+        DAYS.forEach(function (day) {
+          KG_SLOTS.forEach(function (slot) {
+            stats.totalRequested++;
+            if (isDutyBlocked(dutySet, hrTeacher.email, day, slot)) {
+              unplaced.push({ classroom: room.classroom, subject: 'กิจกรรมอนุบาล', reason: 'ครูประจำชั้นติดเวรอาหารกลางวัน (' + DAY_NAMES[day] + ' ' + slot + ')' });
+              return;
             }
+            addEntry({
+              academic_year: academicYear,
+              term: term,
+              level: 'kindergarten',
+              day_of_week: day,
+              slot_code: slot,
+              classroom: room.classroom,
+              subject_name: slot === 'AM' ? 'กิจกรรมเสริมประสบการณ์ (เช้า)' : 'กิจกรรมสร้างสรรค์ (บ่าย)',
+              teacher_email: hrTeacher.email
+            }, 'primary', true);
+          });
+        });
+      });
 
-            var currentLoad = teacherLoad[tEmailNorm] || 0;
-            if (!existingTeacherSlot && currentLoad >= t.maxPeriodsPerWeek) continue;
+      // Deterministic seed-based tie-breaking for Multi-Restart
+      var tasks = baseTasks.map(function (t, i) {
+        var jitter = seed === 0 ? 0 : (((i * 2654435761 + seed * 1013904223) >>> 0) % 17);
+        return { task: t, sortKey: t.priority + jitter };
+      });
+      tasks.sort(function (a, b) {
+        if (b.sortKey !== a.sortKey) return b.sortKey - a.sortKey;
+        return a.task.classroom.localeCompare(b.task.classroom, 'th');
+      });
 
-            var dayLoad = teacherDayLoad[tEmailNorm + '|' + day] || 0;
-            var score = cand.bonus;
-            if (inPreferredWindow) score += 24;
-            if (sameDaySubjCount === 0) score += 16;
-            else score -= sameDaySubjCount * 18;
-            if (existingTeacherSlot && task.allowCombined) score += 12; // Encourage clean combined slot
-            score -= currentLoad * 1.2;
-            score -= dayLoad * 3.5;
+      function findBestDirect(task) {
+        var best = null;
+        for (var dIdx = 0; dIdx < DAYS.length; dIdx++) {
+          var day = DAYS[(dIdx + seed) % DAYS.length];
+          for (var sIdx = 0; sIdx < PRIMARY_SLOTS.length; sIdx++) {
+            var slot = PRIMARY_SLOTS[sIdx];
+            if (roomSlotUsed[task.classroom + '|' + day + '|' + slot]) continue;
 
-            if (!best || score > best.score) {
-              best = { day: day, slot: slot, teacher: t, tier: cand.tier, windowMatched: inPreferredWindow, score: score };
+            var inPreferredWindow =
+              task.preferWindow === 'any' ||
+              (task.preferWindow === 'morning' && MORNING_SLOTS.indexOf(slot) !== -1) ||
+              (task.preferWindow === 'afternoon' && AFTERNOON_SLOTS.indexOf(slot) !== -1);
+            var sameDaySubjCount = roomDaySubject[task.classroom + '|' + day + '|' + norm(task.subject)] || 0;
+
+            for (var cIdx = 0; cIdx < task.candidates.length; cIdx++) {
+              var cand = task.candidates[cIdx];
+              var t = cand.teacher;
+              var tEmailNorm = norm(t.email);
+              if (isDutyBlocked(dutySet, t.email, day, slot)) continue;
+
+              var existingArr = teacherSlotEntries[tEmailNorm + '|' + day + '|' + slot];
+              var existingFirst = existingArr && existingArr.length ? existingArr[0] : null;
+              if (existingFirst) {
+                if (!(task.allowCombined && existingFirst._allowCombined && norm(existingFirst.subject_name) === norm(task.subject))) {
+                  continue;
+                }
+              }
+
+              var currentLoad = teacherLoad[tEmailNorm] || 0;
+              if (!existingFirst && currentLoad >= t.maxPeriodsPerWeek) continue;
+
+              var dayLoad = teacherDayLoad[tEmailNorm + '|' + day] || 0;
+              var score = cand.bonus;
+              if (inPreferredWindow) score += 22;
+              if (sameDaySubjCount === 0) score += 16;
+              else score -= sameDaySubjCount * 18;
+              if (existingFirst && task.allowCombined) score += 250; // Strongly stack combined Scout/Club across all rooms in 1 slot!
+              // Pigeonhole optimization: prefer placing combined subjects on slots where a teacher has kitchen duty!
+              if (task.allowCombined && dutyCountByDaySlot[day + '|' + slot]) score += 140;
+              score -= currentLoad * 1.1;
+              score -= dayLoad * 3.0;
+
+              if (!best || score > best.score) {
+                best = { day: day, slot: slot, teacher: t, tier: cand.tier, windowMatched: inPreferredWindow, score: score };
+              }
             }
           }
         }
+        return best;
       }
 
-      if (best) {
-        markPlaced({
-          academic_year: academicYear,
-          term: term,
-          level: 'primary',
-          day_of_week: best.day,
-          slot_code: best.slot,
-          classroom: task.classroom,
-          subject_name: task.subject,
-          teacher_email: best.teacher.email,
-          _allowCombined: task.allowCombined
-        }, best.tier, best.windowMatched);
-      } else {
+      // 1-Step Swap Repair: relocate either a blocking teacher entry OR a blocking room entry
+      function trySwapRepair(task, allowFallbackAlt) {
+        for (var cIdx = 0; cIdx < task.candidates.length; cIdx++) {
+          var cand = task.candidates[cIdx];
+          var t = cand.teacher;
+          var tNorm = norm(t.email);
+          var currentLoad = teacherLoad[tNorm] || 0;
+          if (currentLoad >= t.maxPeriodsPerWeek) continue;
+
+          // Strategy A: Find a free slot (d1, s1) in task.classroom where cand.teacher is blocked by 1 movable entry B
+          for (var d1Idx = 0; d1Idx < DAYS.length; d1Idx++) {
+            var d1 = DAYS[d1Idx];
+            for (var s1Idx = 0; s1Idx < PRIMARY_SLOTS.length; s1Idx++) {
+              var s1 = PRIMARY_SLOTS[s1Idx];
+              if (roomSlotUsed[task.classroom + '|' + d1 + '|' + s1]) continue;
+              if (isDutyBlocked(dutySet, t.email, d1, s1)) continue;
+              var arr = teacherSlotEntries[tNorm + '|' + d1 + '|' + s1];
+              if (!arr || arr.length !== 1) continue;
+              var blocker = arr[0];
+              if (blocker.level !== 'primary' || blocker._allowCombined) continue;
+
+              // Can blocker move to another free (d2, s2) for both blocker.classroom and t?
+              for (var d2Idx = 0; d2Idx < DAYS.length; d2Idx++) {
+                var d2 = DAYS[d2Idx];
+                for (var s2Idx = 0; s2Idx < PRIMARY_SLOTS.length; s2Idx++) {
+                  var s2 = PRIMARY_SLOTS[s2Idx];
+                  if (d2 === d1 && s2 === s1) continue;
+                  if (roomSlotUsed[blocker.classroom + '|' + d2 + '|' + s2]) continue;
+                  if (isDutyBlocked(dutySet, t.email, d2, s2)) continue;
+                  if (teacherSlotEntries[tNorm + '|' + d2 + '|' + s2]) continue;
+
+                  // Execute atomic relocate of blocker -> (d2, s2), then place task -> (d1, s1)
+                  var bTier = blocker._tier;
+                  removeEntry(blocker);
+                  blocker.day_of_week = d2;
+                  blocker.slot_code = s2;
+                  addEntry(blocker, bTier, blocker._windowMatched);
+                  addEntry({
+                    academic_year: academicYear,
+                    term: term,
+                    level: 'primary',
+                    day_of_week: d1,
+                    slot_code: s1,
+                    classroom: task.classroom,
+                    subject_name: task.subject,
+                    teacher_email: t.email,
+                    _allowCombined: task.allowCombined
+                  }, cand.tier, task.preferWindow === 'any');
+                  return true;
+                }
+              }
+            }
+          }
+
+          // Strategy B: Find a slot (d1, s1) where cand.teacher IS free, occupied in task.classroom by movable entry R
+          for (var d3Idx = 0; d3Idx < DAYS.length; d3Idx++) {
+            var d3 = DAYS[d3Idx];
+            for (var s3Idx = 0; s3Idx < PRIMARY_SLOTS.length; s3Idx++) {
+              var s3 = PRIMARY_SLOTS[s3Idx];
+              if (isDutyBlocked(dutySet, t.email, d3, s3)) continue;
+              if (teacherSlotEntries[tNorm + '|' + d3 + '|' + s3]) continue;
+              var roomBlocker = roomSlotUsed[task.classroom + '|' + d3 + '|' + s3];
+              if (!roomBlocker || roomBlocker.level !== 'primary' || roomBlocker._allowCombined) continue;
+              var rbNorm = norm(roomBlocker.teacher_email);
+
+              // Can roomBlocker move to a free slot (d4, s4) of task.classroom where roomBlocker's teacher is free?
+              for (var d4Idx = 0; d4Idx < DAYS.length; d4Idx++) {
+                var d4 = DAYS[d4Idx];
+                for (var s4Idx = 0; s4Idx < PRIMARY_SLOTS.length; s4Idx++) {
+                  var s4 = PRIMARY_SLOTS[s4Idx];
+                  if (roomSlotUsed[task.classroom + '|' + d4 + '|' + s4]) continue;
+                  if (isDutyBlocked(dutySet, roomBlocker.teacher_email, d4, s4)) continue;
+                  if (teacherSlotEntries[rbNorm + '|' + d4 + '|' + s4]) continue;
+
+                  var rTier = roomBlocker._tier;
+                  removeEntry(roomBlocker);
+                  roomBlocker.day_of_week = d4;
+                  roomBlocker.slot_code = s4;
+                  addEntry(roomBlocker, rTier, roomBlocker._windowMatched);
+                  addEntry({
+                    academic_year: academicYear,
+                    term: term,
+                    level: 'primary',
+                    day_of_week: d3,
+                    slot_code: s3,
+                    classroom: task.classroom,
+                    subject_name: task.subject,
+                    teacher_email: t.email,
+                    _allowCombined: task.allowCombined
+                  }, cand.tier, task.preferWindow === 'any');
+                  return true;
+                }
+              }
+            }
+          }
+        }
+
+        // Strategy C: Teacher Handoff (if a candidate teacher is at max load, hand off one of their unpinned entries to another free under-cap teacher)
+        for (var hcIdx = 0; hcIdx < task.candidates.length; hcIdx++) {
+          var hCand = task.candidates[hcIdx];
+          var ht = hCand.teacher;
+          var htNorm = norm(ht.email);
+          for (var eIdx = 0; eIdx < entries.length; eIdx++) {
+            var existing = entries[eIdx];
+            if (existing.level !== 'primary' || existing._allowCombined) continue;
+            if (norm(existing.teacher_email) !== htNorm) continue;
+            if (getAssignedTeacherEmail(assignments, existing.subject_name, existing.classroom)) continue;
+            // Find an alternative teacher who can teach `existing` at (existing.day, existing.slot)
+            for (var altIdx = 0; altIdx < primaryTeachers.length; altIdx++) {
+              var alt = primaryTeachers[altIdx];
+              var altNorm = norm(alt.email);
+              if (altNorm === htNorm) continue;
+              if (!canTeachRoom(alt, existing.classroom)) continue;
+              if ((teacherLoad[altNorm] || 0) >= alt.maxPeriodsPerWeek) continue;
+              if (isDutyBlocked(dutySet, alt.email, existing.day_of_week, existing.slot_code)) continue;
+              if (teacherSlotEntries[altNorm + '|' + existing.day_of_week + '|' + existing.slot_code]) continue;
+              var altMatches = allowFallbackAlt || hasSubject(alt.primarySubjects, existing.subject_name) || hasSubject(alt.secondarySubjects, existing.subject_name);
+              if (!altMatches) continue;
+
+              // Hand off `existing` from ht -> alt!
+              var origTier = existing._tier;
+              removeEntry(existing);
+              existing.teacher_email = alt.email;
+              addEntry(existing, hasSubject(alt.primarySubjects, existing.subject_name) ? 'primary' : 'secondary', existing._windowMatched);
+
+              // Now try placing `task` directly!
+              var directAfter = findBestDirect(task);
+              if (directAfter) {
+                addEntry({
+                  academic_year: academicYear,
+                  term: term,
+                  level: 'primary',
+                  day_of_week: directAfter.day,
+                  slot_code: directAfter.slot,
+                  classroom: task.classroom,
+                  subject_name: task.subject,
+                  teacher_email: directAfter.teacher.email,
+                  _allowCombined: task.allowCombined
+                }, directAfter.tier, directAfter.windowMatched);
+                return true;
+              }
+              // Revert handoff if it didn't unlock `task`
+              removeEntry(existing);
+              existing.teacher_email = ht.email;
+              addEntry(existing, origTier, existing._windowMatched);
+            }
+          }
+        }
+        return false;
+      }
+
+      function diagnoseReason(task) {
+        if (!task.candidates.length) {
+          return 'ยังไม่มีครูที่สอนวิชานี้ในชั้น ' + task.classroom + ' (กำหนดในตารางมอบหมายหรือวิชาเอก)';
+        }
+        var allFull = task.candidates.every(function (c) {
+          return (teacherLoad[norm(c.teacher.email)] || 0) >= c.teacher.maxPeriodsPerWeek;
+        });
+        if (allFull) {
+          var names = task.candidates.map(function (c) {
+            return c.teacher.name + ' (' + (teacherLoad[norm(c.teacher.email)] || 0) + '/' + c.teacher.maxPeriodsPerWeek + ')';
+          }).join(', ');
+          return 'ครูเต็มเพดานคาบแล้ว: ' + names + ' — เพิ่มเพดานคาบหรือกดปรับเพดานอัตโนมัติ';
+        }
+        var roomFreeCount = 0;
+        DAYS.forEach(function (d) {
+          PRIMARY_SLOTS.forEach(function (s) {
+            if (!roomSlotUsed[task.classroom + '|' + d + '|' + s]) roomFreeCount++;
+          });
+        });
+        if (roomFreeCount === 0) {
+          return 'ตารางห้อง ' + task.classroom + ' เต็ม 30/30 คาบแล้ว (จำนวนคาบรวมของชั้นนี้เกิน 30)';
+        }
+        return 'ช่องว่างของห้อง ' + task.classroom + ' ชนกับคาบสอนหรือเวรอาหารของครูที่รับผิดชอบ';
+      }
+
+      var pending = [];
+      tasks.forEach(function (wrap) {
+        var task = wrap.task;
+        stats.totalRequested++;
+        var best = findBestDirect(task);
+        if (best) {
+          addEntry({
+            academic_year: academicYear,
+            term: term,
+            level: 'primary',
+            day_of_week: best.day,
+            slot_code: best.slot,
+            classroom: task.classroom,
+            subject_name: task.subject,
+            teacher_email: best.teacher.email,
+            _allowCombined: task.allowCombined
+          }, best.tier, best.windowMatched);
+        } else {
+          pending.push(task);
+        }
+      });
+
+      // Repair passes on pending tasks (respecting primary/secondary/pinned first)
+      for (var pass = 0; pass < 2 && pending.length > 0; pass++) {
+        var stillPending = [];
+        pending.forEach(function (task) {
+          var direct = findBestDirect(task);
+          if (direct) {
+            addEntry({
+              academic_year: academicYear,
+              term: term,
+              level: 'primary',
+              day_of_week: direct.day,
+              slot_code: direct.slot,
+              classroom: task.classroom,
+              subject_name: task.subject,
+              teacher_email: direct.teacher.email,
+              _allowCombined: task.allowCombined
+            }, direct.tier, direct.windowMatched);
+            return;
+          }
+          if (!trySwapRepair(task)) stillPending.push(task);
+        });
+        pending = stillPending;
+      }
+
+      // Pass 3 (Emergency Backup for non-pinned tasks ONLY): if primary/secondary teachers are 100% full,
+      // allow any other free primary teacher allowed for this room as fallback so the timetable finishes 100%
+      if (pending.length > 0) {
+        var finalPending = [];
+        pending.forEach(function (task) {
+          if (task.pinnedEmail) { finalPending.push(task); return; }
+          var origCands = task.candidates;
+          var existingSet = {};
+          origCands.forEach(function (c) { existingSet[norm(c.teacher.email)] = true; });
+          var expanded = origCands.slice();
+          primaryTeachers.forEach(function (t) {
+            if (!canTeachRoom(t, task.classroom)) return;
+            if (existingSet[norm(t.email)]) return;
+            expanded.push({ teacher: t, tier: 'fallback', bonus: 2 });
+          });
+          task.candidates = expanded;
+          var directFb = findBestDirect(task);
+          if (directFb) {
+            addEntry({
+              academic_year: academicYear,
+              term: term,
+              level: 'primary',
+              day_of_week: directFb.day,
+              slot_code: directFb.slot,
+              classroom: task.classroom,
+              subject_name: task.subject,
+              teacher_email: directFb.teacher.email,
+              _allowCombined: task.allowCombined
+            }, directFb.tier, directFb.windowMatched);
+            return;
+          }
+          if (!trySwapRepair(task, true)) {
+            task.candidates = origCands;
+            finalPending.push(task);
+          }
+        });
+        pending = finalPending;
+      }
+
+      pending.forEach(function (task) {
         unplaced.push({
           classroom: task.classroom,
           subject: task.subject,
-          reason: 'ไม่มีครูว่างหรือเกินเพดานคาบ/สัปดาห์'
+          reason: diagnoseReason(task)
         });
-      }
-    });
+      });
 
-    // Strip private helper property before returning
-    var cleanEntries = entries.map(function (e) {
+      return { entries: entries, unplaced: unplaced, stats: stats };
+    }
+
+    // Multi-restart (up to 6 deterministic seeds), early exit as soon as 0 unplaced!
+    var bestRun = null;
+    for (var seed = 0; seed < 6; seed++) {
+      var res = runAttempt(seed);
+      if (
+        !bestRun ||
+        res.unplaced.length < bestRun.unplaced.length ||
+        (res.unplaced.length === bestRun.unplaced.length &&
+          (res.stats.primaryMatches * 2 + res.stats.windowMatches) > (bestRun.stats.primaryMatches * 2 + bestRun.stats.windowMatches))
+      ) {
+        bestRun = res;
+      }
+      if (bestRun.unplaced.length === 0) break;
+    }
+
+    var cleanEntries = bestRun.entries.map(function (e) {
       return {
         academic_year: e.academic_year,
         term: e.term,
@@ -543,7 +876,7 @@
       };
     });
 
-    return { entries: cleanEntries, unplaced: unplaced, stats: stats };
+    return { entries: cleanEntries, unplaced: bestRun.unplaced, stats: bestRun.stats };
   }
 
   function rankSubstitutes(opts) {
