@@ -320,11 +320,42 @@ body { background: transparent !important; background-image: none !important; }
 @media (max-width: 767px) {
   input, select, textarea { font-size: 16px !important; }
 }
+/* Savings Upgrades: Quick Bulk Pills, Action Bar, Mobile 360px & A4 Handover Slip */
+.sav-qbar { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; justify-content: flex-end; }
+.sav-qbtn { min-height: 32px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gl); background: var(--ceramic); color: var(--td); font: 600 12px 'Sarabun', sans-serif; cursor: pointer; }
+.sav-qbtn:active { transform: scale(0.95); background: var(--ga); color: #fff; }
+.sav-act-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.sav-act-btn { flex: 1; min-width: 130px; min-height: 40px; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14); color: #fff; font: 600 13px 'Sarabun', sans-serif; cursor: pointer; }
+.sav-act-btn-light { min-height: 38px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--gl); background: var(--white); color: var(--td); font: 600 12.5px 'Sarabun', sans-serif; cursor: pointer; }
+.sav-print-only { display: none; }
+@media (max-width: 640px) {
+  .acts { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  .acts .ab { min-height: 44px; width: 100%; }
+  .btbl th:nth-child(2), .btbl td:nth-child(2) { display: none; }
+  .btbl .sav-bal-sub { display: block; font-size: 11.5px; color: var(--ga-text); font-weight: 600; margin-top: 2px; }
+  .atabs { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap !important; }
+  .atabs button { flex-shrink: 0; min-height: 40px; white-space: nowrap; }
+}
+@media (min-width: 641px) {
+  .btbl .sav-bal-sub { display: none; }
+}
+@media print {
+  body.sav-printing-slip > *:not(#sav-print-slip) { display: none !important; }
+  body.sav-printing-slip #sav-print-slip { display: block !important; background: #fff; color: #111; font-family: 'Sarabun', sans-serif; padding: 14px; }
+  .sav-slip-head { text-align: center; margin-bottom: 12px; }
+  .sav-slip-head h2 { margin: 0 0 4px; font-size: 18px; }
+  .sav-slip-tbl { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  .sav-slip-tbl th, .sav-slip-tbl td { border: 1px solid #333; padding: 6px 8px; }
+  .sav-slip-tbl th { background: #f2f2f2; }
+  .sav-slip-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 36px; text-align: center; font-size: 13px; }
+  .sav-sign-sp { height: 28px; }
+}
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
+<div id="sav-print-slip" class="sav-print-only" aria-hidden="true"></div>
 <div id="api-loading-bar"></div>
 
 <!-- MANUAL MODAL -->
@@ -958,7 +989,8 @@ body { background: transparent !important; background-image: none !important; }
       <button class="ab ab-add" onclick="openAdd()">➕ เพิ่ม</button>
     </div>
     <!-- 🔢 เลขที่ ย้ายออกจากแถบปุ่มหลัก (2026-08-06): ซ้ำซ้อนกับช่องเลขที่ในปุ่ม ➕ เพิ่ม (ทั้งเพิ่มทีละคนและพิมพ์นำหน้าหลายคน) และปุ่ม ✏️ ต่อคน ใช้ไม่บ่อยพอที่จะครองที่บนแถวปุ่มหลัก 5 ปุ่มซึ่งล้นแถวบนจอเล็ก เหลือลิงก์รองบางๆ ไว้ตรงนี้แทน (ยังเรียก goBulkRoll() เดิม ไปหน้า pg-bulkroll เดิม ไม่ได้แก้ logic) -->
-    <div style="text-align:right;margin:-6px 0 12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-6px 0 12px">
+      <button type="button" class="sav-act-btn-light" onclick="exportGradeStudentsCsv()">📥 Export CSV ห้องนี้</button>
       <button type="button" onclick="goBulkRoll()" style="background:none;border:none;color:var(--ts);font-size:12px;text-decoration:underline;cursor:pointer;font-family:'Sarabun',sans-serif;padding:4px">🔢 แก้เลขที่นักเรียนที่มีอยู่แล้วเป็นชุด</button>
     </div>
     <!-- ช่องค้นหา -->
@@ -1965,6 +1997,8 @@ function loadTodaySummary() {
         '</div>'; return;
     }
 
+    window._savTodayCtx = { grade: curGrade, dateLabel: dateLabel, totalDep: totalDep, totalWit: totalWit, deposited: deposited, notDeposited: notDeposited, stuMap: stuMap, totalStudents: allStus.length };
+
     var html=
       '<div style="background:var(--hg);border-radius:var(--cr);padding:1.25rem;margin-bottom:14px;box-shadow:var(--cs)">'+
       '<div style="font-size:11px;color:var(--tws);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:4px">สรุปวันนี้ · ชั้น'+curGrade+'</div>'+
@@ -1979,7 +2013,11 @@ function loadTodaySummary() {
       '<div style="font-size:11px;color:var(--tws);margin-bottom:4px">⏳ ยังไม่ฝาก</div>'+
       '<div style="font-family:\'Mitr\',sans-serif;font-size:20px;font-weight:700;color:#fde68a">'+notDeposited.length+' คน</div>'+
       '<div style="font-size:11px;color:var(--tws);margin-top:2px">จาก '+allStus.length+' คน</div>'+
-      '</div></div></div>'+
+      '</div></div>'+
+      '<div class="sav-act-row">'+
+        '<button type="button" class="sav-act-btn" onclick="copyTodaySavingsLine()">📋 คัดลอกสรุปส่ง LINE</button>'+
+        '<button type="button" class="sav-act-btn" onclick="printTodayHandoverSlip()">🖨️ พิมพ์ใบนำส่งเงิน A4</button>'+
+      '</div></div>'+
 
       '<div style="font-family:\'Mitr\',sans-serif;font-size:14px;font-weight:600;color:var(--sbux-text);margin-bottom:8px">✅ ฝากแล้ว ('+deposited.length+' คน)</div>'+
       cardRowsHtml(deposited.map(function(s){
@@ -1997,6 +2035,91 @@ function loadTodaySummary() {
   });
 }
 
+function savCopyText(text, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function(){ toast(okMsg); }).catch(function(){ savFallbackCopy(text, okMsg); });
+  } else {
+    savFallbackCopy(text, okMsg);
+  }
+}
+function savFallbackCopy(text, okMsg) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(okMsg); } catch(e) { toast('คัดลอกไม่สำเร็จ', 'err'); }
+  document.body.removeChild(ta);
+}
+function savCsvCell(v) {
+  var s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function savDownloadCsv(rows, filename) {
+  var csv = '\uFEFF' + rows.map(function(r){ return r.map(savCsvCell).join(','); }).join('\r\n');
+  var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function exportGradeStudentsCsv() {
+  if (!allStus || !allStus.length) { toast('ยังไม่มีรายชื่อนักเรียน', 'err'); return; }
+  var rows = [['เลขที่', 'ชื่อ-สกุล', 'ชั้น', 'ยอดสะสม (บาท)', 'เลขบัญชีธนาคาร']];
+  allStus.forEach(function(s){ rows.push([s.rollNo || '', s.name || '', curGrade || '', Number(s.balance || 0).toFixed(2), s.bank || '']); });
+  savDownloadCsv(rows, 'savings-' + (curGrade || 'class') + '.csv');
+  toast('ส่งออก CSV ชั้น' + curGrade + ' แล้ว ✓');
+}
+function copyTodaySavingsLine() {
+  var c = window._savTodayCtx;
+  if (!c) { toast('ยังไม่มีข้อมูลวันนี้', 'err'); return; }
+  var lines = [
+    '🏦 สรุปออมทรัพย์นักเรียน ชั้น' + c.grade + ' — โรงเรียนบ้านท่าชะอม',
+    'วันที่ ' + c.dateLabel,
+    '💰 ฝากวันนี้: ' + c.deposited.length + ' / ' + c.totalStudents + ' คน · ยอดรวม ' + fmt(c.totalDep) + ' บาท',
+    (c.totalWit > 0 ? ('💸 ถอนวันนี้: ' + fmt(c.totalWit) + ' บาท') : ''),
+    '⏳ ยังไม่ได้ฝากวันนี้: ' + c.notDeposited.length + ' คน',
+    'ขอบคุณผู้ปกครองและนักเรียนที่ร่วมฝึกนิสัยรักการออมครับ 🌱'
+  ].filter(Boolean);
+  savCopyText(lines.join('\n'), 'คัดลอกสรุปออมทรัพย์วันนี้ส่ง LINE แล้ว ✓');
+}
+function printTodayHandoverSlip() {
+  var c = window._savTodayCtx;
+  var slip = document.getElementById('sav-print-slip');
+  if (!c || !slip) return;
+  var rowsHtml = c.deposited.map(function(s, idx){
+    var d = c.stuMap[s.id] || { dep: 0 };
+    return '<tr><td style="text-align:center">' + (idx + 1) + '</td><td style="text-align:center">' + esc(s.rollNo || '—') + '</td><td>' + esc(s.name) + '</td><td style="text-align:right;font-weight:700">' + fmt(d.dep) + '</td></tr>';
+  }).join('');
+  slip.innerHTML =
+    '<div class="sav-slip-head">' +
+      '<h2>ใบนำส่งเงินออมทรัพย์นักเรียนประจำวัน</h2>' +
+      '<div>โรงเรียนบ้านท่าชะอม · ชั้น' + esc(c.grade) + ' · วันที่ ' + esc(c.dateLabel) + '</div>' +
+    '</div>' +
+    '<table class="sav-slip-tbl">' +
+      '<thead><tr><th style="width:42px">ที่</th><th style="width:56px">เลขที่</th><th>ชื่อ-สกุล</th><th style="text-align:right;width:120px">จำนวนเงินฝาก (บาท)</th></tr></thead>' +
+      '<tbody>' + (rowsHtml || '<tr><td colspan="4" style="text-align:center">ไม่มีรายการฝากวันนี้</td></tr>') + '</tbody>' +
+      '<tfoot><tr><td colspan="3" style="text-align:right;font-weight:700">รวมเงินสดนำส่งทั้งสิ้น (' + c.deposited.length + ' คน)</td><td style="text-align:right;font-weight:700">' + fmt(c.totalDep) + '</td></tr></tfoot>' +
+    '</table>' +
+    '<div class="sav-slip-signs">' +
+      '<div><div class="sav-sign-sp"></div><div>ลงชื่อ ....................................................</div><div>ครูประจำชั้น' + esc(c.grade) + ' (ผู้นำส่งเงิน)</div></div>' +
+      '<div><div class="sav-sign-sp"></div><div>ลงชื่อ ....................................................</div><div>เจ้าหน้าที่การเงิน / ออมทรัพย์ (ผู้รับเงิน)</div></div>' +
+    '</div>';
+  document.body.classList.add('sav-printing-slip');
+  var cleanup = function(){ document.body.classList.remove('sav-printing-slip'); window.removeEventListener('afterprint', cleanup); };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
+}
+function addBulkAmt(stuId, delta) {
+  var inp = document.getElementById('bi-' + stuId);
+  if (!inp) return;
+  var cur = parseFloat(inp.value) || 0;
+  var next = delta === 0 ? '' : String(Math.round((cur + delta) * 100) / 100);
+  inp.value = next;
+  inp.classList.toggle('hv', Number(next) > 0);
+  updBulk();
+}
+
 // ===== BULK =====
 function goBulk() {
   if (!allStus.length) {toast('ยังไม่มีนักเรียน','err'); return;}
@@ -2008,10 +2131,18 @@ function renderBulk() {
   var btn=document.getElementById('bsave-btn');
   btn.disabled=false; btn.textContent='💾 บันทึกทั้งหมด';
   document.getElementById('bulk-body').innerHTML=allStus.map(function(s){
-    return '<tr><td>'+esc(s.name)+'</td>'+
+    var sidAttr = esc(s.id);
+    return '<tr><td>'+esc((s.rollNo?s.rollNo+'. ':'')+s.name)+'<span class="sav-bal-sub">สะสม '+fmt(s.balance)+' ฿</span></td>'+
       '<td style="color:var(--ga-text);font-weight:600">'+fmt(s.balance)+' ฿</td>'+
-      '<td><input class="binp" type="number" min="0.01" step="0.01" id="bi-'+s.id+'" placeholder="0"'+
-      ' oninput="this.classList.toggle(\'hv\',this.value>0);updBulk()" onfocus="this.select()"></td></tr>';
+      '<td><input class="binp" type="number" min="0.01" step="0.01" id="bi-'+sidAttr+'" placeholder="0"'+
+      ' oninput="this.classList.toggle(\'hv\',this.value>0);updBulk()" onfocus="this.select()">'+
+      '<div class="sav-qbar">'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',5)">+5</button>'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',10)">+10</button>'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',20)">+20</button>'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',50)">+50</button>'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',0)" title="ล้างช่อง">✕</button>'+
+      '</div></td></tr>';
   }).join('');
 }
 function updBulk() {
@@ -2611,6 +2742,8 @@ function loadAdTxData() {
     var title = adTxMode==='today' ? now2.getUTCDate()+' '+MONTHS_FULL[now2.getUTCMonth()]+' '+(now2.getUTCFullYear()+543)
               : MONTHS_FULL[MONTHS_SHORT.indexOf(adTxMonth)]+' '+adTxYear;
 
+    window._adTxExportCtx = { title: title, mode: adTxMode, txs: txs, totalDep: totalDep, totalWit: totalWit, depCnt: depCnt, witCnt: witCnt };
+
     // summary cards
     var sumEl = document.getElementById('adtx-summary');
     if (sumEl && txs.length > 0) {
@@ -2626,6 +2759,10 @@ function loadAdTxData() {
         '<div style="font-size:11px;color:var(--tws);margin-bottom:4px">💸 ถอนรวม</div>'+
         '<div style="font-family:\'Mitr\',sans-serif;font-size:18px;font-weight:700;color:#fca5a5">'+fmt(totalWit)+' ฿</div>'+
         '<div style="font-size:11px;color:var(--tws);margin-top:2px">'+witCnt+' รายการ</div></div>'+
+        '</div>'+
+        '<div class="sav-act-row">'+
+          '<button type="button" class="sav-act-btn" onclick="copyAdminSavingsLine()">📋 คัดลอกสรุปส่ง LINE</button>'+
+          '<button type="button" class="sav-act-btn" onclick="exportAdminSavingsCsv()">📥 ส่งออก CSV</button>'+
         '</div></div>';
     } else if (sumEl) {
       sumEl.innerHTML = '';
@@ -2655,6 +2792,39 @@ function loadAdTxData() {
 // F5 fix (scrutinize 2026-08-11): ตารางสรุปยอดฝาก/ถอนต่อชั้นแบบเทียบกันในหน้าเดียว — ใช้ trim เหมือน
 // renderAdTxByGrade กันช่องว่าง/รูปแบบเพี้ยนใน grade ทำให้ยอดตกไปอยู่คนละแถว (ดู F2 scrutinize รอบก่อน)
 // ไม่ใช้ class "itable" เพราะ CSS ของมันถูก scope ไว้เฉพาะใน .mo-manual (ดู <style> บรรทัด ~265) ใช้ inline style เอง
+function copyAdminSavingsLine() {
+  var c = window._adTxExportCtx;
+  if (!c) { toast('ยังไม่มีข้อมูลสรุป', 'err'); return; }
+  var lines = [
+    '🏦 รายงานสรุปออมทรัพย์นักเรียน — โรงเรียนบ้านท่าชะอม',
+    'ช่วงเวลา: ' + c.title,
+    '💰 ฝากรวม: ' + fmt(c.totalDep) + ' บาท (' + c.depCnt + ' รายการ)',
+    '💸 ถอนรวม: ' + fmt(c.totalWit) + ' บาท (' + c.witCnt + ' รายการ)',
+    '📊 สุทธิ: ' + fmt(c.totalDep - c.totalWit) + ' บาท'
+  ];
+  if (c.mode === 'month') {
+    lines.push('', 'สรุปแยกตามชั้น:');
+    GRADES.forEach(function(g){
+      var list = c.txs.filter(function(t){ return String(t.grade || '').trim() === g.trim(); });
+      if (!list.length) return;
+      var d = list.filter(function(t){ return t.type === 'ฝาก'; }).reduce(function(s, t){ return s + t.amount; }, 0);
+      var w = list.filter(function(t){ return t.type === 'ถอน'; }).reduce(function(s, t){ return s + t.amount; }, 0);
+      lines.push('• ' + g + ': ฝาก ' + fmt(d) + (w > 0 ? (' / ถอน ' + fmt(w)) : '') + ' บ.');
+    });
+  }
+  savCopyText(lines.join('\n'), 'คัดลอกสรุปออมทรัพย์ส่ง LINE แล้ว ✓');
+}
+function exportAdminSavingsCsv() {
+  var c = window._adTxExportCtx;
+  if (!c || !c.txs || !c.txs.length) { toast('ไม่มีข้อมูลให้ส่งออก', 'err'); return; }
+  var rows = [['วันที่', 'ชั้น', 'ชื่อ-สกุล', 'ประเภท', 'จำนวนเงิน (บาท)', 'หมายเหตุ']];
+  c.txs.forEach(function(t){
+    rows.push([fmtDate(t.date), t.grade || '', t.name || '', t.type || '', Number(t.amount || 0).toFixed(2), t.note || '']);
+  });
+  savDownloadCsv(rows, 'savings-admin-' + c.mode + '.csv');
+  toast('ส่งออก CSV ธุรกรรมออมทรัพย์แล้ว ✓');
+}
+
 function renderGradeSummaryTable(txs) {
   var rows = GRADES.map(function(g){
     var gTrim = g.trim();
