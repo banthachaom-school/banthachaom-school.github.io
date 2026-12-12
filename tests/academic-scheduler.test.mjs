@@ -54,3 +54,44 @@ test('mapStaffGroupToSubjects and isNonTeachingStaff map Thai OBEC staff groups 
   assert.ok(sci.includes('วิทยาศาสตร์และเทคโนโลยี'));
   assert.ok(sci.includes('วิทยาการคำนวณ/คอมพิวเตอร์'));
 });
+
+test('teacherAssignments (Subject x Room pins) strictly assigns Math ป.1,4,5,6 and English ป.4-6 per teacher', () => {
+  const subjects = [
+    { name: 'คณิตศาสตร์', lowerPeriods: 5, upperPeriods: 4, termScope: 'both', preferWindow: 'morning', enabled: true },
+    { name: 'ภาษาอังกฤษ', lowerPeriods: 4, upperPeriods: 3, termScope: 'both', preferWindow: 'morning', enabled: true }
+  ];
+  const teachers = [
+    { email: 'pam', name: 'ครูแพม', primarySubjects: ['คณิตศาสตร์'], maxPeriodsPerWeek: 24 },
+    { email: 'engUpper', name: 'ครูอังกฤษ ป.ปลาย', primarySubjects: ['ภาษาอังกฤษ'], maxPeriodsPerWeek: 24 },
+    { email: 'lowerT', name: 'ครู ป.ต้น', primarySubjects: ['คณิตศาสตร์', 'ภาษาอังกฤษ'], maxPeriodsPerWeek: 24 }
+  ];
+  const teacherAssignments = {
+    'คณิตศาสตร์|ป.1': 'pam',
+    'คณิตศาสตร์|ป.4': 'pam',
+    'คณิตศาสตร์|ป.5': 'pam',
+    'คณิตศาสตร์|ป.6': 'pam',
+    'คณิตศาสตร์|ป.2': 'lowerT',
+    'คณิตศาสตร์|ป.3': 'lowerT',
+    'ภาษาอังกฤษ|ป.4': 'engUpper',
+    'ภาษาอังกฤษ|ป.5': 'engUpper',
+    'ภาษาอังกฤษ|ป.6': 'engUpper',
+    'ภาษาอังกฤษ|ป.1': 'lowerT',
+    'ภาษาอังกฤษ|ป.2': 'lowerT',
+    'ภาษาอังกฤษ|ป.3': 'lowerT'
+  };
+
+  const pre = sched.analyzeCapacity({ term: '1', subjects, teachers, teacherAssignments });
+  assert.equal(pre.pinnedLoadByEmail.pam, 17);
+  assert.equal(pre.pinnedLoadByEmail.engupper, 9);
+  assert.equal(pre.pinnedLoadByEmail.lowert, 22);
+  assert.equal(pre.ok, true);
+
+  const gen = sched.generateTimetable({ term: '1', subjects, teachers, teacherAssignments });
+  const pamMath = gen.entries.filter((e) => e.teacher_email === 'pam');
+  assert.equal(pamMath.length, 17);
+  assert.ok(pamMath.every((e) => e.subject_name === 'คณิตศาสตร์' && ['ป.1', 'ป.4', 'ป.5', 'ป.6'].includes(e.classroom)));
+
+  const engEntries = gen.entries.filter((e) => e.teacher_email === 'engUpper');
+  assert.equal(engEntries.length, 9);
+  assert.ok(engEntries.every((e) => e.subject_name === 'ภาษาอังกฤษ' && ['ป.4', 'ป.5', 'ป.6'].includes(e.classroom)));
+});

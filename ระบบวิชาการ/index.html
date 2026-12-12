@@ -153,6 +153,11 @@ html.dark-mode .btn-primary {
 .sched-fold-body { margin-top: 10px; }
 .sched-cell-editable { cursor: pointer; transition: outline-color .15s, transform .12s; }
 .sched-cell-editable:hover { outline: 2px solid var(--lg-primary); outline-offset: -2px; }
+.sched-assign-pinned {
+  border-color: var(--lg-emerald-edge) !important;
+  background: var(--lg-emerald-soft) !important;
+  font-weight: 600;
+}
 .sched-choice-grid {
   display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;
   max-height: 52vh; overflow-y: auto; padding: 2px;
@@ -696,9 +701,31 @@ html.dark-mode .roster-preview-wrap {
       </div>
     </details>
 
+    <details class="alert-box sched-fold" open>
+      <summary class="sched-fold-sum">
+        <span>3. มอบหมายครูประจำวิชาแยกตามชั้น ป.1–ป.6 (ล็อกเฉพาะวิชา/ชั้น เช่น คณิต ป.1,4,5,6 หรือ อังกฤษ ป.4–6)</span>
+      </summary>
+      <div class="sched-fold-body">
+        <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
+          <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:0;">เลือกชื่อครูในช่องที่ต้องการล็อกตายตัว ช่องอื่นปล่อยเป็น <strong>(อัตโนมัติ)</strong> ได้เลย</p>
+          <div class="row-flex">
+            <button type="button" class="btn btn-emerald" id="btn-sched-assign-auto" style="padding:5px 12px;min-height:34px;font-size:12.5px;">✨ เติมอัตโนมัติจากวิชาเอก</button>
+            <button type="button" class="btn" id="btn-sched-assign-clear" style="padding:5px 12px;min-height:34px;font-size:12.5px;">ล้างการล็อกทั้งหมด</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>รายวิชา</th><th>ป.1</th><th>ป.2</th><th>ป.3</th><th>ป.4</th><th>ป.5</th><th>ป.6</th></tr></thead>
+            <tbody id="sched-assign-tbody"></tbody>
+          </table>
+        </div>
+        <div id="sched-assign-loads" class="row-flex" style="margin-top:10px;gap:6px;"></div>
+      </div>
+    </details>
+
     <div class="alert-box">
       <div class="row-flex" style="justify-content:space-between;margin-bottom:10px;">
-        <strong>3. พรีวิวตารางสอน 5 วัน × 6 คาบ (ดูรายชั้น / รายครู + ส่งออก PNG)</strong>
+        <strong>4. พรีวิวตารางสอน 5 วัน × 6 คาบ (ดูรายชั้น / รายครู + ส่งออก PNG)</strong>
         <div class="row-flex">
           <button type="button" class="btn btn-primary" id="btn-sched-mode-room">🏫 รายชั้นเรียน</button>
           <button type="button" class="btn" id="btn-sched-mode-teacher">👩‍🏫 รายครูผู้สอน</button>
@@ -848,7 +875,7 @@ html.dark-mode .roster-preview-wrap {
 <script src="../shared/time-phase.js"></script>
 <script src="../shared/chaom-garden.js"></script>
 <script src="./js/academic-core.js"></script>
-<script src="./js/academic-timetable-scheduler.js?v=20261212-sched-v3"></script>
+<script src="./js/academic-timetable-scheduler.js?v=20261212-sched-v5"></script>
 <script src="./js/substitute-card.js"></script>
 <script src="./js/academic-backend.js"></script>
 <div class="reg-modal-backdrop" id="reg-edit-modal" role="dialog" aria-modal="true" aria-labelledby="reg-edit-title" hidden>
@@ -1122,7 +1149,7 @@ html.dark-mode .roster-preview-wrap {
 </div>
 
 <script src="./js/academic-app.js?v=20261212-sched-v4"></script>
-<script src="./js/academic-scheduler-ui.js?v=20261212-sched-v4"></script>
+<script src="./js/academic-scheduler-ui.js?v=20261212-sched-v5"></script>
 <script src="./js/academic-registry-actions.js"></script>
 <script src="./js/academic-roster-print.js?v=20261212-roster"></script>
 </body>

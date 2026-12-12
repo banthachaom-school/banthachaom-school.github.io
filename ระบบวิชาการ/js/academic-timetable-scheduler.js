@@ -139,10 +139,69 @@
     return !!dutySet[norm(teacherEmail) + '|' + Number(day) + '|' + String(slot || '').toUpperCase()];
   }
 
+  function getAssignedTeacherEmail(assignments, subjectName, classroom) {
+    if (!assignments || typeof assignments !== 'object') return '';
+    var v = assignments[String(subjectName || '').trim() + '|' + String(classroom || '').trim()];
+    return v ? String(v).trim() : '';
+  }
+
+  function autoSuggestAssignments(config) {
+    var teachers = (config && config.teachers) || [];
+    var rooms = (config && config.rooms) || DEFAULT_ROOMS;
+    var term = (config && config.term) || '1';
+    var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS, term);
+    var existing = Object.assign({}, (config && config.teacherAssignments) || {});
+    var primaryRooms = rooms.filter(function (r) { return r.level === 'primary'; });
+    var primaryTeachers = teachers.filter(function (t) { return !String(t.homeroom || '').trim().startsWith('อ.'); });
+    var loadMap = {};
+    primaryTeachers.forEach(function (t) { loadMap[norm(t.email)] = 0; });
+
+    // Count existing pinned loads first
+    primaryRooms.forEach(function (room) {
+      subjects.forEach(function (subj) {
+        var cnt = periodsForRoom(subj, room.classroom, term);
+        if (!cnt) return;
+        var pin = getAssignedTeacherEmail(existing, subj.name, room.classroom);
+        if (pin && loadMap[norm(pin)] != null) loadMap[norm(pin)] += cnt;
+      });
+    });
+
+    primaryRooms.forEach(function (room) {
+      var hrTeacher = primaryTeachers.find(function (t) { return String(t.homeroom || '').trim() === room.classroom; });
+      var coreList = listFrom(room.coreSubjects);
+      subjects.forEach(function (subj) {
+        var cnt = periodsForRoom(subj, room.classroom, term);
+        if (!cnt) return;
+        var key = subj.name + '|' + room.classroom;
+        if (existing[key]) return;
+        var isCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
+        if (isCore && hrTeacher && canTeachRoom(hrTeacher, room.classroom)) {
+          existing[key] = hrTeacher.email;
+          loadMap[norm(hrTeacher.email)] = (loadMap[norm(hrTeacher.email)] || 0) + cnt;
+          return;
+        }
+        var pool = primaryTeachers.filter(function (t) { return canTeachRoom(t, room.classroom) && hasSubject(t.primarySubjects, subj.name); });
+        if (!pool.length) {
+          pool = primaryTeachers.filter(function (t) { return canTeachRoom(t, room.classroom) && hasSubject(t.secondarySubjects, subj.name); });
+        }
+        if (!pool.length) return;
+        pool.sort(function (a, b) {
+          var ra = (Math.max(1, Number(a.maxPeriodsPerWeek) || 24) - (loadMap[norm(a.email)] || 0));
+          var rb = (Math.max(1, Number(b.maxPeriodsPerWeek) || 24) - (loadMap[norm(b.email)] || 0));
+          return rb - ra;
+        });
+        existing[key] = pool[0].email;
+        loadMap[norm(pool[0].email)] = (loadMap[norm(pool[0].email)] || 0) + cnt;
+      });
+    });
+    return existing;
+  }
+
   function analyzeCapacity(config) {
     var teachers = (config && config.teachers) || [];
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
     var term = (config && config.term) || '1';
+    var assignments = (config && config.teacherAssignments) || {};
     var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS, term);
     var primaryRooms = rooms.filter(function (r) { return r.level === 'primary'; });
     var lowerPerRoom = subjects.reduce(function (sum, s) { return sum + periodsForRoom(s, 'ป.1', term); }, 0);
@@ -151,6 +210,7 @@
 
     var requiredBySubject = {};
     var roomsBySubject = {};
+    var pinnedLoadByEmail = {};
     var totalRequired = 0;
     primaryRooms.forEach(function (room) {
       subjects.forEach(function (subj) {
@@ -160,6 +220,8 @@
         if (!roomsBySubject[subj.name]) roomsBySubject[subj.name] = [];
         roomsBySubject[subj.name].push(room.classroom);
         totalRequired += count;
+        var pinEmail = getAssignedTeacherEmail(assignments, subj.name, room.classroom);
+        if (pinEmail) pinnedLoadByEmail[norm(pinEmail)] = (pinnedLoadByEmail[norm(pinEmail)] || 0) + count;
       });
     });
 
@@ -167,6 +229,9 @@
       var hr = String(t.homeroom || '').trim();
       return !hr.startsWith('อ.');
     });
+    var teacherByNormEmail = {};
+    primaryTeachers.forEach(function (t) { teacherByNormEmail[norm(t.email)] = t; });
+
     var totalCapacity = primaryTeachers.reduce(function (sum, t) {
       return sum + Math.max(1, Number(t.maxPeriodsPerWeek) || 22);
     }, 0);
@@ -174,10 +239,27 @@
     var missingMajors = [];
     var missingByRoom = [];
     var helperReliant = [];
+    var overloadedTeachers = [];
+
+    primaryTeachers.forEach(function (t) {
+      var pinned = pinnedLoadByEmail[norm(t.email)] || 0;
+      var cap = Math.max(1, Number(t.maxPeriodsPerWeek) || 22);
+      if (pinned > cap) {
+        overloadedTeachers.push({ name: t.name || t.email, pinned: pinned, cap: cap });
+      }
+    });
+
     Object.keys(requiredBySubject).forEach(function (subjName) {
       var primaryCapable = primaryTeachers.filter(function (t) { return hasSubject(t.primarySubjects, subjName); });
       var secondaryCapable = primaryTeachers.filter(function (t) { return hasSubject(t.secondarySubjects, subjName); });
-      if (primaryCapable.length === 0 && secondaryCapable.length === 0) {
+      var allCapable = primaryCapable.concat(secondaryCapable);
+      var roomList = roomsBySubject[subjName] || [];
+      var uncovered = roomList.filter(function (rm) {
+        var pin = getAssignedTeacherEmail(assignments, subjName, rm);
+        if (pin && teacherByNormEmail[norm(pin)]) return false;
+        return !allCapable.some(function (t) { return canTeachRoom(t, rm); });
+      });
+      if (uncovered.length === roomList.length && allCapable.length === 0) {
         missingMajors.push({ subject: subjName, periodsNeeded: requiredBySubject[subjName] });
       } else {
         if (primaryCapable.length === 0 && secondaryCapable.length > 0) {
@@ -187,11 +269,6 @@
             helpers: secondaryCapable.map(function (t) { return t.name || t.email; })
           });
         }
-        // Check per-room allowedRooms coverage
-        var allCapable = primaryCapable.concat(secondaryCapable);
-        var uncovered = (roomsBySubject[subjName] || []).filter(function (rm) {
-          return !allCapable.some(function (t) { return canTeachRoom(t, rm); });
-        });
         if (uncovered.length) {
           missingByRoom.push({ subject: subjName, rooms: uncovered });
         }
@@ -208,23 +285,28 @@
     if (totalRequired > totalCapacity) {
       warnings.push('จำนวนคาบสอนรวมทั้งโรงเรียน (' + totalRequired + ' คาบ) มากกว่าเพดานรวมของครูสายประถม (' + totalCapacity + ' คาบ) แนะนำเพิ่มเพดานคาบหรือเปิดสอนควบในวิชาชุมนุม/ลูกเสือ');
     }
+    overloadedTeachers.forEach(function (ov) {
+      warnings.push('ครู "' + ov.name + '" ถูกล็อกสอน ' + ov.pinned + ' คาบ/สัปดาห์ เกินเพดานที่ตั้งไว้ (' + ov.cap + ' คาบ)');
+    });
     missingMajors.forEach(function (m) {
-      warnings.push('ยังไม่มีครูสอนวิชา "' + m.subject + '" (' + m.periodsNeeded + ' คาบ/สัปดาห์) — กรุณากำหนดครูวิชาเอกหรือครูสอนเสริม');
+      warnings.push('ยังไม่มีครูสอนวิชา "' + m.subject + '" (' + m.periodsNeeded + ' คาบ/สัปดาห์) — กรุณากำหนดครูในตารางมอบหมายหรือวิชาเอก');
     });
     missingByRoom.forEach(function (mr) {
-      warnings.push('วิชา "' + mr.subject + '" ยังไม่มีครูที่รับผิดชอบชั้น ' + mr.rooms.join(', ') + ' — กรุณาเพิ่มชั้นที่สอนได้ให้ครู');
+      warnings.push('วิชา "' + mr.subject + '" ยังไม่มีครูที่รับผิดชอบชั้น ' + mr.rooms.join(', ') + ' — เลือกครูในตารางมอบหมายด้านล่างได้ทันที');
     });
     helperReliant.forEach(function (h) {
       warnings.push('วิชา "' + h.subject + '" ไม่มีครูตรงเอก ระบบจะใช้ครูสอนเสริม (' + h.helpers.join(', ') + ') ช่วยสอน');
     });
 
     return {
-      ok: missingMajors.length === 0 && missingByRoom.length === 0 && totalRequired <= totalCapacity && lowerPerRoom <= 30 && upperPerRoom <= 30,
+      ok: missingMajors.length === 0 && missingByRoom.length === 0 && overloadedTeachers.length === 0 && totalRequired <= totalCapacity && lowerPerRoom <= 30 && upperPerRoom <= 30,
       lowerPerRoom: lowerPerRoom,
       upperPerRoom: upperPerRoom,
       periodsPerRoom: periodsPerRoom,
       totalRequired: totalRequired,
       totalCapacity: totalCapacity,
+      pinnedLoadByEmail: pinnedLoadByEmail,
+      overloadedTeachers: overloadedTeachers,
       missingMajors: missingMajors,
       missingByRoom: missingByRoom,
       helperReliant: helperReliant,
@@ -250,6 +332,7 @@
 
     var rooms = (config && config.rooms) || DEFAULT_ROOMS;
     var subjects = getActiveSubjects((config && config.subjects) || DEFAULT_SUBJECTS, term);
+    var assignments = (config && config.teacherAssignments) || {};
     var mergedDutyBlocks = ((config && config.dutyBlocks) || []).slice();
     teachers.forEach(function (t) {
       (t.dutySlots || []).forEach(function (ds) {
@@ -323,6 +406,7 @@
         var count = periodsForRoom(subj, room.classroom, term);
         if (!count) return;
         var isHomeroomCore = room.mode === 'homeroom_core' && hasSubject(coreList, subj.name);
+        var pinnedEmail = getAssignedTeacherEmail(assignments, subj.name, room.classroom);
         for (var i = 0; i < count; i++) {
           tasks.push({
             classroom: room.classroom,
@@ -331,7 +415,8 @@
             preferWindow: subj.preferWindow || 'any',
             allowCombined: !!subj.allowCombined,
             isHomeroomCore: isHomeroomCore,
-            priority: (isHomeroomCore ? 100 : 0) + (subj.preferWindow === 'morning' ? 30 : subj.preferWindow === 'afternoon' ? 15 : 10)
+            pinnedEmail: pinnedEmail,
+            priority: (pinnedEmail ? 200 : 0) + (isHomeroomCore ? 100 : 0) + (subj.preferWindow === 'morning' ? 30 : subj.preferWindow === 'afternoon' ? 15 : 10)
           });
         }
       });
@@ -347,26 +432,33 @@
       stats.totalRequested++;
       var hrTeacher = primaryTeachers.find(function (t) { return t.homeroom === task.classroom; });
 
-      // Candidate teachers ordered by tier (respecting teacher allowedRooms hard constraint)
+      // Candidate teachers ordered by tier (explicit Subject x Room pin takes absolute precedence)
       var candidates = [];
-      if (task.isHomeroomCore && hrTeacher && canTeachRoom(hrTeacher, task.classroom)) {
-        candidates.push({ teacher: hrTeacher, tier: 'primary', bonus: 50 });
-      }
-      primaryTeachers.forEach(function (t) {
-        if (!canTeachRoom(t, task.classroom)) return;
-        if (task.isHomeroomCore && hrTeacher && norm(t.email) === norm(hrTeacher.email)) return;
-        if (hasSubject(t.primarySubjects, task.subject)) {
-          candidates.push({ teacher: t, tier: 'primary', bonus: 35 });
-        } else if (hasSubject(t.secondarySubjects, task.subject)) {
-          candidates.push({ teacher: t, tier: 'secondary', bonus: 18 });
+      var pinnedTeacher = task.pinnedEmail
+        ? primaryTeachers.find(function (t) { return norm(t.email) === norm(task.pinnedEmail); })
+        : null;
+      if (pinnedTeacher) {
+        candidates.push({ teacher: pinnedTeacher, tier: 'primary', bonus: 80 });
+      } else {
+        if (task.isHomeroomCore && hrTeacher && canTeachRoom(hrTeacher, task.classroom)) {
+          candidates.push({ teacher: hrTeacher, tier: 'primary', bonus: 50 });
         }
-      });
-      // Fallback: if no primary/secondary configured, allow any primary teacher allowed for this room
-      if (candidates.length === 0) {
         primaryTeachers.forEach(function (t) {
           if (!canTeachRoom(t, task.classroom)) return;
-          candidates.push({ teacher: t, tier: 'fallback', bonus: 5 });
+          if (task.isHomeroomCore && hrTeacher && norm(t.email) === norm(hrTeacher.email)) return;
+          if (hasSubject(t.primarySubjects, task.subject)) {
+            candidates.push({ teacher: t, tier: 'primary', bonus: 35 });
+          } else if (hasSubject(t.secondarySubjects, task.subject)) {
+            candidates.push({ teacher: t, tier: 'secondary', bonus: 18 });
+          }
         });
+        // Fallback: if no primary/secondary configured, allow any primary teacher allowed for this room
+        if (candidates.length === 0) {
+          primaryTeachers.forEach(function (t) {
+            if (!canTeachRoom(t, task.classroom)) return;
+            candidates.push({ teacher: t, tier: 'fallback', bonus: 5 });
+          });
+        }
       }
 
       var best = null;
@@ -573,6 +665,7 @@
     periodsForRoom: periodsForRoom,
     canTeachRoom: canTeachRoom,
     getActiveSubjects: getActiveSubjects,
+    autoSuggestAssignments: autoSuggestAssignments,
     isNonTeachingStaff: isNonTeachingStaff,
     mapStaffGroupToSubjects: mapStaffGroupToSubjects,
     analyzeCapacity: analyzeCapacity,

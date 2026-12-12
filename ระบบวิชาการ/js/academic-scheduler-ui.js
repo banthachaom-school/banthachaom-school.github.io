@@ -84,7 +84,8 @@
       term: '1',
       subjects: cloneDefaultSubjects(),
       rooms: S.DEFAULT_ROOMS.map(function (x) { return Object.assign({}, x); }),
-      teachers: defaultTeachersFromBridge()
+      teachers: defaultTeachersFromBridge(),
+      teacherAssignments: {}
     };
     try {
       var raw = global.localStorage.getItem(CFG_KEY);
@@ -97,7 +98,8 @@
             rooms: parsed.rooms || fallback.rooms,
             teachers: parsed.teachers.map(function (t) {
               return Object.assign({ allowedRooms: [], dutySlots: [] }, t);
-            })
+            }),
+            teacherAssignments: (parsed.teacherAssignments && typeof parsed.teacherAssignments === 'object') ? parsed.teacherAssignments : {}
           };
         }
       }
@@ -200,6 +202,7 @@
         '<td style="text-align:center;"><button type="button" class="btn sched-subj-del" data-idx="' + idx + '" aria-label="ลบวิชา" style="padding:4px 8px;min-height:32px;font-size:12px;">✕</button></td>' +
       '</tr>';
     }).join('');
+    renderAssignmentMatrix();
   }
 
   function renderChipsCell(list, idx, field) {
@@ -257,6 +260,55 @@
       '</tr>';
     }).join('');
     syncTeacherViewSelect();
+    renderAssignmentMatrix();
+  }
+
+  function renderAssignmentMatrix() {
+    var tbody = global.document.getElementById('sched-assign-tbody');
+    var loadBox = global.document.getElementById('sched-assign-loads');
+    if (!tbody || !global.AcademicScheduler || !configState) return;
+    var S = global.AcademicScheduler;
+    var term = String(configState.term || '1');
+    var activeSubjs = S.getActiveSubjects(configState.subjects, term);
+    var primaryTeachers = (configState.teachers || []).filter(function (t) {
+      return !String(t.homeroom || '').trim().startsWith('อ.');
+    });
+    var assigns = configState.teacherAssignments || {};
+
+    if (!activeSubjs.length) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--lg-ink-muted);padding:14px;">ยังไม่มีรายวิชาที่เปิดใช้ในภาคเรียนนี้</td></tr>';
+      if (loadBox) loadBox.innerHTML = '';
+      return;
+    }
+
+    var optsBase = '<option value="">(อัตโนมัติ)</option>' + primaryTeachers.map(function (t) {
+      return '<option value="' + esc(t.email) + '">' + esc(t.name) + '</option>';
+    }).join('');
+
+    tbody.innerHTML = activeSubjs.map(function (subj) {
+      var cells = PRIMARY_ROOMS.map(function (rm) {
+        var cnt = S.periodsForRoom(subj, rm, term);
+        if (!cnt) return '<td style="text-align:center;color:var(--lg-ink-faint);">—</td>';
+        var key = subj.name + '|' + rm;
+        var val = assigns[key] || '';
+        if (val && !primaryTeachers.some(function (t) { return t.email === val; })) val = '';
+        return '<td style="padding:4px;"><select class="sel sched-assign-sel' + (val ? ' sched-assign-pinned' : '') + '" data-key="' + esc(key) + '" aria-label="' + esc(subj.name + ' ' + rm) + '" style="width:100%;min-width:96px;padding:5px 6px;font-size:12.5px;min-height:34px;">' +
+          optsBase.replace('value="' + esc(val) + '"', 'value="' + esc(val) + '" selected') +
+        '</select></td>';
+      }).join('');
+      return '<tr><td><strong>' + esc(subj.name) + '</strong></td>' + cells + '</tr>';
+    }).join('');
+
+    if (loadBox) {
+      var report = S.analyzeCapacity(configState);
+      var loads = report.pinnedLoadByEmail || {};
+      loadBox.innerHTML = primaryTeachers.map(function (t) {
+        var pinned = loads[String(t.email || '').trim().toLowerCase()] || 0;
+        var cap = Math.max(1, Number(t.maxPeriodsPerWeek) || 24);
+        var cls = pinned > cap ? 'chip-warn' : (pinned > 0 ? 'chip-ok' : '');
+        return '<span class="chip ' + cls + '" style="font-size:12px;">' + esc(t.name) + ': ล็อก ' + pinned + '/' + cap + ' คาบ</span>';
+      }).join('');
+    }
   }
 
   // ---- Modals: Subject Picker, Allowed Rooms Picker, Kitchen Duty 5x6 Picker ----
@@ -1140,6 +1192,39 @@
     var pngBtn = doc.getElementById('btn-sched-export-png');
     if (pngBtn) pngBtn.addEventListener('click', exportTimetablePng);
 
+    var assignTbody = doc.getElementById('sched-assign-tbody');
+    if (assignTbody) {
+      assignTbody.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('sched-assign-sel')) return;
+        var key = e.target.getAttribute('data-key');
+        if (!key) return;
+        if (!configState.teacherAssignments) configState.teacherAssignments = {};
+        if (e.target.value) configState.teacherAssignments[key] = e.target.value;
+        else delete configState.teacherAssignments[key];
+        saveConfig();
+        renderPreFlight();
+        renderAssignmentMatrix();
+      });
+    }
+    var autoAssignBtn = doc.getElementById('btn-sched-assign-auto');
+    if (autoAssignBtn) {
+      autoAssignBtn.addEventListener('click', function () {
+        configState.teacherAssignments = global.AcademicScheduler.autoSuggestAssignments(configState);
+        saveConfig();
+        renderPreFlight();
+        renderAssignmentMatrix();
+      });
+    }
+    var clearAssignBtn = doc.getElementById('btn-sched-assign-clear');
+    if (clearAssignBtn) {
+      clearAssignBtn.addEventListener('click', function () {
+        configState.teacherAssignments = {};
+        saveConfig();
+        renderPreFlight();
+        renderAssignmentMatrix();
+      });
+    }
+
     var btnGen = doc.getElementById('btn-sched-generate');
     if (btnGen) {
       btnGen.addEventListener('click', function () {
@@ -1153,6 +1238,7 @@
           teachers: configState.teachers,
           rooms: configState.rooms,
           subjects: configState.subjects,
+          teacherAssignments: configState.teacherAssignments || {},
           dutyBlocks: dutyBlocks
         });
         syncTeacherViewSelect();
