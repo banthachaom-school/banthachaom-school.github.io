@@ -85,6 +85,7 @@ async function loadAll(){
       GET('vendors','select=*&order=name').catch(()=>[])
     ]);
     PROJECTS = proj||[]; PROC = proc||[]; FUND_CATEGORIES = fund||[]; FINANCE_BALANCES = finBal||[]; STAFF_LIST = staff||[]; VENDORS_LIST = vendors||[];
+    if(typeof BudgetUpgrades!=='undefined' && typeof BudgetUpgrades.clearAcademicCache==='function') BudgetUpgrades.clearAcademicCache();
     hide('loadingOverlay');
     renderDashboard();
     renderProjGrid();

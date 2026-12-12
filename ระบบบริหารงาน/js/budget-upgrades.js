@@ -960,6 +960,22 @@
     }
   }
 
+  function inferDefaultAcademicYearBe(cyBe, yearsArr) {
+    var cur = Number(cyBe);
+    var list = (Array.isArray(yearsArr) ? yearsArr : [])
+      .map(function (y) { return Number(y && y.year_be); })
+      .filter(function (n) { return Number.isFinite(n) && n > 0; });
+    if (!Number.isFinite(cur) || cur <= 0) return list.length ? Math.max.apply(null, list) : 2569;
+    var hasNext = list.indexOf(cur + 1) !== -1;
+    var hasPrev = list.indexOf(cur - 1) !== -1;
+    if (!hasNext && hasPrev) return cur - 1;
+    return cur;
+  }
+
+  function clearAcademicCache() {
+    acadCache = {};
+  }
+
   function openAcademicSummaryModal() {
     var overlay = global.document && global.document.getElementById('acadSummaryOverlay');
     if (!overlay) return;
@@ -971,7 +987,7 @@
       sel.innerHTML = yearsArr.map(function (y) {
         return '<option value="' + esc(y.year_be) + '">ปีการศึกษา ' + esc(y.year_be) + ' (ปีงบ ' + esc(y.year_be) + ' + ' + esc(Number(y.year_be) + 1) + ')</option>';
       }).join('');
-      acadState.yearBe = Number(live.cyBe) || (yearsArr[0] && Number(yearsArr[0].year_be)) || 2569;
+      acadState.yearBe = inferDefaultAcademicYearBe(live.cyBe, yearsArr);
       sel.value = String(acadState.yearBe);
       sel.onchange = function () { acadState.yearBe = Number(sel.value); renderAcademicSummaryModal(); };
     }
@@ -1275,6 +1291,9 @@
     computeWithdrawBasket: computeWithdrawBasket,
     buildWithdrawLineText: buildWithdrawLineText,
     normalizeProjectMatchKey: normalizeProjectMatchKey,
+    inferDefaultAcademicYearBe: inferDefaultAcademicYearBe,
+    loadAcademicYearData: loadAcademicYearData,
+    clearAcademicCache: clearAcademicCache,
     computeAcademicYearSummary: computeAcademicYearSummary,
     buildAcademicSummaryCsv: buildAcademicSummaryCsv,
     computeCarryOverCandidates: computeCarryOverCandidates,
@@ -1298,6 +1317,8 @@
     var wireAcadButtons = function () {
       var openBtn = global.document.getElementById('btnOpenAcadSummary');
       if (openBtn) openBtn.addEventListener('click', openAcademicSummaryModal);
+      var openDashBtn = global.document.getElementById('btnOpenAcadSummaryDash');
+      if (openDashBtn) openDashBtn.addEventListener('click', openAcademicSummaryModal);
       var closeBtn = global.document.getElementById('btnCloseAcadSummary');
       if (closeBtn) closeBtn.addEventListener('click', closeAcademicSummaryModal);
       var closeFoot = global.document.getElementById('btnCloseAcadSummaryFoot');

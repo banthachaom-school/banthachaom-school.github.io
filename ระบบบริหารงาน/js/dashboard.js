@@ -38,18 +38,19 @@ function renderDashboard(){
     if(finRow) finRow.style.display='none';
   }
 
-  // project summary table — ใช้ PROC โดยตรง (sync กับ state)
+  // project summary table — ใช้ PROC โดยตรง (sync กับ state และสอดคล้องกับหน้าโครงการ: นับเบิกแล้ว + แสดงรอเบิกแยก)
   const rows = PROJECTS.map(p=>{
     const projProc = PROC.filter(i=>i.project_id===p.id);
-    const spent = projProc.reduce((a,i)=>a+Number(i.amount||0),0);
-    const remain = Number(p.budget_amount||0)-spent;
-    const pct = p.budget_amount>0?Math.min(spent/p.budget_amount*100,100):0;
+    const paid = projProc.filter(i=>i.withdraw_status==='เบิกแล้ว').reduce((a,i)=>a+Number(i.amount||0),0);
+    const pend = projProc.filter(i=>i.withdraw_status!=='เบิกแล้ว').reduce((a,i)=>a+Number(i.amount||0),0);
+    const remain = Number(p.budget_amount||0)-paid;
+    const pct = p.budget_amount>0?Math.min(paid/p.budget_amount*100,100):0;
     const over = remain<0;
     return `<tr>
       <td class="ink">${escHtml(p.name)}</td>
       <td>${escHtml(p.teacher_name||'—')}</td>
       <td class="r">${fmt(p.budget_amount)}</td>
-      <td class="r">${fmt(spent)}</td>
+      <td class="r">${fmt(paid)}${pend>0?`<div style="font-size:11px;color:var(--arc)">+ รอเบิก ${fmt(pend)}</div>`:''}</td>
       <td class="r" style="color:${over?'var(--signal)':'var(--up)'}">${fmt(remain)}</td>
       <td>
         <div style="width:80px;height:4px;background:rgba(20,20,19,.1);border-radius:4px">
@@ -63,7 +64,7 @@ function renderDashboard(){
       <table>
         <thead><tr>
           <th>โครงการ</th><th>ผู้รับผิดชอบ</th>
-          <th class="r">งบประมาณ</th><th class="r">ใช้ไป</th>
+          <th class="r">งบประมาณ</th><th class="r">เบิกแล้ว</th>
           <th class="r">คงเหลือ</th><th>%</th>
         </tr></thead>
         <tbody>${rows||'<tr><td colspan="6" class="no-data">ยังไม่มีข้อมูลโครงการ</td></tr>'}</tbody>

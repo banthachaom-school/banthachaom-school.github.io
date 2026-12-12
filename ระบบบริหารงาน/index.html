@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261212-mobile-acad">
+<link rel="stylesheet" href="./css/styles.css?v=20261212-proj-toggle">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -116,7 +116,10 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <h2 class="page-title">สรุปการดำเนินงาน</h2>
         <p class="page-sub">ภาพรวมโครงการ งานพัสดุ และการเงิน</p>
       </div>
-      <button class="btn-outline-sm" data-ui-click="loadAll">รีเฟรช</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button class="btn-outline-sm" type="button" id="btnOpenAcadSummaryDash">🎓 สรุปตามปีการศึกษา</button>
+        <button class="btn-outline-sm" data-ui-click="loadAll">รีเฟรช</button>
+      </div>
     </div>
 
     <div class="stat-row">
@@ -192,26 +195,39 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
 
+    <div class="proj-view-bar" role="region" aria-label="สลับมุมมองปีงบประมาณและปีการศึกษา">
+      <div class="proj-seg" role="group" aria-label="เลือกมุมมองโครงการ">
+        <button type="button" class="proj-seg-btn active" id="projModeFiscal" aria-pressed="true">📅 ปีงบประมาณ</button>
+        <button type="button" class="proj-seg-btn" id="projModeAcademic" aria-pressed="false">🎓 ปีการศึกษา</button>
+      </div>
+      <select class="filter-sel" id="projAcadYearSel" style="display:none" aria-label="เลือกปีการศึกษา"></select>
+    </div>
+
+    <div class="proj-acad-banner" id="proj-acad-banner" style="display:none">
+      <span id="proj-acad-banner-text">กำลังดูมุมมองปีการศึกษา (เทอม 1 + เทอม 2) · โหมดนำเสนอ (อ่านอย่างเดียว)</span>
+      <button type="button" class="btn-outline-sm" id="projBackToFiscalBtn">กลับโหมดปีงบประมาณเพื่อแก้ไข</button>
+    </div>
+
     <div class="stat-row">
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text">โครงการทั้งหมด</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text" id="proj-lbl-count">โครงการทั้งหมด</div></div>
         <div class="stat-val" id="proj-stat-count">0</div>
-        <div class="stat-sub">โครงการ</div>
+        <div class="stat-sub" id="proj-sub-count">โครงการ</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text">งบประมาณรวม</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text" id="proj-lbl-budget">งบประมาณรวม</div></div>
         <div class="stat-val" id="proj-stat-budget">0</div>
-        <div class="stat-sub">บาท</div>
+        <div class="stat-sub" id="proj-sub-budget">บาท</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#CF4500"></div><div class="stat-ey-text">ใช้ไปแล้ว</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#CF4500"></div><div class="stat-ey-text" id="proj-lbl-spent">เบิกจ่ายแล้ว</div></div>
         <div class="stat-val" id="proj-stat-spent">0</div>
-        <div class="stat-sub">บาท</div>
+        <div class="stat-sub" id="proj-sub-spent">บาท</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#2d9c5c"></div><div class="stat-ey-text">คงเหลือ</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#2d9c5c"></div><div class="stat-ey-text" id="proj-lbl-remain">คงเหลือ</div></div>
         <div class="stat-val" id="proj-stat-remain">0</div>
-        <div class="stat-sub">บาท</div>
+        <div class="stat-sub" id="proj-sub-remain">บาท</div>
       </div>
     </div>
 
@@ -1421,9 +1437,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
-<script src="./js/budget-upgrades.js?v=20261212-carry-fix"></script>
-<script src="./js/dashboard.js?v=20261211-upgrades"></script>
-<script src="./js/projects.js?v=20261205-budget"></script>
+<script src="./js/budget-upgrades.js?v=20261212-proj-toggle"></script>
+<script src="./js/dashboard.js?v=20261212-proj-toggle"></script>
+<script src="./js/projects.js?v=20261212-proj-toggle"></script>
 <script src="./js/procurement.js?v=20261211-basket"></script>
 <script src="./js/procurement-docgen.js"></script>
 <script src="./js/procurement-detail.js?v=20261205-budget"></script>
@@ -1461,7 +1477,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 </dialog>
 <script src="./js/auth.js?v=20261205-budget"></script>
 <script src="./js/budget-mfa.js?v=20261205-budget"></script>
-<script src="./js/init.js?v=20261205-budget"></script>
+<script src="./js/init.js?v=20261212-proj-toggle"></script>
 <script src="./js/events.js?v=20261205-budget"></script>
 <script src="./js/app.js?v=20261205-budget"></script>
 <script src="./js/register-sw.js"></script>

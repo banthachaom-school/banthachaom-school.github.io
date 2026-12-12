@@ -1,20 +1,145 @@
 // =====================================================================
 // PROJECTS
 // =====================================================================
+let PROJ_VIEW_MODE = 'fiscal'; // 'fiscal' | 'academic'
+let PROJ_ACAD_YEAR = null;
+let PROJ_LAST_CY = null;
+let projAcadReqId = 0;
+
+function syncProjViewControls(){
+  const btnF = document.getElementById('projModeFiscal');
+  const btnA = document.getElementById('projModeAcademic');
+  const selA = document.getElementById('projAcadYearSel');
+  const banner = document.getElementById('proj-acad-banner');
+  const yearsSorted = (Array.isArray(YEARS) ? YEARS : []).slice().sort((a,b)=>Number(b.year_be)-Number(a.year_be));
+  const defAcad = (typeof BudgetUpgrades !== 'undefined' && typeof BudgetUpgrades.inferDefaultAcademicYearBe === 'function')
+    ? BudgetUpgrades.inferDefaultAcademicYearBe(CYbe, yearsSorted)
+    : (Number(CYbe) || 2569);
+  if (PROJ_LAST_CY !== CY || !PROJ_ACAD_YEAR) {
+    PROJ_LAST_CY = CY;
+    PROJ_ACAD_YEAR = defAcad;
+  }
+  if (btnF) {
+    btnF.textContent = `📅 ปีงบประมาณ ${CYbe || '—'}`;
+    btnF.classList.toggle('active', PROJ_VIEW_MODE === 'fiscal');
+    btnF.setAttribute('aria-pressed', String(PROJ_VIEW_MODE === 'fiscal'));
+  }
+  if (btnA) {
+    btnA.textContent = `🎓 ปีการศึกษา ${PROJ_ACAD_YEAR}`;
+    btnA.classList.toggle('active', PROJ_VIEW_MODE === 'academic');
+    btnA.setAttribute('aria-pressed', String(PROJ_VIEW_MODE === 'academic'));
+  }
+  if (selA) {
+    selA.innerHTML = yearsSorted.map(y =>
+      `<option value="${escHtml(y.year_be)}">ปีการศึกษา ${escHtml(y.year_be)} (ปีงบ ${escHtml(y.year_be)}+${escHtml(Number(y.year_be)+1)})</option>`
+    ).join('');
+    selA.value = String(PROJ_ACAD_YEAR);
+    selA.style.display = PROJ_VIEW_MODE === 'academic' ? '' : 'none';
+  }
+  if (banner) banner.style.display = PROJ_VIEW_MODE === 'academic' ? '' : 'none';
+}
+
+function setProjStatCard(key, label, value, sub){
+  const lblEl = document.getElementById(`proj-lbl-${key}`);
+  const valEl = document.getElementById(`proj-stat-${key}`);
+  const subEl = document.getElementById(`proj-sub-${key}`);
+  if (lblEl) lblEl.textContent = label;
+  if (valEl) valEl.textContent = value;
+  if (subEl) subEl.textContent = sub;
+}
+
+async function renderProjAcademicView(){
+  const el = document.getElementById('proj-grid');
+  const reqId = ++projAcadReqId;
+  ACTIVE_PROJ_ID = null;
+  const detailEl = document.getElementById('proj-detail');
+  if (detailEl) detailEl.style.display = 'none';
+  if (el) {
+    el.style.display = 'grid';
+    el.innerHTML = '<div class="no-data">กำลังรวมยอดโครงการตลอดปีการศึกษา (เทอม 1 + เทอม 2)...</div>';
+  }
+  const acadBe = Number(PROJ_ACAD_YEAR) || Number(CYbe) || 2569;
+  const bannerTxt = document.getElementById('proj-acad-banner-text');
+  if (bannerTxt) bannerTxt.textContent = `กำลังดูมุมมองปีการศึกษา ${acadBe} (เทอม 1 ปีงบ ${acadBe} + เทอม 2 ปีงบ ${acadBe + 1}) · โหมดนำเสนอ (อ่านอย่างเดียว)`;
+  setProjStatCard('count', `โครงการ (ปีการศึกษา ${acadBe})`, '…', 'กำลังโหลด');
+  setProjStatCard('budget', 'งบแผนปฏิบัติการทั้งปี', '…', 'บาท');
+  setProjStatCard('spent', 'ใช้ไปแล้วทั้งปีการศึกษา', '…', 'เทอม 1 + เทอม 2');
+  setProjStatCard('remain', 'คงเหลือสุทธิทั้งปีการศึกษา', '…', 'บาท');
+  try {
+    if (typeof BudgetUpgrades === 'undefined' || typeof BudgetUpgrades.loadAcademicYearData !== 'function') {
+      throw new Error('ระบบสรุปปีการศึกษายังไม่พร้อม');
+    }
+    const data = await BudgetUpgrades.loadAcademicYearData(acadBe);
+    if (reqId !== projAcadReqId || PROJ_VIEW_MODE !== 'academic') return;
+    // Stage 13D: กรองสิทธิ์ครูทั้ง 2 ปีงบประมาณก่อนรวมยอด เพื่อไม่ให้รั่วข้อมูลโครงการอื่น
+    const y1Projects = (data.y1.projects || []).filter(p => canViewProject(p.teacher_name));
+    const y2Projects = (data.y2.projects || []).filter(p => canViewProject(p.teacher_name));
+    const sum = BudgetUpgrades.computeAcademicYearSummary(acadBe, y1Projects, data.y1.proc, y2Projects, data.y2.proc, {
+      budgetMode: 'term1',
+      includeUndated: true
+    });
+    const t1Total = sum.totals.t1Total;
+    const t2Total = sum.totals.t2Total;
+    setProjStatCard('count', `โครงการ (ปีการศึกษา ${acadBe})`, String(sum.rows.length), `เทอม 1 ปีงบ ${sum.fiscalY1Be} + เทอม 2 ปีงบ ${sum.fiscalY2Be}`);
+    setProjStatCard('budget', 'งบแผนปฏิบัติการทั้งปี', numFull(sum.totals.baseBudget), 'บาท (ฐานงบต้นปี เทอม 1)');
+    setProjStatCard('spent', 'ใช้ไปแล้วทั้งปีการศึกษา', numFull(sum.totals.totalUsed), `เทอม 1: ${numFull(t1Total)} · เทอม 2: ${numFull(t2Total)} บ.`);
+    setProjStatCard('remain', 'คงเหลือสุทธิทั้งปีการศึกษา', numFull(sum.totals.remaining), data.hasY2 ? 'บาท' : `บาท (ยังไม่มีปีงบ ${sum.fiscalY2Be})`);
+    if (!sum.rows.length) {
+      el.innerHTML = `<div class="no-data">ไม่พบโครงการในปีการศึกษา ${escHtml(acadBe)}</div>`;
+      return;
+    }
+    el.innerHTML = sum.rows.map(r => {
+      const pct = r.baseBudget > 0 ? Math.min((r.totalUsed / r.baseBudget) * 100, 100) : 0;
+      const over = r.remaining < 0;
+      const tag = r.matchStatus === 'both'
+        ? '<span class="bu-doc-pill bu-doc-ok">🔗 2 ปีงบ</span>'
+        : (r.matchStatus === 'term1_only' ? '<span class="bu-chip bu-chip-muted">เฉพาะเทอม 1</span>' : '<span class="bu-chip bu-chip-warn">เฉพาะเทอม 2</span>');
+      return `<div class="proj-card proj-card-acad">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+          <div class="proj-name">${escHtml(r.name)}</div>
+          <div style="flex-shrink:0">${tag}</div>
+        </div>
+        <div class="proj-teacher">${escHtml(r.teacher || '—')}</div>
+        <div class="proj-acad-meta">
+          <span>งบทั้งปี ${fmt(r.baseBudget)}</span>
+          <span>เทอม 1: ${fmt(r.t1Total)}</span>
+          <span>เทอม 2: ${fmt(r.t2Total)}</span>
+        </div>
+        <div class="proj-budget-bar"><div class="proj-bar-fill ${over ? 'over' : ''}" style="width:${pct}%"></div></div>
+        <div class="proj-numbers">
+          <span class="proj-spent">รวมใช้ ${fmt(r.totalUsed)}</span>
+          <span class="proj-remain ${over ? 'neg' : ''}">คงเหลือ ${fmt(r.remaining)}</span>
+        </div>
+      </div>`;
+    }).join('');
+  } catch (e) {
+    if (reqId !== projAcadReqId || PROJ_VIEW_MODE !== 'academic') return;
+    if (el) el.innerHTML = `<div class="no-data">โหลดข้อมูลปีการศึกษาไม่สำเร็จ: ${escHtml(e && e.message)}</div>`;
+  }
+}
+
 function renderProjGrid(){
+  syncProjViewControls();
+  if (PROJ_VIEW_MODE === 'academic') {
+    renderProjAcademicView();
+    return;
+  }
+  projAcadReqId++;
   const el = document.getElementById('proj-grid');
   // Stage 13D: กรองเฉพาะโครงการที่มองเห็นได้ก่อน (canViewProject) — ทั้ง stat cards และการ์ดโครงการ
   // เพื่อไม่ให้ครูที่ไม่มี module flag เห็นยอดรวมงบประมาณทั้งโรงเรียนผ่าน stat card
   const visibleProjects = PROJECTS.filter(p => canViewProject(p.teacher_name));
-  // คำนวณจาก PROC (อัปเดตใน memory เสมอ) — เฉพาะ เบิกแล้ว เท่านั้น
+  // คำนวณจาก PROC (อัปเดตใน memory เสมอ) — แยกเบิกแล้ว และรอเบิกให้ชัดเจน
   const visibleIds = new Set(visibleProjects.map(p=>p.id));
   const visibleProc = PROC.filter(i => visibleIds.has(i.project_id));
   const totalBudget = visibleProjects.reduce((s,p)=>s+Number(p.budget_amount||0),0);
   const totalSpent  = visibleProc.filter(i=>i.withdraw_status==='เบิกแล้ว').reduce((s,i)=>s+Number(i.amount||0),0);
-  document.getElementById('proj-stat-count').textContent  = visibleProjects.length;
-  document.getElementById('proj-stat-budget').textContent = numFull(totalBudget);
-  document.getElementById('proj-stat-spent').textContent  = numFull(totalSpent);
-  document.getElementById('proj-stat-remain').textContent = numFull(totalBudget - totalSpent);
+  const totalPend   = visibleProc.filter(i=>i.withdraw_status!=='เบิกแล้ว').reduce((s,i)=>s+Number(i.amount||0),0);
+  const yearTag = CYbe ? ` (ปีงบ ${CYbe})` : '';
+  setProjStatCard('count', `โครงการ${yearTag}`, String(visibleProjects.length), 'โครงการ');
+  setProjStatCard('budget', `งบตั้งไว้/ยกมา${yearTag}`, numFull(totalBudget), 'บาท');
+  setProjStatCard('spent', `เบิกจ่ายแล้ว${yearTag}`, numFull(totalSpent), totalPend > 0 ? `บาท · รอเบิก ${numFull(totalPend)} บ.` : 'บาท');
+  setProjStatCard('remain', `คงเหลือ${yearTag}`, numFull(totalBudget - totalSpent), totalPend > 0 ? `หักรอเบิกเหลือ ${numFull(totalBudget - totalSpent - totalPend)} บ.` : 'บาท');
   if(!visibleProjects.length){
     el.innerHTML = PROJECTS.length
       ? '<div class="no-data">ไม่มีโครงการที่คุณมีสิทธิ์เห็น</div>'
@@ -29,6 +154,7 @@ function renderProjGrid(){
     // ใช้ PROC โดยตรง — อัปเดตทันทีเมื่อ toggle status
     const projItems = PROC.filter(i=>i.project_id===p.id);
     const spent  = projItems.filter(i=>i.withdraw_status==='เบิกแล้ว').reduce((a,i)=>a+Number(i.amount||0),0);
+    const pend   = projItems.filter(i=>i.withdraw_status!=='เบิกแล้ว').reduce((a,i)=>a+Number(i.amount||0),0);
     const remain = Number(p.budget_amount||0)-spent;
     const pct = p.budget_amount>0?Math.min(spent/p.budget_amount*100,100):0;
     const over = remain<0;
@@ -43,7 +169,7 @@ function renderProjGrid(){
       <div class="proj-teacher">${escHtml(p.teacher_name||'—')}</div>
       <div class="proj-budget-bar"><div class="proj-bar-fill ${over?'over':''}" style="width:${pct}%"></div></div>
       <div class="proj-numbers">
-        <span class="proj-spent">ใช้ไป ${fmt(spent)}</span>
+        <span class="proj-spent">เบิกแล้ว ${fmt(spent)}${pend>0?` · รอเบิก ${fmt(pend)}`:''}</span>
         <span class="proj-remain ${over?'neg':''}">คงเหลือ ${fmt(remain)}</span>
       </div>
     </div>`;
@@ -65,6 +191,35 @@ function renderProjGrid(){
     });
   });
 }
+
+(function wireProjViewToggle(){
+  const bind = () => {
+    const btnF = document.getElementById('projModeFiscal');
+    const btnA = document.getElementById('projModeAcademic');
+    const selA = document.getElementById('projAcadYearSel');
+    const backBtn = document.getElementById('projBackToFiscalBtn');
+    if (btnF) btnF.addEventListener('click', () => {
+      if (PROJ_VIEW_MODE === 'fiscal') return;
+      PROJ_VIEW_MODE = 'fiscal';
+      renderProjGrid();
+    });
+    if (btnA) btnA.addEventListener('click', () => {
+      if (PROJ_VIEW_MODE === 'academic') return;
+      PROJ_VIEW_MODE = 'academic';
+      renderProjGrid();
+    });
+    if (selA) selA.addEventListener('change', () => {
+      PROJ_ACAD_YEAR = Number(selA.value) || PROJ_ACAD_YEAR;
+      if (PROJ_VIEW_MODE === 'academic') renderProjGrid();
+    });
+    if (backBtn) backBtn.addEventListener('click', () => {
+      PROJ_VIEW_MODE = 'fiscal';
+      renderProjGrid();
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+  else bind();
+})();
 
 async function openProjectDetail(projId, projName){
   ACTIVE_PROJ_ID = projId;

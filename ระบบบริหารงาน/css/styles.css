@@ -664,7 +664,7 @@ html.dark-mode .bu-health-row { background: rgba(20,26,20,0.55); }
   #db-proj-table td:first-child { font-weight: 700; font-size: 14.5px; color: var(--ink); text-align: left !important; padding-bottom: 6px !important; border-bottom: 1px solid var(--lg-hairline) !important; }
   #db-proj-table td:nth-child(2)::before { content: "ผู้รับผิดชอบ"; }
   #db-proj-table td:nth-child(3)::before { content: "งบประมาณ"; }
-  #db-proj-table td:nth-child(4)::before { content: "ใช้ไป"; }
+  #db-proj-table td:nth-child(4)::before { content: "เบิกแล้ว"; }
   #db-proj-table td:nth-child(5)::before { content: "คงเหลือ"; }
   #db-proj-table td:nth-child(6)::before { content: "ความคืบหน้า"; }
 
@@ -687,4 +687,46 @@ html.dark-mode .bu-health-row { background: rgba(20,26,20,0.55); }
   #page-external table th, #page-external table td {
     padding: 9px 8px !important; font-size: 12.5px !important; white-space: nowrap;
   }
+}
+
+/* Projects Fiscal <-> Academic View Toggle */
+.proj-view-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; margin: 0 0 14px;
+}
+.proj-seg {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 999px;
+  background: var(--lifted); border: 1px solid var(--lg-hairline);
+}
+.proj-seg-btn {
+  border: none; background: transparent; color: var(--slate);
+  font-family: inherit; font-size: 13.5px; font-weight: 600;
+  padding: 8px 16px; border-radius: 999px; cursor: pointer;
+  min-height: 38px; transition: background .18s, color .18s, box-shadow .18s;
+  white-space: nowrap;
+}
+.proj-seg-btn:hover { color: var(--ink); }
+.proj-seg-btn.active {
+  background: var(--ink); color: var(--canvas);
+  box-shadow: 0 2px 8px rgba(20, 20, 19, .14);
+}
+.proj-acad-banner {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 0 0 14px;
+  border-radius: 14px; font-size: 13px; font-weight: 500;
+  background: rgba(56, 96, 190, .09); border: 1px solid rgba(56, 96, 190, .24);
+  color: var(--ink);
+}
+.proj-card-acad { cursor: default; }
+.proj-acad-meta {
+  display: flex; flex-wrap: wrap; gap: 6px 12px;
+  font-size: 12px; color: var(--slate); margin: 4px 0 8px;
+}
+@media (max-width: 640px) {
+  .proj-view-bar { flex-direction: column; align-items: stretch; }
+  .proj-seg { width: 100%; }
+  .proj-seg-btn { flex: 1; text-align: center; padding: 9px 10px; font-size: 13px; }
+  .proj-acad-banner { flex-direction: column; align-items: flex-start; }
+  .proj-acad-banner button { width: 100%; }
 }

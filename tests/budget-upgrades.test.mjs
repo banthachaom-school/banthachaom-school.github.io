@@ -190,3 +190,10 @@ test('computeCarryOverCandidates computes remaining balance, flags duplicates an
   const paidOnly = upgrades.computeCarryOverCandidates(prevProjects, prevProc, curProjects, { deductPending: false });
   assert.equal(paidOnly[0].carryAmount, 15000); // pending 2000 not deducted
 });
+
+test('inferDefaultAcademicYearBe maps Term 2 fiscal year (2570 when 2569 exists and 2571 does not) to Academic Year 2569', () => {
+  const years = [{ year_be: 2570 }, { year_be: 2569 }];
+  assert.equal(upgrades.inferDefaultAcademicYearBe(2570, years), 2569);
+  assert.equal(upgrades.inferDefaultAcademicYearBe(2569, years), 2569);
+  assert.equal(upgrades.inferDefaultAcademicYearBe(2569, [{ year_be: 2569 }]), 2569);
+});
