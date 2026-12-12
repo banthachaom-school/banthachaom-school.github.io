@@ -864,7 +864,11 @@
       cyBe: typeof CYbe !== 'undefined' ? CYbe : global.CYbe,
       projects: typeof PROJECTS !== 'undefined' ? PROJECTS : (Array.isArray(global.PROJECTS) ? global.PROJECTS : []),
       proc: typeof PROC !== 'undefined' ? PROC : (Array.isArray(global.PROC) ? global.PROC : []),
-      getFn: typeof GET === 'function' ? GET : (typeof global.GET === 'function' ? global.GET : null)
+      getFn: typeof GET === 'function' ? GET : (typeof global.GET === 'function' ? global.GET : null),
+      budgetActions: typeof BudgetActions !== 'undefined' ? BudgetActions : global.BudgetActions,
+      checkAdminSession: typeof checkAdminSession === 'function' ? checkAdminSession : global.checkAdminSession,
+      loadAll: typeof loadAll === 'function' ? loadAll : global.loadAll,
+      toast: typeof toast === 'function' ? toast : global.toast
     };
   }
 
@@ -993,10 +997,10 @@
   // ---- Carry-Over Projects from Previous Fiscal Year (ยกยอดโครงการจากปีงบก่อน) ----
   function computeCarryOverCandidates(prevProjects, prevProc, curProjects, opts) {
     var deductPending = !(opts && opts.deductPending === false);
-    var curKeys = new Set();
+    var curByKey = {};
     (curProjects || []).forEach(function (p) {
       var k = normalizeProjectMatchKey(p && p.name);
-      if (k) curKeys.add(k);
+      if (k && !curByKey[k]) curByKey[k] = p;
     });
     var spentPaidById = {};
     var spentPendById = {};
@@ -1014,7 +1018,8 @@
       var pend = spentPendById[pid] || 0;
       var deducted = deductPending ? (paid + pend) : paid;
       var carryAmount = Math.max(0, Number((budget - deducted).toFixed(2)));
-      var alreadyExists = curKeys.has(normalizeProjectMatchKey(p.name));
+      var existingProject = curByKey[normalizeProjectMatchKey(p.name)] || null;
+      var alreadyExists = Boolean(existingProject);
       return {
         id: pid,
         name: String(p.name || '').trim(),
@@ -1024,6 +1029,7 @@
         spentPending: pend,
         carryAmount: carryAmount,
         alreadyExists: alreadyExists,
+        existingProject: existingProject,
         defaultChecked: !alreadyExists && carryAmount > 0
       };
     });
@@ -1031,26 +1037,41 @@
 
   var carryState = { srcYearId: null, deductPending: true, candidates: [], saving: false };
 
-  async function renderCarryOverModal() {
+  async function renderCarryOverModal(opts) {
+    var preserveMsg = Boolean(opts && opts.preserveMsg);
     var body = global.document && global.document.getElementById('carryOverBody');
     var msg = global.document && global.document.getElementById('carryOverMsg');
+    var submitBtn = global.document && global.document.getElementById('carryOverSubmitBtn');
     if (!body) return;
-    if (msg) msg.textContent = '';
+    if (msg && !preserveMsg) msg.textContent = '';
+    var resetSubmit = function () {
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '📥 นำเข้า/อัปเดตที่เลือก (0)';
+      }
+    };
     var live = getLiveBudgetCtx();
     if (!carryState.srcYearId) {
+      carryState.candidates = [];
+      resetSubmit();
       body.innerHTML = '<div class="no-data">ยังไม่มีปีงบประมาณอื่นให้ยกยอดมา (สร้างปีงบประมาณใหม่ก่อน)</div>';
       return;
     }
     body.innerHTML = '<div class="no-data">กำลังดึงโครงการและคำนวณยอดคงเหลือจากปีงบเดิม...</div>';
+    resetSubmit();
     try {
       if (typeof live.getFn !== 'function') throw new Error('ยังไม่พร้อมเชื่อมต่อข้อมูล');
       var res = await Promise.all([
         live.getFn('projects', 'select=*&year_id=eq.' + carryState.srcYearId + '&order=sort_order').catch(function () { return []; }),
         live.getFn('procurement_items', 'select=id,project_id,amount,withdraw_status&year_id=eq.' + carryState.srcYearId).catch(function () { return []; })
       ]);
-      var candidates = computeCarryOverCandidates(res[0] || [], res[1] || [], live.projects, { deductPending: carryState.deductPending });
+      var targetProjects = (live.projects || []).filter(function (p) {
+        return !p || !p.year_id || String(p.year_id) === String(live.cy);
+      });
+      var candidates = computeCarryOverCandidates(res[0] || [], res[1] || [], targetProjects, { deductPending: carryState.deductPending });
       carryState.candidates = candidates;
       if (!candidates.length) {
+        resetSubmit();
         body.innerHTML = '<div class="no-data">ไม่พบโครงการในปีงบประมาณที่เลือก</div>';
         return;
       }
@@ -1058,22 +1079,26 @@
         '<div class="bu-carry-bar">' +
           '<span>พบ ' + candidates.length + ' โครงการ</span>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-            '<button type="button" class="bu-btn" id="carrySelectAvail">☑ เลือกทั้งหมดที่มียอดเหลือ</button>' +
+            '<button type="button" class="bu-btn" id="carrySelectAll">☑ เลือกทั้งหมด</button>' +
+            '<button type="button" class="bu-btn" id="carrySelectAvail">เลือกเฉพาะยังไม่ซ้ำ</button>' +
             '<button type="button" class="bu-btn" id="carryClearAll">ล้างที่เลือก</button>' +
           '</div>' +
         '</div>' +
         '<div class="bu-carry-list">' +
         candidates.map(function (c, idx) {
+          var existingAmtNote = c.alreadyExists && c.existingProject
+            ? ' · งบปีนี้ปัจจุบัน ' + fmtMoney(Number(c.existingProject.budget_amount || 0))
+            : '';
           return '<div class="bu-carry-row' + (c.alreadyExists ? ' bu-carry-dup' : '') + '">' +
             '<label class="bu-carry-main">' +
               '<input type="checkbox" class="bu-chk carry-chk" data-idx="' + idx + '"' + (c.defaultChecked ? ' checked' : '') + '>' +
               '<div>' +
                 '<div class="bu-carry-name">' + esc(c.name) +
-                  (c.alreadyExists ? ' <span class="bu-doc-pill bu-doc-ok">✓ มีในปีงบนี้แล้ว</span>' : '') +
+                  (c.alreadyExists ? ' <span class="bu-doc-pill bu-doc-ok">✓ มีในปีงบนี้แล้ว · จะอัปเดตยอดงบ</span>' : '') +
                   (!c.alreadyExists && c.carryAmount <= 0 ? ' <span class="bu-chip bu-chip-muted">ใช้ครบแล้ว</span>' : '') +
                 '</div>' +
                 '<div class="bu-carry-meta">งบเดิม ' + fmtMoney(c.prevBudget) + ' · เบิกแล้ว ' + fmtMoney(c.spentPaid) +
-                  (c.spentPending > 0 ? (' · รอเบิก ' + fmtMoney(c.spentPending)) : '') + ' บ.</div>' +
+                  (c.spentPending > 0 ? (' · รอเบิก ' + fmtMoney(c.spentPending)) : '') + existingAmtNote + ' บ.</div>' +
               '</div>' +
             '</label>' +
             '<div class="bu-carry-amt-wrap">' +
@@ -1089,10 +1114,15 @@
         var btn = global.document.getElementById('carryOverSubmitBtn');
         if (btn) {
           btn.disabled = cnt === 0 || carryState.saving;
-          btn.textContent = '📥 นำเข้าโครงการที่เลือก (' + cnt + ')';
+          btn.textContent = '📥 นำเข้า/อัปเดตที่เลือก (' + cnt + ')';
         }
       };
       body.querySelectorAll('.carry-chk').forEach(function (chk) { chk.addEventListener('change', updateBtnCount); });
+      var selAll = body.querySelector('#carrySelectAll');
+      if (selAll) selAll.addEventListener('click', function () {
+        body.querySelectorAll('.carry-chk').forEach(function (chk) { chk.checked = true; });
+        updateBtnCount();
+      });
       var selAvail = body.querySelector('#carrySelectAvail');
       if (selAvail) selAvail.addEventListener('click', function () {
         body.querySelectorAll('.carry-chk').forEach(function (chk) {
@@ -1108,6 +1138,7 @@
       });
       updateBtnCount();
     } catch (e) {
+      resetSubmit();
       body.innerHTML = '<div class="no-data">โหลดโครงการปีงบเดิมไม่สำเร็จ: ' + esc(e && e.message) + '</div>';
     }
   }
@@ -1121,49 +1152,76 @@
     if (!body || !live.cy) return;
 
     var picked = [];
+    var invalidRow = null;
     body.querySelectorAll('.carry-chk:checked').forEach(function (chk) {
       var idx = Number(chk.dataset.idx);
       var c = carryState.candidates[idx];
       var amtEl = body.querySelector('.carry-amt[data-idx="' + idx + '"]');
-      var amt = amtEl ? Number(amtEl.value) : (c ? c.carryAmount : 0);
-      if (c && c.name && Number.isFinite(amt) && amt >= 0) {
-        picked.push({ name: c.name, amount: Number(amt.toFixed(2)) });
+      var rawVal = amtEl ? String(amtEl.value).trim() : String(c ? c.carryAmount : 0);
+      var amt = rawVal === '' ? NaN : Number(rawVal);
+      if (!c || !c.name) return;
+      if (!Number.isFinite(amt) || amt < 0) {
+        if (!invalidRow) invalidRow = c.name;
+        return;
       }
+      picked.push({
+        name: c.name,
+        amount: Number(amt.toFixed(2)),
+        existingProject: c.existingProject || null
+      });
     });
+    if (invalidRow) {
+      if (msg) msg.textContent = '❌ กรุณาระบุยอดยกมาเป็นตัวเลขตั้งแต่ 0 ขึ้นไป (' + invalidRow + ')';
+      return;
+    }
     if (!picked.length) return;
 
-    var useApi = typeof global.BudgetActions !== 'undefined' && global.BudgetActions.enabled();
+    var actions = live.budgetActions;
+    var useApi = Boolean(actions && typeof actions.enabled === 'function' && actions.enabled());
     if (!useApi) {
-      if (msg) msg.textContent = '❌ ระบบนำเข้าโครงการรองรับเฉพาะโหมดบัญชีโรงเรียนรุ่นใหม่';
+      if (msg) msg.textContent = '❌ กรุณาเข้าสู่ระบบบัญชีโรงเรียนก่อนนำเข้าโครงการ';
       return;
     }
 
     carryState.saving = true;
     if (btn) btn.disabled = true;
-    var okCount = 0;
+    var createdCount = 0;
+    var updatedCount = 0;
     var failMsgs = [];
     for (var i = 0; i < picked.length; i++) {
-      if (msg) msg.textContent = 'กำลังนำเข้า ' + (i + 1) + ' / ' + picked.length + ' : ' + picked[i].name + '...';
+      var isUpdate = Boolean(picked[i].existingProject);
+      var targetName = isUpdate ? (String(picked[i].existingProject.name || '').trim() || picked[i].name) : picked[i].name;
+      if (msg) msg.textContent = (isUpdate ? 'กำลังอัปเดตยอด ' : 'กำลังนำเข้า ') + (i + 1) + ' / ' + picked.length + ' : ' + targetName + '...';
       try {
-        await global.BudgetActions.manageProject('create', live.cy, null, picked[i].name, picked[i].amount);
-        okCount++;
+        if (isUpdate) {
+          await actions.manageProject('edit', live.cy, picked[i].existingProject, targetName, picked[i].amount);
+          updatedCount++;
+        } else {
+          await actions.manageProject('create', live.cy, null, targetName, picked[i].amount);
+          createdCount++;
+        }
       } catch (e) {
-        failMsgs.push(picked[i].name + ' (' + ((e && e.message) || 'ไม่สำเร็จ') + ')');
+        failMsgs.push(targetName + ' (' + ((e && e.message) || 'ไม่สำเร็จ') + ')');
       }
     }
     carryState.saving = false;
+    var okCount = createdCount + updatedCount;
     try {
-      if (typeof global.BudgetActions.loadCapabilities === 'function') await global.BudgetActions.loadCapabilities();
-      if (typeof global.checkAdminSession === 'function') global.checkAdminSession();
-      if (typeof global.loadAll === 'function') await global.loadAll();
+      if (typeof actions.loadCapabilities === 'function') await actions.loadCapabilities();
+      if (typeof live.checkAdminSession === 'function') live.checkAdminSession();
+      if (typeof live.loadAll === 'function') await live.loadAll();
     } catch (_) {}
 
     if (failMsgs.length === 0) {
       closeCarryOverModal();
-      if (typeof global.toast === 'function') global.toast('✅ นำเข้าโครงการยกยอดเรียบร้อย ' + okCount + ' โครงการ');
+      var summaryParts = [];
+      if (createdCount > 0) summaryParts.push('สร้างใหม่ ' + createdCount);
+      if (updatedCount > 0) summaryParts.push('อัปเดตยอด ' + updatedCount);
+      var toastText = '✅ ยกยอดโครงการเรียบร้อย ' + okCount + ' โครงการ' + (summaryParts.length ? ' (' + summaryParts.join(' · ') + ')' : '');
+      if (typeof live.toast === 'function') live.toast(toastText);
     } else {
-      if (msg) msg.textContent = 'นำเข้าสำเร็จ ' + okCount + ' โครงการ · ไม่สำเร็จ ' + failMsgs.length + ': ' + failMsgs.slice(0, 2).join(', ');
-      renderCarryOverModal();
+      await renderCarryOverModal({ preserveMsg: true });
+      if (msg) msg.textContent = 'สำเร็จ ' + okCount + ' โครงการ · ไม่สำเร็จ ' + failMsgs.length + ': ' + failMsgs.slice(0, 2).join(', ');
     }
   }
 
@@ -1184,18 +1242,27 @@
       var pref = others.find(function (y) { return Number(y.year_be) === Number(live.cyBe) - 1; }) || others[0];
       carryState.srcYearId = pref ? pref.id : null;
       if (pref) sel.value = String(pref.id);
-      sel.onchange = function () { carryState.srcYearId = sel.value || null; renderCarryOverModal(); };
+      sel.onchange = function () {
+        if (carryState.saving) return;
+        carryState.srcYearId = sel.value || null;
+        renderCarryOverModal();
+      };
     }
     var pendChk = global.document.getElementById('carryDeductPending');
     if (pendChk) {
       pendChk.checked = carryState.deductPending;
-      pendChk.onchange = function () { carryState.deductPending = pendChk.checked; renderCarryOverModal(); };
+      pendChk.onchange = function () {
+        if (carryState.saving) return;
+        carryState.deductPending = pendChk.checked;
+        renderCarryOverModal();
+      };
     }
     overlay.classList.add('open');
     renderCarryOverModal();
   }
 
   function closeCarryOverModal() {
+    if (carryState.saving) return;
     var overlay = global.document && global.document.getElementById('carryOverOverlay');
     if (overlay) overlay.classList.remove('open');
   }

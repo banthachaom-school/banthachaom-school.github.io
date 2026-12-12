@@ -183,6 +183,8 @@ test('computeCarryOverCandidates computes remaining balance, flags duplicates an
   assert.equal(cands[1].carryAmount, 0);
   assert.equal(cands[1].defaultChecked, false); // spent all
   assert.equal(cands[2].alreadyExists, true);
+  assert.equal(cands[2].existingProject.id, 'n3');
+  assert.equal(cands[0].existingProject, null);
   assert.equal(cands[2].defaultChecked, false); // duplicate
 
   const paidOnly = upgrades.computeCarryOverCandidates(prevProjects, prevProc, curProjects, { deductPending: false });
