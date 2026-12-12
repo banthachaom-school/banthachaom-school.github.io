@@ -187,6 +187,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <button class="btn-outline-sm" type="button" id="btnOpenAcadSummary">🎓 สรุปตามปีการศึกษา</button>
+        <button class="btn-outline-sm admin-only" type="button" id="btnOpenCarryOver">📥 ยกยอดจากปีก่อน</button>
         <button class="btn-sm admin-only" data-ui-click="openProjectForm">+ เพิ่มโครงการ</button>
       </div>
     </div>
@@ -1380,6 +1381,26 @@ body:not(.is-admin) .admin-only { display: none !important; }
   </div>
 </div>
 
+<div class="overlay" id="carryOverOverlay">
+  <div class="modal" style="width:700px;max-width:100%;">
+    <div class="modal-head">
+      <h2>📥 ยกยอดโครงการจากปีงบประมาณก่อน</h2>
+      <button class="modal-x" type="button" id="btnCloseCarryOver" aria-label="ปิด">✕</button>
+    </div>
+    <p style="font-size:13px;color:var(--slate);margin-bottom:10px;">ดึงชื่อโครงการและ<strong>คำนวณยอดคงเหลือยกมา</strong>เข้าสู่ <strong id="carryTargetYearLabel">ปีงบประมาณปัจจุบัน</strong> อัตโนมัติ (แก้ตัวเลขก่อนนำเข้าได้)</p>
+    <div class="bu-acad-controls">
+      <select class="fc" id="carrySrcYearSelect" aria-label="เลือกปีงบต้นทาง"></select>
+      <label class="bu-acad-chk"><input type="checkbox" id="carryDeductPending" checked> หักยอดรอเบิกด้วย (คงเหลือใช้ได้จริง)</label>
+    </div>
+    <div id="carryOverBody" style="max-height:54vh;overflow-y:auto;padding-right:2px;"></div>
+    <div id="carryOverMsg" role="status" aria-live="polite" style="font-size:12.5px;color:var(--up);margin-top:8px;min-height:18px;"></div>
+    <div class="modal-foot">
+      <button class="btn-cancel" type="button" id="btnCloseCarryOverFoot">ปิด</button>
+      <button class="btn-sm" type="button" id="carryOverSubmitBtn" disabled>📥 นำเข้าโครงการที่เลือก (0)</button>
+    </div>
+  </div>
+</div>
+
 <div id="bu-print-slip" class="bu-print-only" aria-hidden="true"></div>
 <div id="toast"></div>
 
@@ -1400,7 +1421,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/state.js"></script>
 <script src="./js/helpers.js"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
-<script src="./js/budget-upgrades.js?v=20261212-mobile-acad"></script>
+<script src="./js/budget-upgrades.js?v=20261212-acad-fix"></script>
 <script src="./js/dashboard.js?v=20261211-upgrades"></script>
 <script src="./js/projects.js?v=20261205-budget"></script>
 <script src="./js/procurement.js?v=20261211-basket"></script>

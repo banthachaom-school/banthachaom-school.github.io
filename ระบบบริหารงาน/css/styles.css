@@ -623,6 +623,15 @@ html.dark-mode .bu-health-row { background: rgba(20,26,20,0.55); }
 .bu-acad-nums span { display: block; font-size: 11px; color: var(--slate); }
 .bu-acad-nums strong { font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink); }
 .bu-acad-warn { margin-top: 8px; font-size: 11.5px; color: var(--lg-amber); background: var(--lg-amber-soft); padding: 6px 10px; border-radius: 8px; }
+.bu-carry-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; color: var(--slate); }
+.bu-carry-list { display: flex; flex-direction: column; gap: 8px; }
+.bu-carry-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--lifted); border: 1px solid var(--lg-hairline); }
+.bu-carry-dup { opacity: 0.72; }
+.bu-carry-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 210px; cursor: pointer; }
+.bu-carry-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.35; }
+.bu-carry-meta { font-size: 12px; color: var(--slate); margin-top: 2px; }
+.bu-carry-amt-wrap { display: flex; flex-direction: column; gap: 3px; width: 135px; flex-shrink: 0; }
+.bu-carry-amt-wrap .fc { text-align: right; font-variant-numeric: tabular-nums; padding: 7px 10px; }
 
 /* Comprehensive Mobile (<= 640px) Polish across ALL 6 Sub-pages */
 @media (max-width: 640px) {

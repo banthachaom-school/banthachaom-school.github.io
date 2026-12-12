@@ -161,3 +161,30 @@ test('computeAcademicYearSummary matches projects across 2 fiscal years and filt
   assert.ok(csv.includes('สรุปงบประมาณโครงการตามปีการศึกษา 2569'));
   assert.ok(csv.includes('จับคู่ 2 ปีงบ'));
 });
+
+test('computeCarryOverCandidates computes remaining balance, flags duplicates and zero-balance items', () => {
+  const prevProjects = [
+    { id: 'p1', name: 'โครงการพัฒนาวิชาการ', budget_amount: 45000 },
+    { id: 'p2', name: 'โครงการกีฬา', budget_amount: 10000 },
+    { id: 'p3', name: 'โครงการห้องสมุด', budget_amount: 5000 },
+  ];
+  const prevProc = [
+    { project_id: 'p1', amount: 30000, withdraw_status: 'เบิกแล้ว' },
+    { project_id: 'p1', amount: 2000, withdraw_status: 'ยังไม่เบิก' },
+    { project_id: 'p2', amount: 10000, withdraw_status: 'เบิกแล้ว' },
+  ];
+  const curProjects = [
+    { id: 'n3', name: 'โครงการห้องสมุด ปี 2570', budget_amount: 5000 }, // duplicate of p3!
+  ];
+
+  const cands = upgrades.computeCarryOverCandidates(prevProjects, prevProc, curProjects, { deductPending: true });
+  assert.equal(cands[0].carryAmount, 13000);
+  assert.equal(cands[0].defaultChecked, true);
+  assert.equal(cands[1].carryAmount, 0);
+  assert.equal(cands[1].defaultChecked, false); // spent all
+  assert.equal(cands[2].alreadyExists, true);
+  assert.equal(cands[2].defaultChecked, false); // duplicate
+
+  const paidOnly = upgrades.computeCarryOverCandidates(prevProjects, prevProc, curProjects, { deductPending: false });
+  assert.equal(paidOnly[0].carryAmount, 15000); // pending 2000 not deducted
+});

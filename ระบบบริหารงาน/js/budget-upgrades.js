@@ -857,8 +857,20 @@
   var acadCache = {};
   var acadState = { yearBe: null, budgetMode: 'term1', includeUndated: true };
 
+  function getLiveBudgetCtx() {
+    return {
+      years: typeof YEARS !== 'undefined' ? YEARS : (Array.isArray(global.YEARS) ? global.YEARS : []),
+      cy: typeof CY !== 'undefined' ? CY : global.CY,
+      cyBe: typeof CYbe !== 'undefined' ? CYbe : global.CYbe,
+      projects: typeof PROJECTS !== 'undefined' ? PROJECTS : (Array.isArray(global.PROJECTS) ? global.PROJECTS : []),
+      proc: typeof PROC !== 'undefined' ? PROC : (Array.isArray(global.PROC) ? global.PROC : []),
+      getFn: typeof GET === 'function' ? GET : (typeof global.GET === 'function' ? global.GET : null)
+    };
+  }
+
   async function loadAcademicYearData(yBe) {
-    var yearsArr = Array.isArray(global.YEARS) ? global.YEARS : [];
+    var live = getLiveBudgetCtx();
+    var yearsArr = Array.isArray(live.years) ? live.years : [];
     var y1Obj = yearsArr.find(function (y) { return Number(y.year_be) === Number(yBe); });
     var y2Obj = yearsArr.find(function (y) { return Number(y.year_be) === Number(yBe) + 1; });
     var key = String(yBe) + ':' + (y1Obj ? y1Obj.id : 'none') + ':' + (y2Obj ? y2Obj.id : 'none');
@@ -866,13 +878,13 @@
 
     var fetchPair = async function (yObj) {
       if (!yObj) return { projects: [], proc: [] };
-      if (String(yObj.id) === String(global.CY) && Array.isArray(global.PROJECTS) && Array.isArray(global.PROC)) {
-        return { projects: global.PROJECTS, proc: global.PROC };
+      if (String(yObj.id) === String(live.cy) && Array.isArray(live.projects) && Array.isArray(live.proc)) {
+        return { projects: live.projects, proc: live.proc };
       }
-      if (typeof global.GET !== 'function') return { projects: [], proc: [] };
+      if (typeof live.getFn !== 'function') return { projects: [], proc: [] };
       var res = await Promise.all([
-        global.GET('projects', 'select=*&year_id=eq.' + yObj.id + '&order=sort_order').catch(function () { return []; }),
-        global.GET('procurement_items', 'select=*,projects(name,teacher_name)&year_id=eq.' + yObj.id + '&order=type,seq').catch(function () { return []; })
+        live.getFn('projects', 'select=*&year_id=eq.' + yObj.id + '&order=sort_order').catch(function () { return []; }),
+        live.getFn('procurement_items', 'select=*,projects(name,teacher_name)&year_id=eq.' + yObj.id + '&order=type,seq').catch(function () { return []; })
       ]);
       return { projects: res[0] || [], proc: res[1] || [] };
     };
@@ -948,13 +960,14 @@
     var overlay = global.document && global.document.getElementById('acadSummaryOverlay');
     if (!overlay) return;
     acadCache = {};
-    var yearsArr = (Array.isArray(global.YEARS) ? global.YEARS : []).slice().sort(function (a, b) { return Number(b.year_be) - Number(a.year_be); });
+    var live = getLiveBudgetCtx();
+    var yearsArr = (Array.isArray(live.years) ? live.years : []).slice().sort(function (a, b) { return Number(b.year_be) - Number(a.year_be); });
     var sel = global.document.getElementById('acadYearSelect');
     if (sel) {
       sel.innerHTML = yearsArr.map(function (y) {
         return '<option value="' + esc(y.year_be) + '">ปีการศึกษา ' + esc(y.year_be) + ' (ปีงบ ' + esc(y.year_be) + ' + ' + esc(Number(y.year_be) + 1) + ')</option>';
       }).join('');
-      acadState.yearBe = Number(global.CYbe) || (yearsArr[0] && Number(yearsArr[0].year_be)) || 2569;
+      acadState.yearBe = Number(live.cyBe) || (yearsArr[0] && Number(yearsArr[0].year_be)) || 2569;
       sel.value = String(acadState.yearBe);
       sel.onchange = function () { acadState.yearBe = Number(sel.value); renderAcademicSummaryModal(); };
     }
@@ -977,6 +990,216 @@
     if (overlay) overlay.classList.remove('open');
   }
 
+  // ---- Carry-Over Projects from Previous Fiscal Year (ยกยอดโครงการจากปีงบก่อน) ----
+  function computeCarryOverCandidates(prevProjects, prevProc, curProjects, opts) {
+    var deductPending = !(opts && opts.deductPending === false);
+    var curKeys = new Set();
+    (curProjects || []).forEach(function (p) {
+      var k = normalizeProjectMatchKey(p && p.name);
+      if (k) curKeys.add(k);
+    });
+    var spentPaidById = {};
+    var spentPendById = {};
+    (prevProc || []).forEach(function (i) {
+      if (!i || !i.project_id) return;
+      var pid = String(i.project_id);
+      var amt = Number(i.amount || 0);
+      if (i.withdraw_status === 'เบิกแล้ว') spentPaidById[pid] = (spentPaidById[pid] || 0) + amt;
+      else spentPendById[pid] = (spentPendById[pid] || 0) + amt;
+    });
+    return (prevProjects || []).map(function (p) {
+      var pid = String(p.id);
+      var budget = Number(p.budget_amount || 0);
+      var paid = spentPaidById[pid] || 0;
+      var pend = spentPendById[pid] || 0;
+      var deducted = deductPending ? (paid + pend) : paid;
+      var carryAmount = Math.max(0, Number((budget - deducted).toFixed(2)));
+      var alreadyExists = curKeys.has(normalizeProjectMatchKey(p.name));
+      return {
+        id: pid,
+        name: String(p.name || '').trim(),
+        teacher: String(p.teacher_name || '').trim(),
+        prevBudget: budget,
+        spentPaid: paid,
+        spentPending: pend,
+        carryAmount: carryAmount,
+        alreadyExists: alreadyExists,
+        defaultChecked: !alreadyExists && carryAmount > 0
+      };
+    });
+  }
+
+  var carryState = { srcYearId: null, deductPending: true, candidates: [], saving: false };
+
+  async function renderCarryOverModal() {
+    var body = global.document && global.document.getElementById('carryOverBody');
+    var msg = global.document && global.document.getElementById('carryOverMsg');
+    if (!body) return;
+    if (msg) msg.textContent = '';
+    var live = getLiveBudgetCtx();
+    if (!carryState.srcYearId) {
+      body.innerHTML = '<div class="no-data">ยังไม่มีปีงบประมาณอื่นให้ยกยอดมา (สร้างปีงบประมาณใหม่ก่อน)</div>';
+      return;
+    }
+    body.innerHTML = '<div class="no-data">กำลังดึงโครงการและคำนวณยอดคงเหลือจากปีงบเดิม...</div>';
+    try {
+      if (typeof live.getFn !== 'function') throw new Error('ยังไม่พร้อมเชื่อมต่อข้อมูล');
+      var res = await Promise.all([
+        live.getFn('projects', 'select=*&year_id=eq.' + carryState.srcYearId + '&order=sort_order').catch(function () { return []; }),
+        live.getFn('procurement_items', 'select=id,project_id,amount,withdraw_status&year_id=eq.' + carryState.srcYearId).catch(function () { return []; })
+      ]);
+      var candidates = computeCarryOverCandidates(res[0] || [], res[1] || [], live.projects, { deductPending: carryState.deductPending });
+      carryState.candidates = candidates;
+      if (!candidates.length) {
+        body.innerHTML = '<div class="no-data">ไม่พบโครงการในปีงบประมาณที่เลือก</div>';
+        return;
+      }
+      body.innerHTML =
+        '<div class="bu-carry-bar">' +
+          '<span>พบ ' + candidates.length + ' โครงการ</span>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="bu-btn" id="carrySelectAvail">☑ เลือกทั้งหมดที่มียอดเหลือ</button>' +
+            '<button type="button" class="bu-btn" id="carryClearAll">ล้างที่เลือก</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="bu-carry-list">' +
+        candidates.map(function (c, idx) {
+          return '<div class="bu-carry-row' + (c.alreadyExists ? ' bu-carry-dup' : '') + '">' +
+            '<label class="bu-carry-main">' +
+              '<input type="checkbox" class="bu-chk carry-chk" data-idx="' + idx + '"' + (c.defaultChecked ? ' checked' : '') + '>' +
+              '<div>' +
+                '<div class="bu-carry-name">' + esc(c.name) +
+                  (c.alreadyExists ? ' <span class="bu-doc-pill bu-doc-ok">✓ มีในปีงบนี้แล้ว</span>' : '') +
+                  (!c.alreadyExists && c.carryAmount <= 0 ? ' <span class="bu-chip bu-chip-muted">ใช้ครบแล้ว</span>' : '') +
+                '</div>' +
+                '<div class="bu-carry-meta">งบเดิม ' + fmtMoney(c.prevBudget) + ' · เบิกแล้ว ' + fmtMoney(c.spentPaid) +
+                  (c.spentPending > 0 ? (' · รอเบิก ' + fmtMoney(c.spentPending)) : '') + ' บ.</div>' +
+              '</div>' +
+            '</label>' +
+            '<div class="bu-carry-amt-wrap">' +
+              '<span style="font-size:11px;color:var(--slate);">ยอดยกมา (บ.)</span>' +
+              '<input type="number" class="fc carry-amt" data-idx="' + idx + '" min="0" step="0.01" value="' + c.carryAmount.toFixed(2) + '">' +
+            '</div>' +
+          '</div>';
+        }).join('') +
+        '</div>';
+
+      var updateBtnCount = function () {
+        var cnt = body.querySelectorAll('.carry-chk:checked').length;
+        var btn = global.document.getElementById('carryOverSubmitBtn');
+        if (btn) {
+          btn.disabled = cnt === 0 || carryState.saving;
+          btn.textContent = '📥 นำเข้าโครงการที่เลือก (' + cnt + ')';
+        }
+      };
+      body.querySelectorAll('.carry-chk').forEach(function (chk) { chk.addEventListener('change', updateBtnCount); });
+      var selAvail = body.querySelector('#carrySelectAvail');
+      if (selAvail) selAvail.addEventListener('click', function () {
+        body.querySelectorAll('.carry-chk').forEach(function (chk) {
+          var c = candidates[Number(chk.dataset.idx)];
+          chk.checked = Boolean(c && !c.alreadyExists && c.carryAmount > 0);
+        });
+        updateBtnCount();
+      });
+      var clearAll = body.querySelector('#carryClearAll');
+      if (clearAll) clearAll.addEventListener('click', function () {
+        body.querySelectorAll('.carry-chk').forEach(function (chk) { chk.checked = false; });
+        updateBtnCount();
+      });
+      updateBtnCount();
+    } catch (e) {
+      body.innerHTML = '<div class="no-data">โหลดโครงการปีงบเดิมไม่สำเร็จ: ' + esc(e && e.message) + '</div>';
+    }
+  }
+
+  async function submitCarryOverProjects() {
+    if (carryState.saving) return;
+    var body = global.document && global.document.getElementById('carryOverBody');
+    var msg = global.document && global.document.getElementById('carryOverMsg');
+    var btn = global.document && global.document.getElementById('carryOverSubmitBtn');
+    var live = getLiveBudgetCtx();
+    if (!body || !live.cy) return;
+
+    var picked = [];
+    body.querySelectorAll('.carry-chk:checked').forEach(function (chk) {
+      var idx = Number(chk.dataset.idx);
+      var c = carryState.candidates[idx];
+      var amtEl = body.querySelector('.carry-amt[data-idx="' + idx + '"]');
+      var amt = amtEl ? Number(amtEl.value) : (c ? c.carryAmount : 0);
+      if (c && c.name && Number.isFinite(amt) && amt >= 0) {
+        picked.push({ name: c.name, amount: Number(amt.toFixed(2)) });
+      }
+    });
+    if (!picked.length) return;
+
+    var useApi = typeof global.BudgetActions !== 'undefined' && global.BudgetActions.enabled();
+    if (!useApi) {
+      if (msg) msg.textContent = '❌ ระบบนำเข้าโครงการรองรับเฉพาะโหมดบัญชีโรงเรียนรุ่นใหม่';
+      return;
+    }
+
+    carryState.saving = true;
+    if (btn) btn.disabled = true;
+    var okCount = 0;
+    var failMsgs = [];
+    for (var i = 0; i < picked.length; i++) {
+      if (msg) msg.textContent = 'กำลังนำเข้า ' + (i + 1) + ' / ' + picked.length + ' : ' + picked[i].name + '...';
+      try {
+        await global.BudgetActions.manageProject('create', live.cy, null, picked[i].name, picked[i].amount);
+        okCount++;
+      } catch (e) {
+        failMsgs.push(picked[i].name + ' (' + ((e && e.message) || 'ไม่สำเร็จ') + ')');
+      }
+    }
+    carryState.saving = false;
+    try {
+      if (typeof global.BudgetActions.loadCapabilities === 'function') await global.BudgetActions.loadCapabilities();
+      if (typeof global.checkAdminSession === 'function') global.checkAdminSession();
+      if (typeof global.loadAll === 'function') await global.loadAll();
+    } catch (_) {}
+
+    if (failMsgs.length === 0) {
+      closeCarryOverModal();
+      if (typeof global.toast === 'function') global.toast('✅ นำเข้าโครงการยกยอดเรียบร้อย ' + okCount + ' โครงการ');
+    } else {
+      if (msg) msg.textContent = 'นำเข้าสำเร็จ ' + okCount + ' โครงการ · ไม่สำเร็จ ' + failMsgs.length + ': ' + failMsgs.slice(0, 2).join(', ');
+      renderCarryOverModal();
+    }
+  }
+
+  function openCarryOverModal() {
+    var overlay = global.document && global.document.getElementById('carryOverOverlay');
+    if (!overlay) return;
+    var live = getLiveBudgetCtx();
+    var others = (Array.isArray(live.years) ? live.years : [])
+      .filter(function (y) { return String(y.id) !== String(live.cy); })
+      .sort(function (a, b) { return Number(b.year_be) - Number(a.year_be); });
+    var sel = global.document.getElementById('carrySrcYearSelect');
+    var targetLbl = global.document.getElementById('carryTargetYearLabel');
+    if (targetLbl) targetLbl.textContent = 'ปีงบประมาณ ' + (live.cyBe || '—');
+    if (sel) {
+      sel.innerHTML = others.length
+        ? others.map(function (y) { return '<option value="' + esc(y.id) + '">ดึงจากปีงบประมาณ ' + esc(y.year_be) + '</option>'; }).join('')
+        : '<option value="">— ยังไม่มีปีงบอื่นในระบบ —</option>';
+      var pref = others.find(function (y) { return Number(y.year_be) === Number(live.cyBe) - 1; }) || others[0];
+      carryState.srcYearId = pref ? pref.id : null;
+      if (pref) sel.value = String(pref.id);
+      sel.onchange = function () { carryState.srcYearId = sel.value || null; renderCarryOverModal(); };
+    }
+    var pendChk = global.document.getElementById('carryDeductPending');
+    if (pendChk) {
+      pendChk.checked = carryState.deductPending;
+      pendChk.onchange = function () { carryState.deductPending = pendChk.checked; renderCarryOverModal(); };
+    }
+    overlay.classList.add('open');
+    renderCarryOverModal();
+  }
+
+  function closeCarryOverModal() {
+    var overlay = global.document && global.document.getElementById('carryOverOverlay');
+    if (overlay) overlay.classList.remove('open');
+  }
+
   var api = {
     computeHealthIssues: computeHealthIssues,
     computeExecutiveSummary: computeExecutiveSummary,
@@ -987,8 +1210,11 @@
     normalizeProjectMatchKey: normalizeProjectMatchKey,
     computeAcademicYearSummary: computeAcademicYearSummary,
     buildAcademicSummaryCsv: buildAcademicSummaryCsv,
+    computeCarryOverCandidates: computeCarryOverCandidates,
     openAcademicSummaryModal: openAcademicSummaryModal,
     closeAcademicSummaryModal: closeAcademicSummaryModal,
+    openCarryOverModal: openCarryOverModal,
+    closeCarryOverModal: closeCarryOverModal,
     syncPendingYear: syncPendingYear,
     isPendingSelected: isPendingSelected,
     togglePendingSelect: togglePendingSelect,
@@ -1011,8 +1237,21 @@
       if (closeFoot) closeFoot.addEventListener('click', closeAcademicSummaryModal);
       var overlay = global.document.getElementById('acadSummaryOverlay');
       if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) closeAcademicSummaryModal(); });
+
+      var openCarry = global.document.getElementById('btnOpenCarryOver');
+      if (openCarry) openCarry.addEventListener('click', openCarryOverModal);
+      var closeCarry = global.document.getElementById('btnCloseCarryOver');
+      if (closeCarry) closeCarry.addEventListener('click', closeCarryOverModal);
+      var closeCarryFoot = global.document.getElementById('btnCloseCarryOverFoot');
+      if (closeCarryFoot) closeCarryFoot.addEventListener('click', closeCarryOverModal);
+      var submitCarry = global.document.getElementById('carryOverSubmitBtn');
+      if (submitCarry) submitCarry.addEventListener('click', submitCarryOverProjects);
+      var carryOverlay = global.document.getElementById('carryOverOverlay');
+      if (carryOverlay) carryOverlay.addEventListener('click', function (e) { if (e.target === carryOverlay) closeCarryOverModal(); });
+
       global.document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && overlay && overlay.classList.contains('open')) closeAcademicSummaryModal();
+        if (e.key === 'Escape' && carryOverlay && carryOverlay.classList.contains('open')) closeCarryOverModal();
       });
     };
     if (global.document.readyState === 'loading') {
