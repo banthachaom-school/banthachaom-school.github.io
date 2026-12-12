@@ -229,6 +229,257 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
   .sub-slot-card { grid-template-columns: 1fr; }
   input, select, textarea { font-size: 16px !important; }
 }
+
+/* ======= PRINTABLE CLASS ROSTER BUILDER (A4 OFFICIAL THAI FORMAT) ======= */
+.roster-modal-box {
+  width: min(1160px, 98vw);
+  max-height: 92vh;
+  border-radius: var(--lg-radius-lg);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow: hidden;
+}
+.roster-layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.roster-controls {
+  overflow-y: auto;
+  padding-right: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.roster-sec {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--lg-glass-pill);
+  border: 1px solid var(--lg-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.roster-sec-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--lg-ink);
+}
+.roster-presets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.roster-preset-btn {
+  padding: 7px 10px;
+  min-height: 36px;
+  font-size: 12.5px;
+  text-align: left;
+  border-radius: 10px;
+}
+.roster-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 13.5px;
+}
+.roster-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.roster-wc-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 82px 36px;
+  gap: 6px;
+  align-items: center;
+}
+.roster-wc-row .inp, .roster-wc-row .sel {
+  padding: 6px 8px;
+  min-height: 36px;
+  font-size: 13.5px;
+}
+.roster-preview-wrap {
+  background: rgba(20, 26, 20, 0.08);
+  border: 1px solid var(--lg-hairline);
+  border-radius: 14px;
+  padding: 14px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+html.dark-mode .roster-preview-wrap {
+  background: rgba(0, 0, 0, 0.34);
+}
+#roster-preview-pages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Official A4 Sheet Styling (shared by Preview & @media print) */
+.roster-sheet {
+  width: 210mm;
+  max-width: 100%;
+  background: #ffffff;
+  color: #111111;
+  font-family: 'TH SarabunPSK', 'Sarabun', sans-serif;
+  padding: 11mm 13mm;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
+  line-height: 1.35;
+}
+.roster-sheet.roster-landscape {
+  width: 297mm;
+}
+.roster-hdr {
+  text-align: center;
+  margin-bottom: 8px;
+}
+.roster-logo {
+  width: 16mm;
+  height: 16mm;
+  object-fit: contain;
+  margin: 0 auto 4px;
+  display: block;
+}
+.roster-school {
+  font-size: 15pt;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.roster-title {
+  font-size: 13.5pt;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.roster-sub {
+  font-size: 12pt;
+  font-weight: 600;
+  color: #222222;
+  margin-top: 1px;
+}
+.roster-tbl {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 11pt;
+  color: #111111;
+  margin-top: 6px;
+}
+.roster-sheet.roster-compact .roster-tbl {
+  font-size: 10pt;
+}
+.roster-tbl th, .roster-tbl td {
+  border: 0.6pt solid #222222;
+  padding: 3.5px 5px;
+  vertical-align: middle;
+  overflow-wrap: break-word;
+}
+.roster-sheet.roster-compact .roster-tbl th,
+.roster-sheet.roster-compact .roster-tbl td {
+  padding: 2px 4px;
+}
+.roster-tbl th {
+  background: #f2f4f2;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.roster-tbl .rc-nowrap { white-space: nowrap; }
+.roster-tbl .rc-c { text-align: center; }
+.roster-tbl .rc-l { text-align: left; }
+.roster-tbl .rc-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.roster-tbl .rc-chk { padding: 2px 1px; text-align: center; }
+.roster-ftr {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: 11.5pt;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.roster-sum {
+  font-size: 11pt;
+  padding-top: 4px;
+}
+.roster-sig {
+  text-align: center;
+  min-width: 68mm;
+  line-height: 1.55;
+  margin-left: auto;
+}
+.roster-sig-name { margin-top: 2px; }
+.roster-sig-role { font-size: 11pt; }
+#roster-orient-hint {
+  font-size: 12px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--lg-amber-soft);
+  color: var(--lg-amber);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#roster-orient-hint[hidden] { display: none !important; }
+#roster-print-root { display: none; }
+
+@media (max-width: 860px) {
+  .roster-modal-box { max-height: 96vh; padding: 12px; }
+  .roster-layout { grid-template-columns: 1fr; overflow-y: auto; }
+  .roster-controls { overflow-y: visible; padding-right: 0; }
+  .roster-preview-wrap { overflow-x: auto; padding: 8px; }
+  .roster-sheet { padding: 14px; font-size: 12px; width: 100%; }
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  .lg-ambient-backdrop,
+  #academic-access,
+  #academic-workspace,
+  .reg-modal-backdrop {
+    display: none !important;
+  }
+  #roster-print-root {
+    display: block !important;
+  }
+  .roster-sheet {
+    width: 100% !important;
+    max-width: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .roster-sheet + .roster-sheet {
+    break-before: page;
+    page-break-before: always;
+  }
+  .roster-tbl thead { display: table-header-group; }
+  .roster-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+}
 </style>
 </head>
 <body>
@@ -286,6 +537,7 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
           <option value="primary">สายประถม</option>
         </select>
         <input class="inp" id="reg-search" type="search" placeholder="ค้นหารหัส / ชื่อนักเรียน / ห้อง...">
+        <button type="button" class="btn btn-emerald" id="btn-open-roster-print">🖨️ พิมพ์ใบรายชื่อ (A4)</button>
         <button type="button" class="btn btn-primary" id="btn-open-promote">🎓 เลื่อนชั้นทั้งโรงเรียน</button>
       </div>
     </div>
@@ -568,8 +820,128 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
   </div>
 </div>
 
+<div class="reg-modal-backdrop" id="reg-roster-modal" role="dialog" aria-modal="true" aria-labelledby="reg-roster-title" hidden>
+  <div class="roster-modal-box lg-glass-strong">
+    <div class="panel-head" style="margin-bottom:0;">
+      <div>
+        <h3 id="reg-roster-title" style="font-size:17px;">🖨️ สร้างใบรายชื่อนักเรียนพร้อมพิมพ์ (A4)</h3>
+        <span id="roster-page-count" style="font-size:12.5px;color:var(--lg-ink-muted);">ดึงรายชื่อสดจากทะเบียนนักเรียนกลาง</span>
+      </div>
+      <div class="row-flex">
+        <button type="button" class="btn" id="roster-do-csv">📥 ส่งออก CSV (Excel)</button>
+        <button type="button" class="btn btn-primary" id="roster-do-print">🖨️ สั่งพิมพ์ / บันทึก PDF</button>
+        <button type="button" class="btn" data-roster-close="1" style="padding:4px 12px;min-height:36px;">ปิด</button>
+      </div>
+    </div>
+
+    <div class="roster-layout">
+      <aside class="roster-controls">
+        <div class="roster-sec">
+          <div class="roster-sec-title">1. ชั้นเรียน &amp; หัวกระดาษ</div>
+          <div class="field">
+            <label for="roster-room-sel">เลือกชั้นเรียน</label>
+            <select class="sel" id="roster-room-sel"></select>
+          </div>
+          <div class="field">
+            <label for="roster-title-inp">ชื่อแบบฟอร์ม</label>
+            <input type="text" class="inp" id="roster-title-inp" placeholder="เช่น แบบบันทึกการเช็คชื่อนักเรียน">
+          </div>
+          <div class="reg-modal-grid" style="margin-top:0;">
+            <div class="field">
+              <label for="roster-term-inp">ภาคเรียน (เว้นว่างได้)</label>
+              <input type="text" class="inp" id="roster-term-inp" placeholder="เช่น 1 หรือ 2">
+            </div>
+            <div class="field">
+              <label for="roster-orient-sel">แนวกระดาษ A4</label>
+              <select class="sel" id="roster-orient-sel">
+                <option value="portrait">แนวตั้ง (Portrait)</option>
+                <option value="landscape">แนวนอน (Landscape)</option>
+              </select>
+            </div>
+          </div>
+          <div class="reg-modal-grid" style="margin-top:0;">
+            <div class="field">
+              <label for="roster-digits-sel">รูปแบบตัวเลข</label>
+              <select class="sel" id="roster-digits-sel">
+                <option value="arabic">อารบิก (1, 2, 3)</option>
+                <option value="thai">เลขไทย (๑, ๒, ๓)</option>
+              </select>
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;min-height:40px;font-size:13.5px;color:var(--lg-ink);">
+                <input type="checkbox" id="roster-show-logo" checked> แสดงโลโก้โรงเรียน
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="roster-sec">
+          <div class="roster-sec-title">2. คอลัมน์พื้นฐาน</div>
+          <div class="roster-checks">
+            <label><input type="checkbox" id="roster-show-no" checked> ลำดับ (ที่)</label>
+            <label><input type="checkbox" id="roster-show-code" checked> เลขประจำตัว</label>
+            <label><input type="checkbox" id="roster-split-name"> แยกคำนำหน้า / ชื่อ / นามสกุล</label>
+          </div>
+        </div>
+
+        <div class="roster-sec">
+          <div class="roster-sec-title">3. ช่องบันทึกข้อมูลต่อท้าย (ผสมกันได้)</div>
+          <div class="roster-presets">
+            <button type="button" class="btn roster-preset-btn" data-roster-preset="attendance">☑ เช็คชื่อ (10 ช่อง)</button>
+            <button type="button" class="btn roster-preset-btn" data-roster-preset="score">📝 กรอกคะแนน (8+รวม)</button>
+            <button type="button" class="btn roster-preset-btn" data-roster-preset="signature">✍️ ลงชื่อรับเงิน/ของ</button>
+            <button type="button" class="btn roster-preset-btn" data-roster-preset="blank">📄 รายชื่อเปล่า</button>
+          </div>
+          <div class="reg-modal-grid" style="margin-top:2px;">
+            <div class="field">
+              <label for="roster-chk-count">ช่องติ๊กแคบ (0–25)</label>
+              <input type="number" class="inp" id="roster-chk-count" min="0" max="25" value="10">
+            </div>
+            <div class="field">
+              <label for="roster-chk-mode">หัวช่องติ๊ก</label>
+              <select class="sel" id="roster-chk-mode">
+                <option value="blank">ปล่อยว่าง (เขียนวันที่เอง)</option>
+                <option value="number">รันเลข 1, 2, 3...</option>
+              </select>
+            </div>
+          </div>
+          <div id="roster-orient-hint" hidden>
+            <span>ช่องติ๊กเกิน 12 ช่อง แนะนำแนวนอน</span>
+            <button type="button" class="btn" id="roster-switch-land-btn" style="padding:4px 10px;min-height:30px;font-size:12px;">สลับแนวนอน</button>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;color:var(--lg-ink-muted);margin-top:4px;">ช่องสำหรับเขียนต่อท้าย (ตั้งชื่อเองได้)</div>
+          <div id="roster-write-cols" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <button type="button" class="btn" id="roster-add-col-btn" style="width:100%;min-height:36px;font-size:13px;">+ เพิ่มคอลัมน์เขียนต่อท้าย</button>
+        </div>
+
+        <div class="roster-sec">
+          <div class="roster-sec-title">4. ท้ายกระดาษ</div>
+          <div class="roster-checks">
+            <label><input type="checkbox" id="roster-show-summary" checked> สรุปยอด ชาย/หญิง/รวม</label>
+            <label><input type="checkbox" id="roster-show-sig" checked> บล็อกลงชื่อครูประจำชั้น</label>
+          </div>
+          <div class="field">
+            <label for="roster-teacher-inp">ชื่อครูประจำชั้นในวงเล็บ (เว้นว่างได้)</label>
+            <input type="text" class="inp" id="roster-teacher-inp" placeholder="เช่น นางสาวสมใจ รักดี">
+          </div>
+          <p style="font-size:11.5px;color:var(--lg-ink-muted);line-height:1.45;">
+            ทิป: ในหน้าต่างพิมพ์ ให้ปิดตัวเลือก <strong>Headers and footers</strong> เพื่อให้ขอบกระดาษสะอาด 100%
+          </p>
+        </div>
+      </aside>
+
+      <div class="roster-preview-wrap" aria-label="ตัวอย่างหน้ากระดาษ A4">
+        <div id="roster-preview-pages"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="roster-print-root" aria-hidden="true"></div>
+
 <script src="./js/academic-app.js"></script>
 <script src="./js/academic-scheduler-ui.js"></script>
 <script src="./js/academic-registry-actions.js"></script>
+<script src="./js/academic-roster-print.js?v=20261212-roster"></script>
 </body>
 </html>
