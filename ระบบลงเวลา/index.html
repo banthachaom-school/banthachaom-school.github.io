@@ -293,6 +293,21 @@ body { background: transparent !important; }
 @media (max-width: 767px) {
   input, select, textarea { font-size: 16px !important; }
 }
+/* Today Kiosk Summary Bar & Mobile Admin Polish */
+.today-bar-wrap { max-width: 700px; margin: 0 auto 14px; }
+.today-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.today-pill { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; padding: 8px 6px; border-radius: 14px; border: 1.5px solid var(--hairline); background: var(--canvas); color: var(--ink); font-family: inherit; cursor: pointer; transition: border-color .15s, transform .12s; }
+.today-pill:active { transform: scale(0.97); }
+.today-pill.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(47,74,42,.15); }
+.today-pill-num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.today-pill-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.today-bar-foot { display: flex; justify-content: flex-end; }
+.today-copy-btn { min-height: 40px; padding: 7px 14px; border-radius: 9999px; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); font: 600 13px inherit; cursor: pointer; }
+@media (max-width: 640px) {
+  .today-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; gap: 6px; padding-bottom: 4px; }
+  .tabs .tab { flex-shrink: 0; min-height: 40px; padding: 8px 14px; white-space: nowrap; }
+}
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
 </head>
@@ -319,8 +334,11 @@ const LOGO='data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAASABIAAD/4RPSRXhpZgAATU0AK
 let adminUser=null, adminTab='history', filterEmp='all', activeMonth=new Date().toISOString().slice(0,7);
 let clockTimer=null, settingsCache=null, empsCache=[];
 
-function fDate(ts){return new Date(ts).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});}
-function fTime(ts){return new Date(ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});}
+function fDate(ts){return new Date(ts).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Bangkok'});}
+function fTime(ts){return new Date(ts).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Bangkok'});}
+function bkkDateStr(d){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).format(d instanceof Date?d:new Date(d));}
+function bkkTimeHM(ts){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts));}
+function bkkDayStartIso(dateStr){return new Date(dateStr+'T00:00:00+07:00').toISOString();}
 function gdist(la1,lo1,la2,lo2){const R=6371000,dL=(la2-la1)*Math.PI/180,dO=(lo2-lo1)*Math.PI/180;const a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dO/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
 function toast(msg,type='ok'){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className=`toast t-${type}`;t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
 function closeModal(){stopFaceScan();document.querySelectorAll('.overlay').forEach(m=>m.remove());}
@@ -363,6 +381,7 @@ async function renderKiosk(){
     </section>
     <section class="emp-section">
       <p class="emp-section-title">สถานะเช็คเวลาวันนี้</p>
+      <div id="todaySummaryWrap" class="today-bar-wrap"></div>
       <div id="empGrid" style="max-width:700px;margin:0 auto;display:flex;justify-content:center;"><div class="spinner"></div></div>
       <button class="scan-fab" onclick="openScanModal()"><span style="font-size:22px;line-height:1;">🔍</span> สแกนหน้าเพื่อเช็คเวลา</button>
     </section>
@@ -371,41 +390,127 @@ async function renderKiosk(){
   await loadEmpGrid();
 }
 
+let kioskFilter = 'all';
+window._todaySummaryData = null;
+
+function setKioskFilter(f){
+  kioskFilter = f || 'all';
+  renderTodaySummaryAndGrid();
+}
+
+function copyTodayAttendanceLine(){
+  const d = window._todaySummaryData;
+  if(!d){ toast('ยังไม่มีข้อมูลวันนี้','err'); return; }
+  const schoolName = (settingsCache && settingsCache.school_name) || 'โรงเรียนบ้านท่าชะอม';
+  const dateLbl = new Date().toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Bangkok'});
+  const lines = [
+    '🕒 สรุปการลงเวลาปฏิบัติงาน — ' + schoolName,
+    dateLbl,
+    'บุคลากรทั้งหมด ' + d.total + ' คน',
+    '✅ มาปฏิบัติงาน (IN): ' + d.present.length + ' คน' + (d.checkedOut.length ? (' · 🚪 ออกแล้ว: ' + d.checkedOut.length + ' คน') : ''),
+    '🏖️ ลา (อนุมัติแล้ว): ' + d.onLeave.length + ' คน',
+    '⏳ ยังไม่ลงเวลา: ' + d.missing.length + ' คน'
+  ];
+  if(d.onLeave.length){
+    lines.push('', '🏖️ รายชื่อผู้ลาวันนี้:');
+    d.onLeave.forEach((x,i)=>lines.push((i+1)+'. '+x.name+(x.leaveType?' ('+x.leaveType+')':'')));
+  }
+  if(d.missing.length){
+    lines.push('', '⏳ ยังไม่ลงเวลา:');
+    d.missing.forEach((x,i)=>lines.push((i+1)+'. '+x.name));
+  }
+  const text = lines.join('\n');
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(()=>toast('คัดลอกสรุปลงเวลาวันนี้ส่ง LINE แล้ว ✓')).catch(()=>toast('คัดลอกไม่สำเร็จ','err'));
+  } else {
+    toast('เบราว์เซอร์ไม่รองรับการคัดลอกอัตโนมัติ','err');
+  }
+}
+
+function renderTodaySummaryAndGrid(){
+  const d = window._todaySummaryData;
+  const sumEl = document.getElementById('todaySummaryWrap');
+  const grid = document.getElementById('empGrid');
+  if(!d || !grid) return;
+  if(sumEl){
+    sumEl.innerHTML = `
+      <div class="today-bar" role="group" aria-label="กรองสถานะลงเวลาวันนี้">
+        <button type="button" class="today-pill ${kioskFilter==='all'?'active':''}" onclick="setKioskFilter('all')">
+          <span class="today-pill-num">${d.total}</span><span class="today-pill-lbl">ทั้งหมด</span>
+        </button>
+        <button type="button" class="today-pill ${kioskFilter==='in'?'active':''}" onclick="setKioskFilter('in')">
+          <span class="today-pill-num" style="color:var(--green);">${d.present.length + d.checkedOut.length}</span><span class="today-pill-lbl">✅ มาแล้ว</span>
+        </button>
+        <button type="button" class="today-pill ${kioskFilter==='leave'?'active':''}" onclick="setKioskFilter('leave')">
+          <span class="today-pill-num" style="color:#d97706;">${d.onLeave.length}</span><span class="today-pill-lbl">🏖️ ลา</span>
+        </button>
+        <button type="button" class="today-pill ${kioskFilter==='missing'?'active':''}" onclick="setKioskFilter('missing')">
+          <span class="today-pill-num" style="color:var(--red-text);">${d.missing.length}</span><span class="today-pill-lbl">⏳ ยังไม่เช็ค</span>
+        </button>
+      </div>
+      <div class="today-bar-foot">
+        <button type="button" class="today-copy-btn" onclick="copyTodayAttendanceLine()">📋 คัดลอกสรุปลงเวลาวันนี้ส่ง LINE</button>
+      </div>`;
+  }
+  const filtered = d.items.filter(it => {
+    if(kioskFilter === 'in') return it.kind === 'in' || it.kind === 'out';
+    if(kioskFilter === 'leave') return it.kind === 'leave';
+    if(kioskFilter === 'missing') return it.kind === 'missing';
+    return true;
+  });
+  grid.className = 'emp-grid';
+  grid.removeAttribute('style');
+  if(!filtered.length){
+    grid.innerHTML = '<p class="empty" style="grid-column:1/-1;">ไม่มีรายการในสถานะที่เลือก</p>';
+    return;
+  }
+  grid.innerHTML = filtered.map(it => {
+    const e = it.e;
+    return `<div class="id-card">
+      <div class="id-photo-wrap">
+        ${e.photo
+          ? `<img class="id-photo" src="${e.photo}" alt="${esc(e.name)}">`
+          : `<div class="id-photo-placeholder"><div class="initial">${esc(e.name.slice(0,1))}</div><div class="ph-text">ไม่มีรูป</div></div>`
+        }
+      </div>
+      <div class="id-name-overlay">${esc(e.name)}<span class="id-code-badge">${esc(e.username)}</span></div>
+      <div class="id-status-overlay">${it.statusDot}${esc(it.statusTxt)}</div>
+      <button class="id-leave-btn" onclick="openLeaveModal('${e.id}')">📋 ลา</button>
+    </div>`;
+  }).join('');
+}
+
 async function loadEmpGrid(){
   const {data:emps}=await sb.from('employees').select('*').order('name');
   empsCache=emps||[];
-  const today=new Date();today.setHours(0,0,0,0);
-  const {data:att}=await sb.from('attendance').select('*').gte('timestamp',today.toISOString()).order('timestamp',{ascending:false});
+  const todayStr=bkkDateStr(new Date());
+  const todayStartIso=bkkDayStartIso(todayStr);
+  const {data:att}=await sb.from('attendance').select('*').gte('timestamp',todayStartIso).order('timestamp',{ascending:false});
   const lastByEmp={};
   (att||[]).forEach(r=>{if(!lastByEmp[r.employee_id])lastByEmp[r.employee_id]=r;});
   window._lastByEmp=lastByEmp;
-  const todayStr=today.toISOString().slice(0,10);
   const {data:leavesToday}=await sb.from('leaves').select('*').eq('status','approved').lte('start_date',todayStr).gte('end_date',todayStr);
   const onLeave=new Set((leavesToday||[]).map(l=>l.employee_id));
   const leaveTypeToday={};(leavesToday||[]).forEach(l=>{leaveTypeToday[l.employee_id]=l.leave_type;});
   const grid=document.getElementById('empGrid');
   if(!grid) return;
   if(!emps||emps.length===0){grid.innerHTML='<p class="empty">ยังไม่มีพนักงาน — Admin เพิ่มพนักงานก่อน</p>';return;}
-  grid.className='emp-grid';
-  grid.removeAttribute('style'); // clear inline display:flex ที่ override display:grid
-  grid.innerHTML=emps.map(e=>{
+  const present=[], checkedOut=[], onLeaveArr=[], missing=[], items=[];
+  emps.forEach(e=>{
     const last=lastByEmp[e.id];
     const isIn=last&&last.type==='in';
     const onL=onLeave.has(e.id);
+    const kind=onL?'leave':isIn?'in':last?'out':'missing';
     const statusDot=onL?`<span class="sdot" style="background:#ff9500;animation:none;"></span>`:isIn?`<span class="sdot sdot-green"></span>`:`<span class="sdot sdot-gray"></span>`;
     const statusTxt=onL?(leaveTypeToday[e.id]||'ลา'):isIn?'IN '+fTime(last.timestamp):last?'OUT '+fTime(last.timestamp):'ยังไม่เช็ค';
-    return `<div class="id-card">
-      <div class="id-photo-wrap">
-        ${e.photo
-          ? `<img class="id-photo" src="${e.photo}" alt="${esc(e.name)}">`
-          : `<div class="id-photo-placeholder"><div class="initial">${e.name.slice(0,1)}</div><div class="ph-text">ไม่มีรูป</div></div>`
-        }
-      </div>
-      <div class="id-name-overlay">${esc(e.name)}<span class="id-code-badge">${esc(e.username)}</span></div>
-      <div class="id-status-overlay">${statusDot}${statusTxt}</div>
-      <button class="id-leave-btn" onclick="openLeaveModal('${e.id}')">📋 ลา</button>
-    </div>`;
-  }).join('');
+    if(kind==='leave') onLeaveArr.push({name:e.name, leaveType:leaveTypeToday[e.id]||''});
+    else if(kind==='in') present.push({name:e.name});
+    else if(kind==='out') checkedOut.push({name:e.name});
+    else missing.push({name:e.name});
+    items.push({e, kind, statusDot, statusTxt});
+  });
+  window._todaySummaryData = { total: emps.length, present, checkedOut, onLeave: onLeaveArr, missing, items };
+  renderTodaySummaryAndGrid();
 }
 
 function openScanModal(){
@@ -777,12 +882,17 @@ async function loadMonthly(){
   const lastDayStr=`${yr}-${String(mo).padStart(2,'0')}-${String(lastDay).padStart(2,'0')}`;
   const startDt=new Date(yr,mo-1,1);
   const endDt=new Date(yr,mo,1);
+  const nextMonthYr=mo===12?yr+1:yr;
+  const nextMonthMo=mo===12?1:mo+1;
+  const startIso=bkkDayStartIso(firstDayStr);
+  const endIso=bkkDayStartIso(`${nextMonthYr}-${String(nextMonthMo).padStart(2,'0')}-01`);
+  const lateCutoff=(settingsCache&&settingsCache.late_time)||'08:30';
   // helper: local date string from Date object
   const localDateStr=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   // helper: parse date string to local Date
   const parseDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
   const [attRes,leaveRes]=await Promise.all([
-    sb.from('attendance').select('*').gte('timestamp',startDt.toISOString()).lt('timestamp',endDt.toISOString()),
+    sb.from('attendance').select('*').gte('timestamp',startIso).lt('timestamp',endIso),
     sb.from('leaves').select('*').eq('status','approved').lte('start_date',lastDayStr).gte('end_date',firstDayStr)
   ]);
   const recs=attRes.data||[];
@@ -800,14 +910,18 @@ async function loadMonthly(){
   const sum=(emps||[]).map(u=>{
     const ur=recs.filter(r=>r.employee_id===u.id);
     const byDay={};ur.forEach(r=>{
-      const bkk=new Date(new Date(r.timestamp).getTime()+7*3600000);
-      const dk=localDateStr(bkk);
-      if(!byDay[dk])byDay[dk]={in:false,out:false};
-      if(r.type==='in')byDay[dk].in=true;
+      const dk=bkkDateStr(r.timestamp);
+      if(!byDay[dk])byDay[dk]={in:false,out:false,firstInHM:''};
+      if(r.type==='in'){
+        byDay[dk].in=true;
+        const hm=bkkTimeHM(r.timestamp);
+        if(!byDay[dk].firstInHM||hm<byDay[dk].firstInHM) byDay[dk].firstInHM=hm;
+      }
       if(r.type==='out')byDay[dk].out=true;
     });
     const presentDays=Object.keys(byDay).length;
     const completeDays=Object.values(byDay).filter(d=>d.in&&d.out).length;
+    const lateDays=Object.values(byDay).filter(d=>d.firstInHM&&d.firstInHM>lateCutoff).length;
     // count approved leave days overlapping this month
     let leaveDays=0;
     leaves.filter(l=>l.employee_id===u.id).forEach(l=>{
@@ -816,29 +930,33 @@ async function loadMonthly(){
       for(let d=new Date(ls);d<=le;d.setDate(d.getDate()+1)){const dw=d.getDay();if(dw>=1&&dw<=5)leaveDays++;}
     });
     const absentDays=Math.max(0,workDays-presentDays-leaveDays);
-    return {u,presentDays,completeDays,leaveDays,absentDays,workDays};
+    return {u,presentDays,completeDays,lateDays,leaveDays,absentDays,workDays};
   });
   const body=document.getElementById('adminBody');if(!body)return;
   const monthLabel=months.find(m=>m.v===activeMonth)?.l||activeMonth;
-  window._monthlySum={sum,workDays,monthLabel};
+  window._monthlySum={sum,workDays,monthLabel,lateCutoff};
   body.innerHTML=`
-  <div style="display:flex;align-items:center;gap:12px;margin-bottom:24px;flex-wrap:wrap;">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;flex-wrap:wrap;">
     <div class="sec-head" style="margin:0;">📊 สรุปรายเดือน</div>
-    <select class="sel" onchange="activeMonth=this.value+'-'+activeMonth.slice(5,7);loadAdminTab()">${Array.from({length:7},(_,i)=>{const y=new Date().getFullYear()-5+i;return `<option value="${y}" ${y===yr?'selected':''}>${y}</option>`;}).join('')}</select>
+    <select class="sel" onchange="activeMonth=this.value+'-'+activeMonth.slice(5,7);loadAdminTab()">${Array.from({length:7},(_,i)=>{const y=new Date().getFullYear()-5+i;return `<option value="${y}" ${y===yr?'selected':''}>พ.ศ. ${y+543}</option>`;}).join('')}</select>
     <select class="sel" onchange="activeMonth=this.value;loadAdminTab()">${months.map(m=>`<option value="${m.v}" ${activeMonth===m.v?'selected':''}>${m.l}</option>`).join('')}</select>
-    <span style="font-size:12px;color:var(--faint);">วันทำงาน ${workDays} วัน</span>
-    <button class="btn-blue" onclick="exportMonthlyPDF()" style="margin-left:auto;">📄 Export PDF</button>
+    <span style="font-size:12px;color:var(--faint);">วันทำงาน ${workDays} วัน · เกณฑ์สายหลัง ${esc(lateCutoff)} น.</span>
+    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-outline" onclick="exportMonthlyCSV()" style="min-height:40px;padding:8px 14px;border-radius:9999px;border:1px solid var(--hairline);background:var(--canvas);color:var(--ink);font:600 13px inherit;cursor:pointer;">📥 Export CSV</button>
+      <button class="btn-blue" onclick="exportMonthlyPDF()">📄 Export PDF</button>
+    </div>
   </div>
-  <div style="overflow-x:auto;">
+  <div style="overflow-x:auto;-webkit-overflow-scrolling:touch;">
   <table style="width:100%;border-collapse:collapse;background:var(--canvas);border-radius:18px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
     <thead>
       <tr style="background:var(--parchment);">
         <th style="text-align:left;padding:14px 18px;font-size:13px;font-weight:600;color:var(--ink);">พนักงาน</th>
-        <th style="text-align:center;padding:14px 12px;font-size:13px;font-weight:600;color:var(--primary-text);">✅ มา</th>
-        <th style="text-align:center;padding:14px 12px;font-size:13px;font-weight:600;color:var(--green);">🟢 ครบ</th>
-        <th style="text-align:center;padding:14px 12px;font-size:13px;font-weight:600;color:#ff9500;">🏖️ ลา</th>
-        <th style="text-align:center;padding:14px 12px;font-size:13px;font-weight:600;color:var(--red-text);">❌ ขาด</th>
-        <th style="text-align:center;padding:14px 12px;font-size:13px;font-weight:600;color:var(--muted);">% มา</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:var(--primary-text);">✅ มา</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:var(--green);">🟢 ครบ</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:#d97706;">⏰ สาย</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:#ff9500;">🏖️ ลา</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:var(--red-text);">❌ ขาด</th>
+        <th style="text-align:center;padding:14px 10px;font-size:13px;font-weight:600;color:var(--muted);">% มา</th>
       </tr>
     </thead>
     <tbody>
@@ -848,18 +966,19 @@ async function loadMonthly(){
         return `<tr style="border-top:1px solid var(--hairline);${i%2===1?'background:var(--parchment);':''}">
           <td style="padding:14px 18px;">
             <div style="display:flex;align-items:center;gap:10px;">
-              <div class="emp-thumb" style="width:34px;height:34px;font-size:13px;">${s.u.photo?`<img src="${s.u.photo}" alt="${s.u.name}" style="width:34px;height:34px;object-fit:cover;border-radius:50%;">`:`${s.u.name.slice(0,1)}`}</div>
+              <div class="emp-thumb" style="width:34px;height:34px;font-size:13px;">${s.u.photo?`<img src="${s.u.photo}" alt="${esc(s.u.name)}" style="width:34px;height:34px;object-fit:cover;border-radius:50%;">`:`${esc(s.u.name.slice(0,1))}`}</div>
               <div>
-                <div style="font-size:13px;font-weight:600;">${s.u.name}</div>
-                <div style="font-size:11px;color:var(--faint);">${s.u.username}</div>
+                <div style="font-size:13px;font-weight:600;">${esc(s.u.name)}</div>
+                <div style="font-size:11px;color:var(--faint);">${esc(s.u.username)}</div>
               </div>
             </div>
           </td>
-          <td style="text-align:center;padding:14px 12px;font-size:18px;font-weight:600;color:var(--primary-text);">${s.presentDays}</td>
-          <td style="text-align:center;padding:14px 12px;font-size:18px;font-weight:600;color:var(--green);">${s.completeDays}</td>
-          <td style="text-align:center;padding:14px 12px;font-size:18px;font-weight:600;color:#ff9500;">${s.leaveDays}</td>
-          <td style="text-align:center;padding:14px 12px;font-size:18px;font-weight:600;color:var(--red-text);">${s.absentDays}</td>
-          <td style="text-align:center;padding:14px 20px;min-width:100px;">
+          <td style="text-align:center;padding:14px 10px;font-size:18px;font-weight:600;color:var(--primary-text);">${s.presentDays}</td>
+          <td style="text-align:center;padding:14px 10px;font-size:18px;font-weight:600;color:var(--green);">${s.completeDays}</td>
+          <td style="text-align:center;padding:14px 10px;font-size:18px;font-weight:600;color:#d97706;">${s.lateDays}</td>
+          <td style="text-align:center;padding:14px 10px;font-size:18px;font-weight:600;color:#ff9500;">${s.leaveDays}</td>
+          <td style="text-align:center;padding:14px 10px;font-size:18px;font-weight:600;color:var(--red-text);">${s.absentDays}</td>
+          <td style="text-align:center;padding:14px 16px;min-width:96px;">
             <div style="font-size:12px;font-weight:600;color:${barColor};margin-bottom:5px;">${pct}%</div>
             <div style="background:var(--hairline);border-radius:9999px;height:6px;overflow:hidden;">
               <div style="width:${pct}%;background:${barColor};height:100%;border-radius:9999px;transition:width 0.4s;"></div>
@@ -873,6 +992,7 @@ async function loadMonthly(){
         <td style="padding:12px 18px;font-size:12px;font-weight:600;color:var(--muted);">รวม (${sum.length} คน)</td>
         <td style="text-align:center;padding:12px;font-size:14px;font-weight:700;color:var(--primary-text);">${sum.reduce((a,s)=>a+s.presentDays,0)}</td>
         <td style="text-align:center;padding:12px;font-size:14px;font-weight:700;color:var(--green);">${sum.reduce((a,s)=>a+s.completeDays,0)}</td>
+        <td style="text-align:center;padding:12px;font-size:14px;font-weight:700;color:#d97706;">${sum.reduce((a,s)=>a+s.lateDays,0)}</td>
         <td style="text-align:center;padding:12px;font-size:14px;font-weight:700;color:#ff9500;">${sum.reduce((a,s)=>a+s.leaveDays,0)}</td>
         <td style="text-align:center;padding:12px;font-size:14px;font-weight:700;color:var(--red-text);">${sum.reduce((a,s)=>a+s.absentDays,0)}</td>
         <td></td>
@@ -880,6 +1000,20 @@ async function loadMonthly(){
     </tfoot>
   </table>
   </div>`;
+}
+
+function exportMonthlyCSV(){
+  const data=window._monthlySum;
+  if(!data||!data.sum||!data.sum.length){toast('ไม่มีข้อมูลให้ export','err');return;}
+  const rows=[
+    ['ชื่อ-สกุล','รหัส','มา (วัน)','ครบเข้า-ออก (วัน)','สาย (วัน)','ลา (วัน)','ขาด (วัน)','วันทำงาน','% มาทำงาน'],
+    ...data.sum.map(s=>{
+      const pct=s.workDays>0?Math.round(s.presentDays/s.workDays*100):0;
+      return [s.u.name, s.u.username, s.presentDays, s.completeDays, s.lateDays, s.leaveDays, s.absentDays, s.workDays, pct+'%'];
+    })
+  ];
+  csvDownload(rows, 'attendance-monthly-'+activeMonth+'.csv');
+  toast('ส่งออก CSV สรุปรายเดือนแล้ว ✓');
 }
 
 // ===== PDF Export: สรุปเวลาปฏิบัติงานรายเดือน =====
@@ -913,12 +1047,14 @@ function exportMonthlyPDF(){
       <td style="text-align:center;">${i+1}</td>
       <td>${esc(s.u.name)}</td>
       <td style="text-align:center;">${s.presentDays}</td>
+      <td style="text-align:center;">${s.lateDays||0}</td>
       <td style="text-align:center;">${s.leaveDays}</td>
       <td style="text-align:center;">${s.absentDays}</td>
       <td style="text-align:center;">${pct}%</td>
     </tr>`;
   }).join('');
   const totalPresent=sum.reduce((a,s)=>a+s.presentDays,0);
+  const totalLate=sum.reduce((a,s)=>a+(s.lateDays||0),0);
   const totalLeave=sum.reduce((a,s)=>a+s.leaveDays,0);
   const totalAbsent=sum.reduce((a,s)=>a+s.absentDays,0);
   const html=`<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -947,9 +1083,9 @@ function exportMonthlyPDF(){
       <div class="sub">วันทำการ ${workDays} วัน</div>
     </div>
     <table>
-      <thead><tr><th style="width:36px;">ที่</th><th style="text-align:left;">ชื่อ-สกุล</th><th>มาทำงาน (วัน)</th><th>ลา (วัน)</th><th>ขาด (วัน)</th><th>% มาทำงาน</th></tr></thead>
+      <thead><tr><th style="width:36px;">ที่</th><th style="text-align:left;">ชื่อ-สกุล</th><th>มาทำงาน (วัน)</th><th>มาสาย (วัน)</th><th>ลา (วัน)</th><th>ขาด (วัน)</th><th>% มาทำงาน</th></tr></thead>
       <tbody>${rows}</tbody>
-      <tfoot><tr><td colspan="2">รวม (${sum.length} คน)</td><td style="text-align:center;">${totalPresent}</td><td style="text-align:center;">${totalLeave}</td><td style="text-align:center;">${totalAbsent}</td><td></td></tr></tfoot>
+      <tfoot><tr><td colspan="2">รวม (${sum.length} คน)</td><td style="text-align:center;">${totalPresent}</td><td style="text-align:center;">${totalLate}</td><td style="text-align:center;">${totalLeave}</td><td style="text-align:center;">${totalAbsent}</td><td></td></tr></tfoot>
     </table>
     <div class="sign">
       <div class="sign-box">

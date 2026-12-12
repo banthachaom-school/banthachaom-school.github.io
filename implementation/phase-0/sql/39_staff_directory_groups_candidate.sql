@@ -6,6 +6,11 @@ ALTER TABLE public.staff_directory
   ADD COLUMN IF NOT EXISTS subject_group text,
   ADD COLUMN IF NOT EXISTS homeroom_class text;
 
+GRANT SELECT (subject_group, homeroom_class),
+      INSERT (subject_group, homeroom_class),
+      UPDATE (subject_group, homeroom_class)
+  ON public.staff_directory TO school_portal_rpc_owner;
+
 GRANT school_portal_rpc_owner TO CURRENT_USER WITH SET TRUE, INHERIT FALSE;
 GRANT CREATE ON SCHEMA api TO school_portal_rpc_owner;
 SET LOCAL ROLE school_portal_rpc_owner;

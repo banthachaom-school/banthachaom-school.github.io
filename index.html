@@ -2344,6 +2344,24 @@ function renderStaffCardHtml(p, isHeadCard) {
   '</div>';
 }
 
+var STAFF_GROUP_ORDER = [
+  'บริหารสถานศึกษา', 'ปฐมวัย', 'ประถมศึกษา (สอนทุกกลุ่มสาระฯ)',
+  'ภาษาไทย', 'คณิตศาสตร์', 'วิทยาศาสตร์และเทคโนโลยี', 'คอมพิวเตอร์ / วิทยาการคำนวณ',
+  'สังคมศึกษา ศาสนา และวัฒนธรรม', 'ประวัติศาสตร์ / หน้าที่พลเมือง', 'ภาษาต่างประเทศ',
+  'สุขศึกษาและพลศึกษา', 'ศิลปะ', 'ดนตรี / นาฏศิลป์', 'การงานอาชีพ',
+  'กิจกรรมพัฒนาผู้เรียน / แนะแนว', 'การศึกษาพิเศษ', 'สนับสนุนการสอน'
+];
+function sortSubjectGroups(a, b) {
+  if (a === 'ยังไม่ระบุกลุ่มสาระฯ') return 1;
+  if (b === 'ยังไม่ระบุกลุ่มสาระฯ') return -1;
+  var ia = STAFF_GROUP_ORDER.indexOf(a);
+  var ib = STAFF_GROUP_ORDER.indexOf(b);
+  if (ia !== -1 && ib !== -1) return ia - ib;
+  if (ia !== -1) return -1;
+  if (ib !== -1) return 1;
+  return a.localeCompare(b, 'th');
+}
+
 function renderStaffDirectoryModalContent() {
   var container = document.getElementById('staff-directory-grid');
   var chipsWrap = document.getElementById('staff-group-chips');
@@ -2362,13 +2380,7 @@ function renderStaffDirectoryModalContent() {
         var g = (p.subject_group && String(p.subject_group).trim()) || 'ยังไม่ระบุกลุ่มสาระฯ';
         groupsMap[g] = (groupsMap[g] || 0) + 1;
       });
-      var groupNames = Object.keys(groupsMap).sort(function(a, b) {
-        if (a === 'บริหารสถานศึกษา') return -1;
-        if (b === 'บริหารสถานศึกษา') return 1;
-        if (a === 'ยังไม่ระบุกลุ่มสาระฯ') return 1;
-        if (b === 'ยังไม่ระบุกลุ่มสาระฯ') return -1;
-        return a.localeCompare(b, 'th');
-      });
+      var groupNames = Object.keys(groupsMap).sort(sortSubjectGroups);
       chipsWrap.hidden = false;
       chipsWrap.innerHTML =
         '<button type="button" class="staff-group-chip' + (_staffGroupFilter === 'all' ? ' active' : '') + '" data-sg="all">ทั้งหมด (' + _staffRowsCache.length + ')</button>' +
@@ -2421,13 +2433,7 @@ function renderStaffDirectoryModalContent() {
       if (!byGroup[g]) byGroup[g] = [];
       byGroup[g].push(p);
     });
-    var keys = Object.keys(byGroup).sort(function(a, b) {
-      if (a === 'บริหารสถานศึกษา') return -1;
-      if (b === 'บริหารสถานศึกษา') return 1;
-      if (a === 'ยังไม่ระบุกลุ่มสาระฯ') return 1;
-      if (b === 'ยังไม่ระบุกลุ่มสาระฯ') return -1;
-      return a.localeCompare(b, 'th');
-    });
+    var keys = Object.keys(byGroup).sort(sortSubjectGroups);
     if (!keys.length) {
       container.innerHTML = '<div class="hp-empty-box">ไม่พบรายชื่อในกลุ่มสาระฯ ที่เลือก</div>';
       return;

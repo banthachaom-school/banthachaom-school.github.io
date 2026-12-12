@@ -211,21 +211,27 @@ button {
         <option value="หัวหน้าฝ่ายบริหารงานทั่วไป"></option>
       </datalist>
 
-      <label for="add-subject-group">กลุ่มสาระการเรียนรู้ / สายงาน (ถ้ามี)</label>
-      <select id="add-subject-group">
-        <option value="">— ยังไม่ระบุกลุ่มสาระฯ —</option>
-        <option value="บริหารสถานศึกษา">บริหารสถานศึกษา</option>
-        <option value="ปฐมวัย">ปฐมวัย</option>
-        <option value="ภาษาไทย">ภาษาไทย</option>
-        <option value="คณิตศาสตร์">คณิตศาสตร์</option>
-        <option value="วิทยาศาสตร์และเทคโนโลยี">วิทยาศาสตร์และเทคโนโลยี</option>
-        <option value="สังคมศึกษา ศาสนา และวัฒนธรรม">สังคมศึกษา ศาสนา และวัฒนธรรม</option>
-        <option value="ภาษาต่างประเทศ">ภาษาต่างประเทศ</option>
-        <option value="สุขศึกษาและพลศึกษา">สุขศึกษาและพลศึกษา</option>
-        <option value="ศิลปะ">ศิลปะ</option>
-        <option value="การงานอาชีพ">การงานอาชีพ</option>
-        <option value="สนับสนุนการสอน">สนับสนุนการสอน</option>
-      </select>
+      <label for="add-subject-group">กลุ่มสาระการเรียนรู้ / สายงาน (เลือกหรือพิมพ์เพิ่มเองได้)</label>
+      <input type="text" id="add-subject-group" list="subject-group-suggestions" placeholder="เลือกจากรายการ หรือพิมพ์ชื่อกลุ่มสาระ/วิชาเอกเพิ่มเอง">
+      <datalist id="subject-group-suggestions">
+        <option value="บริหารสถานศึกษา"></option>
+        <option value="ปฐมวัย"></option>
+        <option value="ประถมศึกษา (สอนทุกกลุ่มสาระฯ)"></option>
+        <option value="ภาษาไทย"></option>
+        <option value="คณิตศาสตร์"></option>
+        <option value="วิทยาศาสตร์และเทคโนโลยี"></option>
+        <option value="คอมพิวเตอร์ / วิทยาการคำนวณ"></option>
+        <option value="สังคมศึกษา ศาสนา และวัฒนธรรม"></option>
+        <option value="ประวัติศาสตร์ / หน้าที่พลเมือง"></option>
+        <option value="ภาษาต่างประเทศ"></option>
+        <option value="สุขศึกษาและพลศึกษา"></option>
+        <option value="ศิลปะ"></option>
+        <option value="ดนตรี / นาฏศิลป์"></option>
+        <option value="การงานอาชีพ"></option>
+        <option value="กิจกรรมพัฒนาผู้เรียน / แนะแนว"></option>
+        <option value="การศึกษาพิเศษ"></option>
+        <option value="สนับสนุนการสอน"></option>
+      </datalist>
 
       <label for="add-homeroom-class">ครูประจำชั้น / งานหลักที่รับผิดชอบ (ถ้ามี)</label>
       <input type="text" id="add-homeroom-class" list="homeroom-suggestions" placeholder="เช่น ประจำชั้น ป.4, อนุบาล 2, งานธุรการ">
