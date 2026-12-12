@@ -256,7 +256,7 @@
 
     try {
       var res = await global.fetch(
-        SUPABASE_URL + '/rest/v1/staff_directory?select=id,full_name,position,subject_group,homeroom_class,is_active&is_active=eq.true&order=display_order.asc,full_name.asc',
+        SUPABASE_URL + '/rest/v1/staff_directory?select=id,full_name,position,subject_group,homeroom_class&order=display_order.asc,full_name.asc',
         { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } }
       );
       if (!res.ok) throw new Error('HTTP ' + res.status);
