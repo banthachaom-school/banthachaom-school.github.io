@@ -321,8 +321,8 @@ function sortStudentsByRoll(list) {
 
 function getStudents(p) {
   if (!checkAuth(p)) return { ok: false, error: 'ไม่มีสิทธิ์' };
-  // Cache ต่อชั้น (180 วินาที) — ลดการอ่าน sheet ซ้ำ
-  if (p.grade) {
+  // Cache ต่อชั้น (360 วินาที) — ลดการอ่าน sheet ซ้ำ (รองรับ p.noCache เพื่อบังคับอ่านสด)
+  if (p.grade && !p.noCache) {
     const sCache = CacheService.getScriptCache();
     const cKey = 'ss_stus_' + p.grade;
     const hit = sCache.get(cKey);
@@ -439,6 +439,9 @@ function addStudent(p) {
     // แค่ append ด้วย default format 8 คอลัมน์ (เคสนี้ไม่มีคอลัมน์เลขที่ให้เขียน — เป็น fallback ของ sheet เก่าที่ header ไม่ครบเท่านั้น)
     sheet.appendRow([id, name, grade, year, 'กำลังเรียน', bankAccount, dateStr, '']);
   }
+
+  SpreadsheetApp.flush();
+  invalidateBalanceCache();
 
   return { ok: true, id, name, grade, bankAccount, rollNo, entryYear: year };
 }

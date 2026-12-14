@@ -1503,19 +1503,61 @@ function pickGrade(g) {
   loadGradeTx();
 }
 
+// ===== PENDING ADDED FALLBACK (กันกรณี GAS ScriptCache 6 นาที ยังไม่รีเฟรชหลังเพิ่มชื่อ) =====
+var _pendingAddedByGrade = {};
+function recordPendingAddedStudent(grade, stu) {
+  if (!grade || !stu || !stu.name) return;
+  if (!_pendingAddedByGrade[grade]) _pendingAddedByGrade[grade] = [];
+  _pendingAddedByGrade[grade].push({ student: stu, exp: Date.now() + 6 * 60 * 1000 });
+}
+function mergePendingAddedStudents(grade, list) {
+  var rows = Array.isArray(list) ? list.slice() : [];
+  var pending = _pendingAddedByGrade[grade];
+  if (!pending || !pending.length) return rows;
+  var now = Date.now();
+  var keep = [];
+  pending.forEach(function (entry) {
+    if (!entry || now > entry.exp) return;
+    var s = entry.student;
+    var exists = rows.some(function (r) {
+      if (s.id && r.id && String(r.id) === String(s.id)) return true;
+      return String(r.name || '').trim().toLowerCase() === String(s.name || '').trim().toLowerCase();
+    });
+    if (!exists) {
+      rows.push(s);
+      keep.push(entry);
+    }
+  });
+  if (keep.length) {
+    _pendingAddedByGrade[grade] = keep;
+    rows.sort(function (a, b) {
+      var ra = parseInt(a.rollNo, 10), rb = parseInt(b.rollNo, 10);
+      var ha = !isNaN(ra) && ra > 0, hb = !isNaN(rb) && rb > 0;
+      if (ha && hb && ra !== rb) return ra - rb;
+      if (ha && !hb) return -1;
+      if (!ha && hb) return 1;
+      return String(a.name || '').localeCompare(String(b.name || ''), 'th');
+    });
+  } else {
+    delete _pendingAddedByGrade[grade];
+  }
+  return rows;
+}
+
 // ===== STUDENTS =====
 function loadStus(forceRefresh) {
   var se=document.getElementById('stu-search'); if(se) se.value='';
   // ใช้ client cache ถ้ายังสด (ไม่ force refresh)
   var cached = !forceRefresh && ccGet('stus_'+curGrade);
   if (cached) {
-    allStus=cached; filteredStus=cached; cache[curGrade]=cached; stus=cached; stuPage=0;
+    allStus=mergePendingAddedStudents(curGrade, cached);
+    filteredStus=allStus; cache[curGrade]=allStus; stus=allStus; stuPage=0;
     renderStus(); renderStats();
     return;
   }
   delete cache[curGrade]; ccDel('stus_'+curGrade);
   document.getElementById('stu-list').innerHTML='<div class="load">⏳ กำลังโหลด...</div>';
-  apiCall({action:'getStudents',grade:curGrade,password:_pw},function(r){
+  apiCall({action:'getStudents',grade:curGrade,password:_pw,noCache:!!forceRefresh},function(r){
     if (!r.ok) {
       document.getElementById('stu-list').innerHTML=
         '<div style="padding:20px;text-align:center;color:var(--red-text)">'+
@@ -1526,7 +1568,7 @@ function loadStus(forceRefresh) {
         '</div>';
       return;
     }
-    allStus=r.students||[];
+    allStus=mergePendingAddedStudents(curGrade, r.students||[]);
     filteredStus=allStus;
     cache[curGrade]=allStus;
     ccSet('stus_'+curGrade, allStus);
@@ -2446,7 +2488,21 @@ function confirmAdd() {
     }
     btn.textContent='⏳ '+(i+1)+'/'+items.length+'...';
     apiCall({action:'addStudent',name:items[i].name,bankAccount:items[i].bank,rollNo:items[i].rollNo||'',grade:curGrade,password:_pw},function(r){
-      if(r.ok) ok++; else fail.push(items[i].name);
+      if(r.ok) {
+        ok++;
+        adData = null;
+        recordPendingAddedStudent(curGrade, {
+          id: r.id || ('LOCAL_' + Date.now() + '_' + i),
+          name: r.name || items[i].name,
+          grade: curGrade,
+          bankAccount: r.bankAccount != null ? r.bankAccount : (items[i].bank || ''),
+          rollNo: r.rollNo != null ? r.rollNo : (items[i].rollNo || ''),
+          entryYear: r.entryYear || '',
+          balance: 0
+        });
+      } else {
+        fail.push(items[i].name + (r.error ? ' (' + r.error + ')' : ''));
+      }
       setTimeout(function(){sendNext(i+1);},300);
     });
   }
@@ -2476,6 +2532,7 @@ function confirmEdit() {
   }
   apiCall({action:'editStudent',studentId:editStuId,name:name,bankAccount:bank,rollNo:rollNo,password:_pw},function(r){
     if (!r.ok) {showErr('edit',r.error); return;}
+    adData = null;
     toast('✓ แก้ไขสำเร็จ','ok'); closeMo('edit'); loadStus(true);
   });
 }
@@ -2488,6 +2545,7 @@ function askDelStu(id,name,bal) {
   document.getElementById('del-btn').onclick=function(){
     apiCall({action:'deleteStudent',studentId:id,password:_pw},function(r){
       if (!r.ok) {document.getElementById('del-err').textContent=r.error;document.getElementById('del-err').style.display='block'; return;}
+      adData = null;
       toast('✓ ลบ '+name+' สำเร็จ','ok'); closeMo('del');
       if(selStu&&selStu.id===id) selStu=null;
       loadStus(true);
@@ -2743,16 +2801,14 @@ async function loadRegSyncPreview() {
       p_include_inactive: true
     }, 'api');
 
-    if (!adData || !adData.grades) {
-      await new Promise(function (resolve) {
-        apiCall({ action: 'getAllSummary', password: _pw }, function (r) {
-          if (r && r.ok) adData = r;
-          resolve();
-        });
-      });
+    // ดึงรายชื่อฝั่งออมทรัพย์สดใหม่ทุกครั้ง (ไม่ใช้ adData เก่าค้างไว้ และไม่เปรียบเทียบกับ {} ถ้าโหลดไม่สำเร็จ)
+    var summaryRes = await apiCallAsync({ action: 'getAllSummary', password: _pw });
+    if (!summaryRes || !summaryRes.ok || !summaryRes.grades) {
+      throw new Error('ดึงรายชื่อฝั่งออมทรัพย์ไม่สำเร็จ: ' + ((summaryRes && summaryRes.error) || 'กรุณาลองใหม่'));
     }
+    adData = summaryRes;
 
-    var plan = window.SavingsRegistrySync.computeRegistrySyncPlan(regRows || [], (adData && adData.grades) || {}, GRADES);
+    var plan = window.SavingsRegistrySync.computeRegistrySyncPlan(regRows || [], adData.grades, GRADES);
     _regSyncPlan = plan;
 
     var actionable = plan.toAdd.length + plan.toUpdate.length + plan.toRemoveZero.length;
@@ -2809,6 +2865,11 @@ async function loadRegSyncPreview() {
         '</div>';
     }
 
+    if (plan.skippedOtherGradeCount > 0) {
+      html += '<div style="font-size:12px;color:var(--ts);margin:10px 0 4px;padding:8px;border-radius:8px;background:rgba(100,116,139,.08)">' +
+        'ℹ ข้ามนักเรียนชั้นที่ไม่ได้เปิดระบบออมทรัพย์ (เช่น อ.1) จำนวน <b>' + plan.skippedOtherGradeCount + ' คน</b></div>';
+    }
+
     if (!actionable && !plan.blockedWithBalance.length && !plan.gradeMismatch.length) {
       html += '<div style="text-align:center;padding:18px;color:var(--ga-text);font-weight:600">✅ รายชื่อออมทรัพย์ตรงกับทะเบียนนักเรียนกลางครบทุกคนแล้ว</div>';
     }
@@ -2861,7 +2922,18 @@ async function confirmRegSync() {
     var res;
     if (t.kind === 'add') {
       res = await apiCallAsync({ action: 'addStudent', name: t.item.name, bankAccount: '', rollNo: t.item.rollNo || '', grade: t.item.grade, password: _pw });
-      if (res.ok) added++; else fails.push(t.item.name + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
+      if (res.ok) {
+        added++;
+        recordPendingAddedStudent(t.item.grade, {
+          id: res.id || ('LOCAL_' + Date.now() + '_' + i),
+          name: res.name || t.item.name,
+          grade: t.item.grade,
+          bankAccount: '',
+          rollNo: res.rollNo != null ? res.rollNo : (t.item.rollNo || ''),
+          entryYear: res.entryYear || '',
+          balance: 0
+        });
+      } else fails.push(t.item.name + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
     } else if (t.kind === 'update') {
       res = await apiCallAsync({ action: 'editStudent', studentId: t.item.studentId, name: t.item.newName, bankAccount: t.item.bankAccount || '', rollNo: t.item.newRollNo || '', password: _pw });
       if (res.ok) updated++; else fails.push(t.item.newName + ' (' + (res.error || 'ไม่สำเร็จ') + ')');
@@ -2873,6 +2945,10 @@ async function confirmRegSync() {
 
   _regSyncBusy = false;
   if (prog) prog.textContent = '';
+  // ล้าง client cache ของทุกชั้น เพื่อให้สลับกลับไปหน้าบันทึกออมทรัพย์แล้วเห็นชื่อใหม่ทันที
+  if (added + updated + removed > 0) {
+    GRADES.forEach(function (g) { delete cache[g]; ccDel('stus_' + g); });
+  }
   // Refresh admin overview from Google Sheets
   await new Promise(function (resolve) {
     apiCall({ action: 'getAllSummary', password: _pw }, function (r) {
