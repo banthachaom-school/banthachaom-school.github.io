@@ -1,12 +1,12 @@
 {
-  "name": "สารบัญ — บ้านท่าชะอม",
-  "short_name": "สารบัญ",
-  "description": "ระบบสารบัญ อัปโหลดไฟล์ ส่ง LINE โรงเรียนบ้านท่าชะอม",
+  "name": "ระบบสารบรรณ — บ้านท่าชะอม",
+  "short_name": "สารบรรณ",
+  "description": "ระบบสารบรรณ ลงรับหนังสือ ทะเบียนคุม อัปโหลดไฟล์ แจ้ง LINE โรงเรียนบ้านท่าชะอม",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "theme_color": "#7c3aed",
+  "theme_color": "#2f4a2a",
   "background_color": "#ffffff",
   "lang": "th",
   "icons": [

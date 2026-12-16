@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ระบบสารบัญ — โรงเรียนบ้านท่าชะอม</title>
-<link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2f4a2a">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="สารบัญ">
-<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+  <title>ระบบสารบรรณ — โรงเรียนบ้านท่าชะอม</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#2f4a2a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="สารบรรณ">
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="../js/theme-sync.js"></script>
-  <!-- DOCX text extraction -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <!-- PDF text extraction -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- Non-blocking deferred extraction libraries + fast local official doc parser -->
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="js/sarabun-utils.js?v=20261216"></script>
 
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -39,29 +39,27 @@
       --success-bg:    #e7f0dc;
       --success-bd:    #b7d29b;
       --success-text:  #245229;
-      --warn:          #c8643b;
-      --error:         #c8643b;
+      --warn:          #b45309;
+      --warn-bg:       #fff7ed;
+      --warn-bd:       #fed7aa;
+      --error:         #c83b2b;
       --error-bg:      #fae8df;
       --error-bd:      #e8b49b;
       --primary-bg:    #e7f0dc;
       --primary-text:  #3d6b2b;
 
-      /* ── Radius (rounded.* tokens) ── */
-      --r-xs:   4px;              /* inputs, tags */
-      --r-sm:   5px;
-      --r-md:   8px;              /* utility buttons */
-      --r-lg:   12px;             /* feature cards */
-      --r-xl:   16px;             /* modals, result */
-      --r-full: 9999px;           /* pill CTAs */
+      --r-xs:   6px;
+      --r-sm:   8px;
+      --r-md:   10px;
+      --r-lg:   14px;
+      --r-xl:   18px;
+      --r-full: 9999px;
 
-      /* ── Spacing (spacing.* tokens) ── */
       --sp-xs:  8px;
       --sp-sm:  12px;
       --sp-md:  16px;
-      --sp-lg:  24px;
-      --sp-xl:  28px;
+      --sp-lg:  22px;
 
-      /* ── Elevation Level-1 (layered micro-shadow) ── */
       --shadow-1:
         rgba(0,0,0,0.01)  0  0.175px  1.041px,
         rgba(0,0,0,0.02)  0  0.8px    2.925px,
@@ -78,7 +76,8 @@
       --primary-text: #9bc46b;
       --primary-bg: #21331e;
       --success: #9bc46b; --success-bg: #1e331f; --success-bd: #3d6b2b; --success-text: #a5d685;
-      --warn: #e8906b; --error-bg: #3a2319; --error-bd: #7a422c;
+      --warn: #f59e0b; --warn-bg: #352714; --warn-bd: #6b4718;
+      --error: #f87171; --error-bg: #3a2319; --error-bd: #7a422c;
     }
 
     body {
@@ -86,8 +85,8 @@
       background: var(--canvas);
       color: var(--ink);
       min-height: 100vh;
-      font-size: 15px; /* body-sm */
-      line-height: 1.33;
+      font-size: 15px;
+      line-height: 1.4;
       transition: background-color .3s ease, color .3s ease;
     }
 
@@ -95,140 +94,388 @@
     header {
       background: var(--white);
       border-bottom: 1px solid var(--hairline);
-      padding: var(--sp-md) var(--sp-lg); /* 16px 24px */
+      padding: 12px 20px;
       display: flex;
       align-items: center;
-      gap: 14px;
+      gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 20;
+      flex-wrap: wrap;
     }
-    .hdr-icon  { font-size: 28px; line-height: 1; }
-    .hdr-title { font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: -0.125px; }
-    .hdr-sub   { font-size: 12px; color: var(--ink-muted); margin-top: 1px; }
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 12px;
+      min-height: 36px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      flex-shrink: 0;
+      transition: border-color .15s, color .15s;
+    }
+    .btn-back:hover { border-color: var(--primary-text); color: var(--primary-text); }
+    html.in-iframe .btn-back { display: none; }
 
-    /* ─── Main layout ─── */
-    main { max-width: 660px; margin: 28px auto; padding: 0 16px 48px; }
+    .hdr-brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .hdr-icon  { font-size: 26px; line-height: 1; flex-shrink: 0; }
+    .hdr-title { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: -0.1px; }
+    .hdr-sub   { font-size: 12px; color: var(--ink-muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* ─── Step label (eyebrow token) ─── */
-    .step-label {
-      font-size: 12px;          /* eyebrow */
+    .quota-badge {
+      margin-left: auto;
+      flex-shrink: 0;
+      font-size: 12px;
       font-weight: 600;
-      color: var(--ink-faint);
-      text-transform: uppercase;
-      letter-spacing: 0.125px;  /* eyebrow letter-spacing */
-      margin-bottom: var(--sp-xs);
+      padding: 5px 12px;
+      border-radius: var(--r-full);
+      border: 1px solid;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .quota-ok   { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-text); }
+    .quota-warn { background: var(--warn-bg);    border-color: var(--warn-bd);    color: var(--warn); }
+    .quota-low  { background: var(--error-bg);   border-color: var(--error-bd);   color: var(--error); }
+
+    /* ─── Main container ─── */
+    main { max-width: 780px; margin: 18px auto 0; padding: 0 16px 56px; }
+
+    /* ─── Primary Tab Switcher ─── */
+    .top-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-full);
+      padding: 5px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow-1);
+    }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 8px 14px;
+      border: none;
+      border-radius: var(--r-full);
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+    .tab-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: var(--r-full);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--primary-bg);
+      color: var(--primary-text);
+    }
+    .tab-btn.active .tab-pill {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
     }
 
-    /* ─── Card (feature-card token) ─── */
+    /* ─── Card ─── */
     .card {
       background: var(--white);
       border: 1px solid var(--hairline);
-      border-radius: var(--r-lg);   /* 12px */
-      padding: var(--sp-lg);        /* 24px */
+      border-radius: var(--r-lg);
+      padding: var(--sp-lg);
       margin-bottom: 14px;
-      box-shadow: var(--shadow-1);  /* layered micro-shadow */
+      box-shadow: var(--shadow-1);
+    }
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .sec-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .sec-sub {
+      font-size: 12px;
+      color: var(--ink-faint);
     }
 
     /* ─── Drop Zone ─── */
     #dropZone {
       border: 2px dashed var(--hairline);
-      border-radius: var(--r-lg);   /* 12px */
-      padding: 44px 20px;
+      border-radius: var(--r-lg);
+      padding: 32px 18px;
       text-align: center;
       cursor: pointer;
       transition: border-color 0.18s, background 0.18s;
       user-select: none;
     }
-    #dropZone:hover  { border-color: var(--primary-text); background: var(--primary-bg); }
-    #dropZone.over   { border-color: var(--primary-text); background: var(--primary-bg); }
+    #dropZone:hover, #dropZone.over { border-color: var(--primary-text); background: var(--primary-bg); }
     #dropZone.filled {
       border-style: solid;
       border-color: var(--success);
       background: var(--success-bg);
-      padding: 18px 20px;
+      padding: 16px 18px;
     }
-    .dz-icon  { font-size: 44px; margin-bottom: 10px; }
-    .dz-text  { font-size: 15px; color: var(--ink-muted); }
+    .dz-icon  { font-size: 40px; margin-bottom: 8px; }
+    .dz-text  { font-size: 15px; font-weight: 600; color: var(--ink-secondary); }
     .dz-hint  { font-size: 12px; color: var(--ink-faint); margin-top: 4px; }
 
-    .file-row  { display: flex; align-items: center; gap: 14px; text-align: left; }
-    .file-ico  { font-size: 36px; flex-shrink: 0; }
-    .file-name { font-size: 14px; font-weight: 600; color: var(--ink); word-break: break-all; }
+    .file-row  { display: flex; align-items: center; gap: 12px; text-align: left; }
+    .file-ico  { font-size: 32px; flex-shrink: 0; }
+    .file-name { font-size: 14px; font-weight: 600; color: var(--ink); word-break: break-word; }
     .file-meta { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
     .file-change {
       font-size: 12px; color: var(--primary-text);
       cursor: pointer; text-decoration: underline; margin-top: 4px;
       display: inline-block;
+      background: none; border: none; font-family: var(--font); padding: 0;
     }
 
     /* ─── Form ─── */
-    .field { margin-bottom: 18px; }
+    .field { margin-bottom: 16px; }
     .field:last-child { margin-bottom: 0; }
 
-    label {
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px 14px;
+      margin-bottom: 16px;
+    }
+    .meta-grid .field { margin-bottom: 0; }
+    .meta-span-2 { grid-column: 1 / -1; }
+
+    label, .field-lbl {
       display: block;
-      font-size: 12px;          /* eyebrow */
+      font-size: 13px;
       font-weight: 600;
       color: var(--ink-secondary);
-      letter-spacing: 0.125px;  /* eyebrow */
-      text-transform: uppercase;
       margin-bottom: 6px;
     }
     .lbl-hint {
       font-size: 12px; font-weight: 400;
       color: var(--ink-faint);
       margin-left: 4px;
-      text-transform: none;
-      letter-spacing: 0;
     }
 
-    /* text-input token: rounded.xs = 4px, padding 6px, body-sm */
-    input[type="text"], select, textarea {
+    input[type="text"], input[type="date"], input[type="url"], input[type="search"], select, textarea {
       width: 100%;
       padding: 10px 12px;
+      min-height: 42px;
       border: 1px solid var(--hairline);
-      border-radius: var(--r-xs);   /* 4px */
+      border-radius: var(--r-sm);
       font-family: var(--font);
-      font-size: 15px;              /* body-sm */
+      font-size: 15px;
       font-weight: 400;
       color: var(--ink);
       background: var(--white);
       outline: none;
       transition: border-color 0.15s, box-shadow 0.15s;
     }
-    input[type="text"]::placeholder,
-    textarea::placeholder { color: var(--ink-faint); }
-    input[type="text"]:focus,
-    select:focus,
-    textarea:focus {
+    input::placeholder, textarea::placeholder { color: var(--ink-faint); }
+    input:focus, select:focus, textarea:focus {
       border-color: var(--primary-text);
-      box-shadow: var(--shadow-1); /* Level-1 on focus per spec */
+      box-shadow: 0 0 0 3px rgba(61,107,43,0.12);
     }
     textarea { resize: vertical; min-height: 76px; }
 
     .extract-note {
-      font-size: 12px;
-      margin-top: 5px;
+      font-size: 12.5px;
+      margin-top: 6px;
       color: var(--ink-faint);
       min-height: 16px;
     }
-    .extract-note.ok   { color: var(--success); }
-    .extract-note.warn { color: var(--warn); }
+    .extract-note.ok   { color: var(--success-text); font-weight: 500; }
+    .extract-note.warn { color: var(--warn); font-weight: 500; }
 
-    /* ─── Submit button (button-primary token: pill, weight 500) ─── */
+    /* ─── Urgency segmented pills ─── */
+    .urgency-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .urg-btn {
+      padding: 7px 14px;
+      min-height: 40px;
+      border: 1.5px solid var(--hairline);
+      border-radius: var(--r-full);
+      background: var(--white);
+      color: var(--ink-secondary);
+      font-family: var(--font);
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .urg-btn:hover { border-color: var(--primary-text); }
+    .urg-btn.active[data-urg="normal"] {
+      background: var(--primary); border-color: var(--primary); color: #fff;
+    }
+    .urg-btn.active[data-urg="urgent"] {
+      background: #d97706; border-color: #b45309; color: #fff;
+    }
+    .urg-btn.active[data-urg="very_urgent"] {
+      background: #ea580c; border-color: #c2410c; color: #fff;
+    }
+    .urg-btn.active[data-urg="most_urgent"] {
+      background: #dc2626; border-color: #b91c1c; color: #fff;
+    }
+
+    /* ─── Year selector ─── */
+    .year-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .radio-group { display: flex; gap: 14px; flex-wrap: wrap; }
+    .radio-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 14.5px;
+      font-weight: 500;
+      color: var(--ink);
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+    .radio-opt input[type="radio"] {
+      width: 16px; height: 16px; min-height: auto;
+      accent-color: var(--primary-text);
+      cursor: pointer;
+    }
+    #yearSel { width: auto; min-width: 105px; }
+
+    /* ─── Teacher chips & Action note chips ─── */
+    .quick-sel {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .quick-btn {
+      padding: 6px 14px;
+      min-height: 36px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-full);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+    .quick-btn:hover { border-color: var(--primary-text); color: var(--primary-text); }
+
+    .teacher-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .t-chip {
+      padding: 7px 15px;
+      min-height: 40px;
+      border: 1.5px solid var(--hairline);
+      border-radius: var(--r-full);
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+      user-select: none;
+    }
+    .t-chip:hover { border-color: var(--primary-text); color: var(--primary-text); }
+    .t-chip.selected {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chip-skeleton {
+      display: inline-block;
+      width: 96px;
+      height: 38px;
+      border-radius: var(--r-full);
+      background: linear-gradient(90deg, var(--hairline) 25%, rgba(255,255,255,0.45) 50%, var(--hairline) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+    }
+    @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+    .sel-hint {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .note-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .note-chip {
+      padding: 5px 11px;
+      min-height: 32px;
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-full);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      font-family: var(--font);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all .12s;
+    }
+    .note-chip:hover { border-color: var(--primary-text); color: var(--primary-text); }
+    .note-chip.active {
+      background: var(--primary-bg);
+      border-color: var(--primary-text);
+      color: var(--primary-text);
+      font-weight: 600;
+    }
+
+    /* ─── Submit button ─── */
     #submitBtn {
       width: 100%;
       padding: 13px var(--sp-lg);
-      min-height: 48px;             /* comfortable touch target */
-      background:var(--primary);
+      min-height: 48px;
+      background: var(--primary);
       color: #fff;
       border: none;
-      border-radius: var(--r-full); /* 9999px — pill */
+      border-radius: var(--r-full);
       font-family: var(--font);
-      font-size: 16px;              /* button token */
-      font-weight: 500;             /* button token */
-      line-height: 1.5;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.4;
       cursor: pointer;
       transition: background 0.15s, transform 0.1s;
       display: flex;
@@ -237,38 +484,242 @@
       gap: 8px;
     }
     #submitBtn:hover:not(:disabled)  { background: var(--primary-h); }
-    #submitBtn:active:not(:disabled) { transform: scale(0.98); }
+    #submitBtn:active:not(:disabled) { transform: scale(0.99); }
     #submitBtn:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    /* ─── Result (ex-modal-card: rounded.xl = 16px, spacing.lg = 24px) ─── */
-    #resultArea { margin-bottom: var(--sp-md); }
+    /* ─── Result Receipt + LINE Instant Copy Box ─── */
+    #resultArea { margin-bottom: 14px; }
     .result {
-      border-radius: var(--r-xl);   /* 16px */
-      padding: var(--sp-lg);        /* 24px */
-      text-align: center;
+      border-radius: var(--r-xl);
+      padding: 18px;
+      text-align: left;
     }
     .result.success { background: var(--success-bg); border: 1px solid var(--success-bd); }
-    .result.error   { background: var(--error-bg);   border: 1px solid var(--error-bd);   }
-    .r-icon  { font-size: 38px; margin-bottom: 8px; }
-    .r-title { font-size: 16px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
-    .r-link  {
-      display: inline-block; margin-bottom: 4px;
-      font-size: 14px; color: var(--primary-text);
-      word-break: break-all; text-decoration: none;
+    .result.error   { background: var(--error-bg);   border: 1px solid var(--error-bd); text-align: center; }
+    .r-head  { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+    .r-icon  { font-size: 28px; line-height: 1; flex-shrink: 0; }
+    .r-title { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .r-sub   { font-size: 12.5px; color: var(--ink-muted); margin-top: 2px; }
+    .r-err   { font-size: 13.5px; color: var(--error); margin-top: 4px; }
+
+    .line-preview {
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      padding: 12px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--ink);
+      margin: 10px 0 12px;
     }
-    .r-link:hover { text-decoration: underline; }
-    .r-err { font-size: 13px; color: var(--warn); }
-    .btn-reset {
-      margin-top: 12px; font-size: 13px;
-      color: var(--primary-text); cursor: pointer;
-      text-decoration: underline; background: none;
-      border: none; font-family: var(--font);
+    .r-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .btn-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      padding: 8px 14px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      background: var(--white);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .btn-pill:hover { border-color: var(--primary-text); color: var(--primary-text); }
+    .btn-pill.primary {
+      background: #06c755;
+      border-color: #05b34c;
+      color: #fff;
+    }
+    .btn-pill.primary:hover { background: #05b34c; color: #fff; }
+    .btn-pill.brand {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-pill.brand:hover { background: var(--primary-h); color: #fff; }
+
+    /* ─── Registry Tab ─── */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-md);
+      padding: 12px;
+      box-shadow: var(--shadow-1);
+    }
+    .kpi-lbl { font-size: 12px; color: var(--ink-muted); }
+    .kpi-val { font-size: 22px; font-weight: 700; color: var(--ink); margin-top: 2px; }
+
+    .reg-controls {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1.2fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .reg-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+    .reg-toolbar-group { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .reg-list { display: flex; flex-direction: column; gap: 10px; }
+    .reg-item {
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-lg);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-1);
+      border-left: 4px solid var(--primary);
+    }
+    .reg-item.is-done { border-left-color: var(--success); opacity: 0.92; }
+    .reg-item.urg-urgent { border-left-color: #d97706; }
+    .reg-item.urg-very_urgent { border-left-color: #ea580c; }
+    .reg-item.urg-most_urgent { border-left-color: #dc2626; }
+
+    .reg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+    .reg-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 9px;
+      border-radius: var(--r-full);
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+    .badge-recv    { background: var(--canvas); border-color: var(--hairline); color: var(--ink-secondary); }
+    .badge-pending { background: var(--warn-bg); border-color: var(--warn-bd); color: var(--warn); }
+    .badge-done    { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-text); }
+    .badge-urg-urgent      { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .badge-urg-very_urgent { background: #ffedd5; border-color: #fdba74; color: #9a3412; }
+    .badge-urg-most_urgent { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .badge-overdue         { background: #fee2e2; border-color: #ef4444; color: #b91c1c; }
+
+    .reg-date { font-size: 12px; color: var(--ink-faint); }
+    .reg-title { font-size: 15.5px; font-weight: 700; color: var(--ink); margin-bottom: 4px; word-break: break-word; }
+    .reg-meta {
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+    .reg-note {
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      background: var(--canvas);
+      padding: 6px 10px;
+      border-radius: var(--r-sm);
+      margin-bottom: 10px;
+      word-break: break-word;
+    }
+    .reg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .reg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-height: 36px;
+      padding: 5px 11px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink-secondary);
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .reg-btn:hover { border-color: var(--primary-text); color: var(--primary-text); }
+    .reg-btn.danger:hover { border-color: var(--error); color: var(--error); }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      background: var(--white);
+      border: 1px dashed var(--hairline);
+      border-radius: var(--r-lg);
+      color: var(--ink-muted);
     }
 
-    /* ─── Spinner ─── */
+    /* ─── Modal ─── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(18, 24, 17, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--white);
+      border: 1px solid var(--hairline);
+      border-radius: var(--r-xl);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal-title { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+    .modal-close {
+      width: 34px; height: 34px;
+      border-radius: var(--r-full);
+      border: 1px solid var(--hairline);
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    /* ─── Warnings / Spinner / Toast ─── */
     .spin-ring {
       display: inline-block;
-      width: 18px; height: 18px;
+      width: 17px; height: 17px;
       border: 2.5px solid rgba(255,255,255,0.4);
       border-top-color: #fff;
       border-radius: 50%;
@@ -277,298 +728,398 @@
     }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ─── API warning ─── */
     .api-warn {
-      background: #fffbeb;
-      border: 1px solid #fcd34d;
-      border-radius: var(--r-md);   /* 8px utility */
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-bd);
+      border-radius: var(--r-md);
       padding: 10px 14px;
-      font-size: 12px;
-      color: #92400e;
+      font-size: 12.5px;
+      color: var(--warn);
       margin-bottom: 14px;
       display: none;
     }
-
-    .hidden { display: none !important; }
-
-    /* ─── Quota warning near submit ─── */
     #quotaWarn {
       font-size: 13px;
-      padding: 8px 12px;
+      padding: 9px 12px;
       border-radius: var(--r-md);
       margin-bottom: 10px;
       text-align: center;
     }
-    #quotaWarn.warn-orange {
-      background: #fff7ed;
-      border: 1px solid #fcd4a6;
-      color: #9a4500;
-    }
-    #quotaWarn.warn-red {
-      background: var(--error-bg);
-      border: 1px solid var(--error-bd);
-      color: var(--warn);
-    }
+    #quotaWarn.warn-orange { background: var(--warn-bg); border: 1px solid var(--warn-bd); color: var(--warn); }
+    #quotaWarn.warn-red    { background: var(--error-bg); border: 1px solid var(--error-bd); color: var(--error); }
 
-    /* ─── LINE Quota Badge ─── */
-    .quota-badge {
-      margin-left: auto;
-      flex-shrink: 0;
-      font-size: 12px;
-      font-weight: 500;
-      padding: 5px 11px;
-      border-radius: var(--r-full);
-      border: 1px solid;
-      line-height: 1.4;
-      text-align: center;
-      white-space: nowrap;
-    }
-    .quota-ok   { background: var(--success-bg); border-color: var(--success-bd); color: var(--success-text); }
-    .quota-warn { background: #fff7ed;            border-color: #fcd4a6;           color: #9a4500; }
-    .quota-low  { background: var(--error-bg);    border-color: var(--error-bd);   color: var(--warn); }
-
-    /* ─── Year selector ─── */
-    .year-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
-    }
-    .radio-group { display: flex; gap: 18px; }
-    .radio-opt {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 15px;
-      font-weight: 400;
-      color: var(--ink);
-      text-transform: none;
-      letter-spacing: 0;
-      cursor: pointer;
-    }
-    .radio-opt input[type="radio"] {
-      width: 16px; height: 16px;
-      accent-color: var(--primary-text);
-      cursor: pointer;
-    }
-    #yearSel { width: auto; min-width: 110px; }
-
-    /* ─── Teacher multi-select ─── */
-    .quick-sel {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .quick-btn {
-      padding: 5px 14px;
-      border: 1.5px solid var(--hairline);
-      border-radius: var(--r-full);
-      background: var(--white);
-      color: var(--ink-muted);
-      font: inherit;
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      z-index: 80;
+      max-width: calc(100vw - 28px);
+      padding: 10px 16px;
+      border-radius: var(--r-md);
+      background: var(--ink);
+      color: var(--white);
       font-size: 13px;
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-    }
-    .quick-btn:hover {
-      border-color: var(--primary-text);
-      color: var(--primary-text);
-    }
-    .teacher-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-    .t-chip {
-      padding: 7px 18px;
-      border: 1.5px solid var(--hairline);
-      border-radius: var(--r-full);
-      background: var(--white);
-      color: var(--ink);
-      font: inherit;
-      font-size: 14px;
-      cursor: pointer;
-      transition: background 0.12s, border-color 0.12s, color 0.12s;
-      user-select: none;
-    }
-    .t-chip:hover { border-color: var(--primary-text); color: var(--primary-text); }
-    .t-chip.selected {
-      background:var(--primary);
-      border-color: var(--primary-text);
-      color: #fff;
-      font-weight: 500;
-    }
-    .sel-hint {
-      font-size: 12px;
-      color: var(--ink-faint);
-      margin-top: 8px;
-      min-height: 18px;
+      font-weight: 600;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      pointer-events: none;
     }
 
-    /* ─── Mobile (ทุกค่าย — breakpoint เดียวครอบคลุม iPhone SE ถึง Android ทั่วไป) ─── */
-    @media (max-width: 480px) {
-      header {
-        flex-wrap: wrap;               /* badge ยาวเกินให้ตกไปบรรทัดใหม่แทนล้นจอ */
-        padding: var(--sp-sm) var(--sp-md); /* 12px 16px แทน 16px 24px — ประหยัดพื้นที่จอแคบ */
-        gap: 8px 10px;
-      }
-      .hdr-icon  { font-size: 24px; }
-      .hdr-title { font-size: 15px; }
-      .hdr-sub   { font-size: 11px; }
+    .hidden { display: none !important; }
 
+    /* ─── Mobile ─── */
+    @media (max-width: 600px) {
+      header { padding: 10px 12px; gap: 8px; }
+      .hdr-brand { flex-basis: 100%; order: 3; }
+      .hdr-icon { font-size: 22px; }
+      .hdr-title { font-size: 15.5px; }
       .quota-badge {
-        margin-left: 0;
-        flex-basis: 100%;              /* บังคับขึ้นบรรทัดใหม่เต็มความกว้างเมื่อพื้นที่ไม่พอ */
-        white-space: normal;           /* ปกติ nowrap ทำให้ข้อความยาวล้นขอบจอมือถือ */
+        margin-left: auto;
+        font-size: 11.5px;
+        padding: 4px 10px;
       }
-
-      main { margin: 16px auto; padding: 0 12px 32px; }
-      .card { padding: var(--sp-md); } /* 16px แทน 24px */
-
-      .radio-group { flex-wrap: wrap; row-gap: 8px; }
-
-      /* ปุ่มเลือกครู/ปุ่มลัด ขยาย touch target ให้กดง่ายขึ้นบนจอสัมผัส */
-      .t-chip     { min-height: 42px; padding: 9px 16px; }
-      .quick-btn  { min-height: 42px; padding: 8px 14px; }
-
-      /* กัน iOS Safari auto-zoom ตอน focus input (เกิดเมื่อ font-size < 16px) */
-      input[type="text"], select, textarea { font-size: 16px; }
+      main { margin: 12px auto 0; padding: 0 10px 44px; }
+      .card { padding: 14px; }
+      .tab-btn { font-size: 13px; padding: 8px 8px; min-height: 44px; gap: 5px; white-space: nowrap; }
+      .meta-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: 1fr 1fr; }
+      .reg-controls { grid-template-columns: 1fr; }
+      .t-chip, .quick-btn, .urg-btn { min-height: 42px; }
+      .reg-btn { min-height: 40px; padding: 6px 12px; }
+      input, select, textarea { font-size: 16px !important; }
     }
-  /* Shared 4-phase Clear Liquid Glass bridge */
-:root, html.dark-mode {
-  --glass: var(--lg-glass-bg);
-  --glass-strong: var(--lg-glass-bg-strong);
-  --glass-border: var(--lg-glass-border);
-  --glass-hl: var(--lg-glass-rim);
-}
-body { background: transparent !important; }
-@media (max-width: 767px) {
-  input, select, textarea { font-size: 16px !important; }
-}
-</style>
-<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+
+    /* ─── Print A4 Official Register ─── */
+    #printRegisterSheet { display: none; }
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      body { background: #fff !important; color: #000 !important; font-size: 11pt; }
+      .lg-ambient-backdrop, header, main, #manualModal, #toastBox { display: none !important; }
+      #printRegisterSheet {
+        display: block !important;
+        width: 100%;
+        color: #000;
+        font-family: 'Sarabun', sans-serif;
+      }
+      .pr-title { text-align: center; font-size: 16pt; font-weight: 700; margin-bottom: 2mm; }
+      .pr-sub   { text-align: center; font-size: 11pt; margin-bottom: 5mm; color: #333; }
+      .pr-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5pt; }
+      .pr-table th, .pr-table td {
+        border: 1px solid #222;
+        padding: 4px 6px;
+        vertical-align: top;
+        word-break: break-word;
+      }
+      .pr-table th { background: #f2f2f2; text-align: center; font-weight: 700; }
+      .pr-table tr { break-inside: avoid; page-break-inside: avoid; }
+    }
+
+    /* Shared Clear Liquid Glass bridge */
+    :root, html.dark-mode {
+      --glass: var(--lg-glass-bg);
+      --glass-strong: var(--lg-glass-bg-strong);
+      --glass-border: var(--lg-glass-border);
+      --glass-hl: var(--lg-glass-rim);
+    }
+    body { background: transparent !important; }
+  </style>
+  <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+  <script>
+    if (window.self !== window.top) {
+      document.documentElement.classList.add('in-iframe');
+    }
+  </script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
 <header>
-  <div class="hdr-icon">📁</div>
-  <div>
-    <div class="hdr-title">ระบบสารบัญ</div>
-    <div class="hdr-sub">โรงเรียนบ้านท่าชะอม · อัปโหลดและมอบหมายเอกสาร</div>
+  <a class="btn-back" href="../" title="กลับหน้าหลักระบบงาน">← หน้าหลัก</a>
+  <div class="hdr-brand">
+    <div class="hdr-icon">📁</div>
+    <div style="min-width:0">
+      <div class="hdr-title">ระบบสารบรรณ</div>
+      <div class="hdr-sub">โรงเรียนบ้านท่าชะอม · ลงรับหนังสือ &amp; มอบหมายงาน</div>
+    </div>
   </div>
-  <div id="lineQuotaBadge"></div>
+  <div id="lineQuotaBadge" class="quota-badge quota-ok hidden"></div>
 </header>
 
 <main>
-
-  <!-- API warning (hidden until API is unconfigured) -->
   <div class="api-warn" id="apiWarn">
-    ⚠️ ยังไม่ได้ตั้งค่า API — แก้ตัวแปร <code>API</code> ใน index.html ก่อนใช้งาน
+    ⚠️ เชื่อมต่อเซิร์ฟเวอร์ Google Apps Script ไม่สำเร็จชั่วคราว (อาจกำลังใช้รายชื่อจากแคชในเครื่อง)
   </div>
 
-  <!-- Step 1: File drop -->
-  <div class="step-label">ขั้นตอนที่ 1</div>
-  <div class="card">
-    <div id="dropZone">
-      <!-- Empty state -->
-      <div id="dzEmpty">
-        <div class="dz-icon">📄</div>
-        <div class="dz-text">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือก</div>
-        <div class="dz-hint">รองรับ PDF · Word (.docx) · รูปภาพ · ขนาดไม่เกิน 20 MB</div>
+  <!-- 2-Tab Navigation -->
+  <nav class="top-tabs" aria-label="เมนูหลักระบบสารบรรณ">
+    <button type="button" class="tab-btn active" id="tabBtnUpload" onclick="switchTab('upload')">
+      📤 ลงรับ &amp; มอบหมาย
+    </button>
+    <button type="button" class="tab-btn" id="tabBtnRegistry" onclick="switchTab('registry')">
+      📚 ทะเบียนรับ <span class="tab-pill" id="regTabBadge">0</span>
+    </button>
+  </nav>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TAB 1: UPLOAD & ASSIGN                                         -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section id="viewUpload">
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">1. แนบไฟล์เอกสาร</div>
+        <div class="sec-sub">ดึงเลขที่หนังสือ / ลงวันที่ / หน่วยงาน / เรื่อง อัตโนมัติ</div>
       </div>
-      <!-- Filled state -->
-      <div id="dzFilled" class="hidden">
-        <div class="file-row">
-          <span class="file-ico" id="fileIco">📄</span>
-          <div>
-            <div class="file-name" id="fileName">—</div>
-            <div class="file-meta" id="fileMeta">—</div>
-            <span class="file-change" id="changeBtn">เปลี่ยนไฟล์</span>
+
+      <div id="dropZone">
+        <div id="dzEmpty">
+          <div class="dz-icon">📄</div>
+          <div class="dz-text">ลากไฟล์มาวางที่นี่ หรือคลิกเพื่อเลือกไฟล์</div>
+          <div class="dz-hint">รองรับ PDF · Word (.docx) · รูปภาพ · ขนาดไม่เกิน 20 MB</div>
+        </div>
+        <div id="dzFilled" class="hidden">
+          <div class="file-row">
+            <span class="file-ico" id="fileIco">📄</span>
+            <div style="min-width:0;flex:1">
+              <div class="file-name" id="fileName">—</div>
+              <div class="file-meta" id="fileMeta">—</div>
+              <button type="button" class="file-change" id="changeBtn">เปลี่ยนไฟล์</button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-    <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg" class="hidden">
+      <input type="file" id="fileInput" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg" class="hidden">
 
-    <!-- ไฟล์แนบ (ถ้ามี) — โผล่มาหลังเลือกไฟล์หลักแล้วเท่านั้น -->
-    <div id="attachSection" class="hidden" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline)">
-      <div class="dz-text" style="margin-bottom:8px;font-weight:600">📎 ไฟล์แนบ (ถ้ามี)</div>
-      <div id="attachList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
-      <div id="attachDropZone" style="border:2px dashed var(--hairline);border-radius:var(--r-lg);padding:14px;text-align:center;cursor:pointer;color:var(--ink-muted);font-size:13px">
-        ➕ เพิ่มไฟล์แนบ (ลากมาวาง หรือคลิกเลือก — ได้มากกว่า 1 ไฟล์)
-      </div>
-      <input type="file" id="attachInput" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.xlsx,.xls" class="hidden" multiple>
-    </div>
-  </div>
-
-  <!-- Step 2: Form -->
-  <div class="step-label">ขั้นตอนที่ 2</div>
-  <div class="card">
-
-    <div class="field">
-      <label>ปีที่จัดเก็บ</label>
-      <div class="year-row">
-        <div class="radio-group">
-          <label class="radio-opt">
-            <input type="radio" name="yearType" value="ปีการศึกษา" checked>
-            ปีการศึกษา
-          </label>
-          <label class="radio-opt">
-            <input type="radio" name="yearType" value="ปีปฏิทิน">
-            ปีปฏิทิน
-          </label>
+      <!-- ไฟล์แนบ (ถ้ามี) -->
+      <div id="attachSection" class="hidden" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--hairline)">
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:8px">📎 ไฟล์แนบเพิ่มเติม (ถ้ามี)</div>
+        <div id="attachList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:8px"></div>
+        <div id="attachDropZone" style="border:2px dashed var(--hairline);border-radius:var(--r-md);padding:12px;text-align:center;cursor:pointer;color:var(--ink-muted);font-size:13px">
+          ➕ เพิ่มไฟล์แนบ (ลากมาวาง หรือคลิกเลือก — ได้มากกว่า 1 ไฟล์)
         </div>
-        <select id="yearSel"></select>
+        <input type="file" id="attachInput" accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,.xlsx,.xls" class="hidden" multiple>
       </div>
     </div>
 
-    <div class="field">
-      <label for="docTitle">
-        ชื่อเรื่อง
-        <span class="lbl-hint">(ดึงอัตโนมัติจากไฟล์ — แก้ไขได้)</span>
-      </label>
-      <input type="text" id="docTitle" placeholder="รอดึงหัวเรื่องจากไฟล์...">
-      <div class="extract-note" id="extractNote"></div>
-    </div>
-
-    <div class="field">
-      <label>มอบหมายถึง</label>
-      <div class="quick-sel">
-        <button type="button" class="quick-btn" onclick="quickSelect(-1)">เลือกทุกคน</button>
-        <button type="button" class="quick-btn" onclick="quickSelect(0)">ล้างทั้งหมด</button>
+    <div class="card">
+      <div class="sec-head">
+        <div class="sec-title">2. รายละเอียดหนังสือ &amp; ชั้นความเร็ว</div>
+        <div class="sec-sub" id="nextRecvPreview">เลขรับถัดไป: -</div>
       </div>
-      <div class="teacher-chips" id="teacherChips"></div>
-      <div class="sel-hint" id="selHint"></div>
+
+      <div class="field">
+        <span class="field-lbl">ชั้นความเร็ว</span>
+        <div class="urgency-row" id="urgencyRow">
+          <button type="button" class="urg-btn active" data-urg="normal" onclick="setUrgency('normal')">ปกติ</button>
+          <button type="button" class="urg-btn" data-urg="urgent" onclick="setUrgency('urgent')">⚡ ด่วน</button>
+          <button type="button" class="urg-btn" data-urg="very_urgent" onclick="setUrgency('very_urgent')">🔥 ด่วนมาก</button>
+          <button type="button" class="urg-btn" data-urg="most_urgent" onclick="setUrgency('most_urgent')">🚨 ด่วนที่สุด</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="docTitle">ชื่อเรื่อง <span class="lbl-hint">(ดึงอัตโนมัติ — แก้ไขได้)</span></label>
+        <input type="text" id="docTitle" placeholder="ระบุเรื่องหนังสือราชการ...">
+        <div class="extract-note" id="extractNote"></div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="field">
+          <label for="docNo">เลขที่หนังสือ (ที่) <span class="lbl-hint">(ถ้ามี)</span></label>
+          <input type="text" id="docNo" placeholder="เช่น ศธ 04041/ว1234">
+        </div>
+        <div class="field">
+          <label for="docDate">ลงวันที่ในหนังสือ</label>
+          <input type="text" id="docDate" placeholder="เช่น 16 ธันวาคม 2569">
+        </div>
+        <div class="field">
+          <label for="fromOrg">จากหน่วยงาน</label>
+          <input type="text" id="fromOrg" placeholder="เช่น สพป.ชัยนาท">
+        </div>
+        <div class="field">
+          <label for="dueDate">กำหนดส่ง/ดำเนินการ <span class="lbl-hint">(ถ้ามี)</span></label>
+          <input type="date" id="dueDate">
+        </div>
+        <div class="field meta-span-2">
+          <span class="field-lbl">ปีที่จัดเก็บโฟลเดอร์ Google Drive</span>
+          <div class="year-row">
+            <div class="radio-group">
+              <label class="radio-opt">
+                <input type="radio" name="yearType" value="ปีการศึกษา" checked>
+                ปีการศึกษา
+              </label>
+              <label class="radio-opt">
+                <input type="radio" name="yearType" value="ปีปฏิทิน">
+                ปีปฏิทิน
+              </label>
+            </div>
+            <select id="yearSel"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="field-lbl">3. มอบหมายถึง</span>
+        <div class="quick-sel">
+          <button type="button" class="quick-btn" onclick="quickSelect(-1)">👥 เลือกทุกคน</button>
+          <button type="button" class="quick-btn" onclick="quickSelect(0)">ล้างทั้งหมด</button>
+        </div>
+        <div class="teacher-chips" id="teacherChips">
+          <span class="chip-skeleton"></span>
+          <span class="chip-skeleton"></span>
+          <span class="chip-skeleton"></span>
+        </div>
+        <div class="sel-hint" id="selHint">ยังไม่ได้เลือก</div>
+      </div>
+
+      <div class="field">
+        <label for="noteField">การปฏิบัติ / หมายเหตุ <span class="lbl-hint">(แตะปุ่มลัดเพื่อเติมข้อความอัตโนมัติ)</span></label>
+        <div class="note-presets" id="notePresets">
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'เพื่อโปรดทราบ')">เพื่อโปรดทราบ</button>
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'เพื่อดำเนินการ')">เพื่อดำเนินการ</button>
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'เพื่อดำเนินการและรายงานผล')">ดำเนินการและรายงานผล</button>
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'เข้าร่วมประชุม/อบรม')">เข้าร่วมประชุม/อบรม</button>
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'ประชาสัมพันธ์')">ประชาสัมพันธ์</button>
+          <button type="button" class="note-chip" onclick="toggleNotePreset(this, 'ส่งข้อมูลตามกำหนด')">ส่งข้อมูลตามกำหนด</button>
+        </div>
+        <textarea id="noteField" placeholder="ข้อความเพิ่มเติมถึงผู้รับผิดชอบ..."></textarea>
+      </div>
+
+      <div id="resultArea"></div>
+      <div id="quotaWarn" class="hidden"></div>
+
+      <button id="submitBtn" disabled>
+        📤 ส่งเอกสารขึ้น Drive &amp; ลงทะเบียนรับ
+      </button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <!-- TAB 2: REGISTRY & TRACKING                                     -->
+  <!-- ══════════════════════════════════════════════════════════════ -->
+  <section id="viewRegistry" class="hidden">
+    <div class="kpi-strip">
+      <div class="kpi-card">
+        <div class="kpi-lbl">หนังสือรับทั้งหมด</div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">⏳ รอดำเนินการ</div>
+        <div class="kpi-val" id="kpiPending" style="color:var(--warn)">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">✅ ดำเนินการแล้ว</div>
+        <div class="kpi-val" id="kpiDone" style="color:var(--success-text)">0</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-lbl">🚨 ด่วน / มีกำหนดส่ง</div>
+        <div class="kpi-val" id="kpiUrgent" style="color:var(--error)">0</div>
+      </div>
     </div>
 
-    <div class="field">
-      <label for="noteField">
-        หมายเหตุ
-        <span class="lbl-hint">(ถ้ามี)</span>
-      </label>
-      <textarea id="noteField" placeholder="ข้อความเพิ่มเติมถึงครูคนนั้น..."></textarea>
+    <div class="card">
+      <div class="reg-toolbar">
+        <div>
+          <div class="sec-title">ทะเบียนคุมหนังสือรับ</div>
+          <div class="sec-sub">เก็บประวัติในเครื่องนี้ — ส่งออก CSV / สำรอง JSON / พิมพ์ A4 ได้ทันที</div>
+        </div>
+        <div class="reg-toolbar-group">
+          <button type="button" class="btn-pill brand" onclick="openManualModal()">＋ บันทึกย้อนหลัง</button>
+          <button type="button" class="btn-pill" onclick="exportRegistryCsv()">📊 ส่งออก CSV</button>
+          <button type="button" class="btn-pill" onclick="printRegistryA4()">🖨️ พิมพ์ A4</button>
+          <button type="button" class="btn-pill" onclick="exportRegistryJson()">💾 สำรอง</button>
+          <button type="button" class="btn-pill" onclick="document.getElementById('importJsonInput').click()">📥 นำเข้า</button>
+          <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+
+      <div class="reg-controls">
+        <input type="search" id="regSearch" placeholder="🔍 ค้นหาเรื่อง, ที่, หน่วยงาน, เลขรับ...">
+        <select id="regYear"><option value="all">ทุกปี</option></select>
+        <select id="regTeacher"><option value="all">ครูทุกคน</option></select>
+        <select id="regStatus">
+          <option value="all">ทุกสถานะ</option>
+          <option value="pending">⏳ รอดำเนินการ</option>
+          <option value="done">✅ ดำเนินการแล้ว</option>
+        </select>
+      </div>
+
+      <div id="regList" class="reg-list"></div>
     </div>
-
-    <div id="resultArea"></div>
-
-    <div id="quotaWarn" class="hidden"></div>
-
-    <button id="submitBtn" disabled>
-      ส่งเอกสาร &amp; แจ้ง LINE
-    </button>
-
-  </div>
-
+  </section>
 </main>
+
+<!-- Manual / Backlog Entry Modal -->
+<div id="manualModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="manualModalTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div class="modal-title" id="manualModalTitle">➕ บันทึกหนังสือรับย้อนหลัง / ลิงก์ Drive</div>
+      <button type="button" class="modal-close" onclick="closeManualModal()" aria-label="ปิด">✕</button>
+    </div>
+    <div class="field">
+      <label for="mTitle">ชื่อเรื่อง *</label>
+      <input type="text" id="mTitle" placeholder="ระบุเรื่องหนังสือ...">
+    </div>
+    <div class="meta-grid">
+      <div class="field">
+        <label for="mDocNo">เลขที่หนังสือ (ที่)</label>
+        <input type="text" id="mDocNo" placeholder="เช่น ศธ 04041/ว...">
+      </div>
+      <div class="field">
+        <label for="mDocDate">ลงวันที่ในหนังสือ</label>
+        <input type="text" id="mDocDate" placeholder="เช่น 16 ธ.ค. 2569">
+      </div>
+      <div class="field">
+        <label for="mFromOrg">จากหน่วยงาน</label>
+        <input type="text" id="mFromOrg" placeholder="เช่น สพป.ชัยนาท">
+      </div>
+      <div class="field">
+        <label for="mDueDate">กำหนดส่ง (ถ้ามี)</label>
+        <input type="date" id="mDueDate">
+      </div>
+      <div class="field">
+        <label for="mUrgency">ชั้นความเร็ว</label>
+        <select id="mUrgency">
+          <option value="normal">ปกติ</option>
+          <option value="urgent">⚡ ด่วน</option>
+          <option value="very_urgent">🔥 ด่วนมาก</option>
+          <option value="most_urgent">🚨 ด่วนที่สุด</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="mTeacher">มอบหมายถึง</label>
+        <input type="text" id="mTeacher" list="mTeacherList" placeholder="ชื่อครู หรือพิมพ์ ทุกคน">
+        <datalist id="mTeacherList"></datalist>
+      </div>
+    </div>
+    <div class="field">
+      <label for="mDriveUrl">ลิงก์ไฟล์/โฟลเดอร์ Google Drive (ถ้ามี)</label>
+      <input type="url" id="mDriveUrl" placeholder="https://drive.google.com/...">
+    </div>
+    <div class="field">
+      <label for="mNote">การปฏิบัติ / หมายเหตุ</label>
+      <textarea id="mNote" style="min-height:60px" placeholder="ระบุการปฏิบัติเพิ่มเติม..."></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button type="button" class="btn-pill" onclick="closeManualModal()">ยกเลิก</button>
+      <button type="button" class="btn-pill brand" onclick="saveManualRecord()">💾 บันทึกลงทะเบียนรับ</button>
+    </div>
+  </div>
+</div>
+
+<!-- Print A4 Official Register -->
+<section id="printRegisterSheet" aria-hidden="true"></section>
+
+<div id="toastBox" class="toast hidden"></div>
 
 <script>
 // ============================================================
-//  CONFIG — แก้ตรงนี้หลัง deploy Apps Script
+//  CONFIG — รักษา compatibility กับ GAS Web App เดิม 100%
 // ============================================================
 var API = 'https://script.google.com/macros/s/AKfycbxk97evO7s7bky1B4zGveNPgQxGnH5OrujR4P1SwlwwyVTlXq7IanA_2CQO6dqyMn1Rxg/exec';
-// ตัวอย่าง: 'https://script.google.com/macros/s/AKfy.../exec'
+var CACHE_TEACHERS_KEY = 'sarabun.teachers.cache.v1';
+var CACHE_QUOTA_KEY    = 'sarabun.quota.cache.v1';
+var REGISTRY_KEY       = 'sarabun.registry.v1';
 
 // ============================================================
 //  STATE
@@ -577,37 +1128,44 @@ var _file             = null;
 var _teachers         = [];
 var _selectedTeachers = [];
 var _mentionAll       = false;
+var _urgency          = 'normal';
+var _attachments      = [];
+var _attachIdSeq      = 0;
+var _pendingFolderId  = null;
+var _pendingUrl       = null;
+var _pdfWorkerReady   = false;
+var _registry         = [];
 
 // ============================================================
-//  INIT
+//  INIT (Fast First Paint + SWR Background Refresh)
 // ============================================================
 window.addEventListener('DOMContentLoaded', function() {
-  // Setup PDF.js worker
-  if (typeof pdfjsLib !== 'undefined') {
-    pdfjsLib.GlobalWorkerOptions.workerSrc =
-      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-  }
-
   setupDrop();
   setupAttachDrop();
   populateYears();
-  loadTeachers();
-  loadLineQuota();
-  setInterval(loadLineQuota, 5 * 60 * 1000); // refresh ทุก 5 นาที
+  loadRegistry();
+  updateNextRecvPreview();
+  renderRegistry();
 
-  // (F1) เตือนถ้ามีการอัปโหลดค้างจากรอบก่อน (ปิด/รีเฟรชหน้าตอนไฟล์แนบยังไม่ครบ)
-  // กู้ไฟล์แนบเดิมคืนไม่ได้ (browser ไม่ persist File object ข้าม reload) — แค่บอกให้รู้ตัว
-  // แทนปล่อยให้โฟลเดอร์ค้างเงียบๆ ไม่เข้าคิวแจ้ง LINE เลย
+  // Render cached teachers immediately (0ms), then refresh in background
+  hydrateTeachersFromCache();
+  loadTeachers();
+
+  // Render cached LINE quota immediately, stagger live fetch so teachers win cold start
+  hydrateQuotaFromCache();
+  setTimeout(loadLineQuota, 600);
+  setInterval(loadLineQuota, 5 * 60 * 1000);
+
+  // Restore warning if attachment upload was interrupted on reload
   var _pending = sessionStorage.getItem('sarabun_pending');
   if (_pending) {
     try {
       var p = JSON.parse(_pending);
       document.getElementById('resultArea').innerHTML =
-        '<div class="result error"><div class="r-icon">⚠️</div>' +
-        '<div class="r-title">มีการอัปโหลดค้างจากรอบก่อน: "' + esc(p.docTitle) + '"</div>' +
-        '<div class="r-err">ไฟล์หลักอัปโหลดสำเร็จแล้วแต่ไฟล์แนบยังไม่ครบ และยังไม่ได้แจ้ง LINE — ' +
-        'เปิดตรวจสอบที่ <a class="r-link" href="' + esc(p.url) + '" target="_blank">โฟลเดอร์นี้</a> ' +
-        'แล้วอัปโหลดใหม่ทั้งชุดถ้ายังไม่ครบ</div></div>';
+        '<div class="result error" style="text-align:left"><div class="r-head"><div class="r-icon">⚠️</div>' +
+        '<div><div class="r-title">มีการอัปโหลดค้างจากรอบก่อน: "' + esc(p.docTitle) + '"</div>' +
+        '<div class="r-sub">ไฟล์หลักขึ้น Drive แล้วแต่ไฟล์แนบยังไม่ครบ — ' +
+        '<a href="' + esc(p.url) + '" target="_blank" rel="noopener">เปิดตรวจสอบโฟลเดอร์</a> แล้วส่งใหม่อีกครั้ง</div></div></div></div>';
     } catch (e) {}
     sessionStorage.removeItem('sarabun_pending');
   }
@@ -620,16 +1178,55 @@ window.addEventListener('DOMContentLoaded', function() {
     clearFile();
   });
   document.getElementById('docTitle').addEventListener('input', refreshSubmit);
+  document.getElementById('noteField').addEventListener('input', syncNoteChipStates);
+  document.getElementById('yearSel').addEventListener('change', updateNextRecvPreview);
   document.getElementById('submitBtn').addEventListener('click', submitDoc);
+
+  // Registry filter bindings
+  ['regSearch', 'regYear', 'regTeacher', 'regStatus'].forEach(function(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(id === 'regSearch' ? 'input' : 'change', renderRegistry);
+  });
+
+  var impInput = document.getElementById('importJsonInput');
+  if (impInput) {
+    impInput.addEventListener('change', function() {
+      if (this.files && this.files[0]) handleImportJson(this.files[0]);
+      this.value = '';
+    });
+  }
 });
+
+// ============================================================
+//  TAB SWITCHER & TOAST
+// ============================================================
+function switchTab(tab) {
+  var isUpload = tab === 'upload';
+  document.getElementById('viewUpload').classList.toggle('hidden', !isUpload);
+  document.getElementById('viewRegistry').classList.toggle('hidden', isUpload);
+  document.getElementById('tabBtnUpload').classList.toggle('active', isUpload);
+  document.getElementById('tabBtnRegistry').classList.toggle('active', !isUpload);
+  if (!isUpload) renderRegistry();
+}
+
+var _toastTimer = null;
+function showToast(msg) {
+  var el = document.getElementById('toastBox');
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 2400);
+}
 
 // ============================================================
 //  YEAR SELECTOR
 // ============================================================
 function populateYears() {
   var sel      = document.getElementById('yearSel');
-  var thaiYear = new Date().getFullYear() + 543; // พ.ศ.
-  var BASE     = 2566; // ปีเริ่มต้นระบบ — เพิ่มปีใหม่อัตโนมัติทุกปีโดยไม่ต้องแก้โค้ด
+  var thaiYear = new Date().getFullYear() + 543;
+  var BASE     = 2566;
   for (var y = thaiYear + 1; y >= BASE; y--) {
     var opt = document.createElement('option');
     opt.value = y;
@@ -648,121 +1245,189 @@ function getYearType() {
 }
 
 function getYear() {
-  return document.getElementById('yearSel').value;
+  var el = document.getElementById('yearSel');
+  return el ? el.value : String(new Date().getFullYear() + 543);
+}
+
+function updateNextRecvPreview() {
+  var el = document.getElementById('nextRecvPreview');
+  if (!el || !window.SarabunUtils) return;
+  el.textContent = 'เลขรับถัดไป: ' + window.SarabunUtils.nextReceiveNo(_registry, getYear());
 }
 
 // ============================================================
-//  LINE QUOTA
+//  URGENCY & NOTE PRESETS
 // ============================================================
+function setUrgency(val) {
+  _urgency = val || 'normal';
+  document.querySelectorAll('#urgencyRow .urg-btn').forEach(function(btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-urg') === _urgency);
+  });
+}
+
+function toggleNotePreset(btn, phrase) {
+  var ta = document.getElementById('noteField');
+  if (!ta) return;
+  var cur = ta.value.trim();
+  var parts = cur ? cur.split(/\s*·\s*/).filter(Boolean) : [];
+  var idx = parts.indexOf(phrase);
+  if (idx >= 0) {
+    parts.splice(idx, 1);
+  } else {
+    parts.push(phrase);
+  }
+  ta.value = parts.join(' · ');
+  syncNoteChipStates();
+}
+
+function syncNoteChipStates() {
+  var val = (document.getElementById('noteField').value || '').trim();
+  document.querySelectorAll('#notePresets .note-chip').forEach(function(chip) {
+    var txt = chip.textContent.trim();
+    var m = chip.getAttribute('onclick').match(/'([^']+)'/);
+    var phrase = m ? m[1] : txt;
+    chip.classList.toggle('active', val.indexOf(phrase) >= 0);
+  });
+}
+
+// ============================================================
+//  LINE QUOTA (SWR + Compact Header Pill)
+// ============================================================
+function hydrateQuotaFromCache() {
+  try {
+    var raw = localStorage.getItem(CACHE_QUOTA_KEY);
+    if (!raw) return;
+    var cached = JSON.parse(raw);
+    if (cached && cached.data) applyLineQuota(cached.data);
+  } catch (e) {}
+}
+
 function loadLineQuota() {
   if (!API || API === 'YOUR_APPS_SCRIPT_URL') return;
   fetch(API + '?action=getLineQuota')
     .then(function(r) { return r.json(); })
     .then(function(res) {
-      var el = document.getElementById('lineQuotaBadge');
-      if (!el || !res.ok || res.remaining === null) return;
-      var rem = res.remaining, limit = res.limit;
-      var sendsLeft = (typeof res.sendsRemaining === 'number') ? res.sendsRemaining : null; // null ถ้าดึงจำนวนสมาชิกกลุ่มไม่ได้
-
-      // ใช้ sendsLeft (เหลือ ÷ จำนวนคนในกลุ่ม) เป็นตัวตัดสินสีหลัก ถ้ามี — ตัวเลขนี้คือ
-      // "ส่งสรุปตอนเย็นได้อีกกี่วัน" ที่ตรงกับความจริง ไม่ใช่ rem เฉยๆ ที่เข้าใจผิดได้ง่าย
-      var cls;
-      if (sendsLeft !== null) {
-        cls = sendsLeft > 10 ? 'quota-ok' : (sendsLeft > 3 ? 'quota-warn' : 'quota-low');
-      } else {
-        cls = rem > 100 ? 'quota-ok' : (rem > 30 ? 'quota-warn' : 'quota-low');
-      }
-      el.className = 'quota-badge ' + cls;
-
-      var sendsText = sendsLeft !== null
-        ? ' (ส่งสรุปได้อีก ~' + Math.max(sendsLeft, 0) + ' วัน — DM หา ผอ. คนเดียว)'
-        : '';
-      el.innerHTML = rem >= 0
-        ? '💬 LINE เหลือ ' + rem + ' / ' + limit + sendsText
-        : '🚫 LINE เกิน quota (' + Math.abs(rem) + ')';
-      el.title = 'ใช้ไปแล้ว ' + res.used + ' ครั้งเดือนนี้';
-
-      // warning ใกล้ปุ่ม submit — อิงจาก sendsLeft (จำนวนวันที่ส่งสรุปได้จริง) ถ้ามี
-      var warnEl = document.getElementById('quotaWarn');
-      if (warnEl) {
-        if (rem <= 0 || sendsLeft === 0) {
-          warnEl.className = 'warn-red';
-          warnEl.textContent = '🚫 LINE quota หมดแล้ว — เอกสารจะถูกบันทึกคิวไว้ แต่สรุปตอนเย็นส่งไม่ได้';
-        } else if (sendsLeft !== null && sendsLeft <= 3) {
-          warnEl.className = 'warn-red';
-          warnEl.textContent = '⚠️ ส่งสรุปตอนเย็นได้อีกแค่ ~' + sendsLeft + ' วัน (เหลือ ' + rem + ' credits)';
-        } else if (sendsLeft === null && rem <= 30) {
-          warnEl.className = 'warn-red';
-          warnEl.textContent = '⚠️ LINE เหลือ ' + rem + ' credits — ใกล้หมดแล้ว';
-        } else {
-          warnEl.className = 'hidden';
-          warnEl.textContent = '';
-        }
-      }
+      if (!res || !res.ok || res.remaining === null) return;
+      try { localStorage.setItem(CACHE_QUOTA_KEY, JSON.stringify({ t: Date.now(), data: res })); } catch (e) {}
+      applyLineQuota(res);
     })
-    .catch(function() { /* ไม่แสดงถ้า fetch ล้มเหลว */ });
+    .catch(function() {});
+}
+
+function applyLineQuota(res) {
+  var el = document.getElementById('lineQuotaBadge');
+  if (!el || !res || !res.ok || res.remaining === null) return;
+  var rem = res.remaining, limit = res.limit;
+  var sendsLeft = (typeof res.sendsRemaining === 'number') ? res.sendsRemaining : null;
+  var cls;
+  if (sendsLeft !== null) {
+    cls = sendsLeft > 10 ? 'quota-ok' : (sendsLeft > 3 ? 'quota-warn' : 'quota-low');
+  } else {
+    cls = rem > 100 ? 'quota-ok' : (rem > 30 ? 'quota-warn' : 'quota-low');
+  }
+  el.className = 'quota-badge ' + cls;
+  el.textContent = rem >= 0
+    ? ('💬 LINE ' + rem + '/' + limit)
+    : ('🚫 LINE เกินโควตา (' + Math.abs(rem) + ')');
+  el.title = 'ใช้ไปแล้ว ' + res.used + ' ครั้งเดือนนี้' +
+    (sendsLeft !== null ? (' · ส่งสรุปตอนเย็นหา ผอ. ได้อีก ~' + Math.max(sendsLeft, 0) + ' วัน') : '');
+
+  var warnEl = document.getElementById('quotaWarn');
+  if (warnEl) {
+    if (rem <= 0 || sendsLeft === 0) {
+      warnEl.className = 'warn-red';
+      warnEl.textContent = '🚫 LINE OA quota เดือนนี้หมดแล้ว — เอกสารยังอัปโหลดเข้า Drive และกดคัดลอกไปวางกลุ่ม LINE เองได้ฟรี 100%';
+    } else if (sendsLeft !== null && sendsLeft <= 3) {
+      warnEl.className = 'warn-orange';
+      warnEl.textContent = '⚠️ โควตาสรุปตอนเย็นเหลืออีก ~' + sendsLeft + ' วัน (แนะนำใช้ปุ่มคัดลอกแจ้งกลุ่ม LINE ทันที)';
+    } else if (sendsLeft === null && rem <= 30) {
+      warnEl.className = 'warn-orange';
+      warnEl.textContent = '⚠️ LINE OA เหลือ ' + rem + ' credits';
+    } else {
+      warnEl.className = 'hidden';
+      warnEl.textContent = '';
+    }
+  }
 }
 
 // ============================================================
-//  LOAD TEACHERS
+//  LOAD TEACHERS (SWR — Render 0ms from cache, preserve selection)
 // ============================================================
+function hydrateTeachersFromCache() {
+  try {
+    var raw = localStorage.getItem(CACHE_TEACHERS_KEY);
+    if (!raw) return false;
+    var cached = JSON.parse(raw);
+    if (cached && Array.isArray(cached.list) && cached.list.length) {
+      populateTeachers(cached.list);
+      return true;
+    }
+  } catch (e) {}
+  return false;
+}
+
 function loadTeachers() {
   if (API === 'YOUR_APPS_SCRIPT_URL') {
     document.getElementById('apiWarn').style.display = 'block';
-    // Fallback sample teachers
     populateTeachers([
       { name: 'ครูตัวอย่าง ก', lineDisplayName: 'TutorA', hasUserId: false },
-      { name: 'ครูตัวอย่าง ข', lineDisplayName: '',       hasUserId: false },
-      { name: 'ครูตัวอย่าง ค', lineDisplayName: '',       hasUserId: false },
+      { name: 'ครูตัวอย่าง ข', lineDisplayName: '', hasUserId: false }
     ]);
     return;
   }
   fetch(API)
     .then(function(r) { return r.json(); })
     .then(function(d) {
-      // รองรับทั้ง array of strings (เก่า) และ array of objects (ใหม่)
       var list = (d.teachers || []).map(function(t) {
         return typeof t === 'string' ? { name: t, lineDisplayName: '', hasUserId: false } : t;
       });
-      populateTeachers(list);
+      if (list.length) {
+        try { localStorage.setItem(CACHE_TEACHERS_KEY, JSON.stringify({ t: Date.now(), list: list })); } catch (e) {}
+        document.getElementById('apiWarn').style.display = 'none';
+        populateTeachers(list);
+      }
     })
     .catch(function() {
       document.getElementById('apiWarn').style.display = 'block';
-      populateTeachers([
-        { name: 'ครูตัวอย่าง ก', lineDisplayName: 'TutorA', hasUserId: false },
-        { name: 'ครูตัวอย่าง ข', lineDisplayName: '',       hasUserId: false },
-      ]);
+      if (!_teachers.length) {
+        populateTeachers([
+          { name: 'ครูตัวอย่าง ก', lineDisplayName: '', hasUserId: false },
+          { name: 'ครูตัวอย่าง ข', lineDisplayName: '', hasUserId: false }
+        ]);
+      }
     });
 }
 
 function populateTeachers(list) {
-  // _teachers เก็บ objects { name, lineDisplayName, hasUserId }
   _teachers = list;
   var container = document.getElementById('teacherChips');
+  if (!container) return;
   container.innerHTML = '';
+
+  // Keep selections that remain valid in fresh list
+  var validNames = list.map(function(t) { return t.name; });
+  _selectedTeachers = _selectedTeachers.filter(function(n) { return validNames.indexOf(n) >= 0; });
+
   list.forEach(function(t, idx) {
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 't-chip';
+    btn.className = 't-chip' + (_selectedTeachers.indexOf(t.name) >= 0 ? ' selected' : '');
     btn.dataset.idx = idx;
-
-    // แสดงชื่อ-นามสกุลจริงในระบบเสมอ (mention ใน LINE ใช้ชื่อ LINE อัตโนมัติผ่าน userId)
     btn.textContent = t.name;
-
-    // Tooltip แสดงสถานะ LINE mention
-    if (t.hasUserId) {
-      btn.title = t.name + '\n✅ มี userId — mention จะขึ้นสีฟ้าใน LINE';
-    } else {
-      btn.title = t.name + '\n⚠️ ยังไม่มี userId — mention จะไม่เป็นสีฟ้า';
-    }
-
+    btn.title = t.hasUserId
+      ? (t.name + '\n✅ มี LINE userId พร้อมรับแจ้งเตือน')
+      : (t.name + '\n⚠️ ยังไม่มี LINE userId');
     btn.addEventListener('click', function() { toggleTeacher(t.name, btn); });
     container.appendChild(btn);
   });
+
+  syncTeacherFilterOptions();
+  updateSelHint();
+  refreshSubmit();
 }
 
 function toggleTeacher(name, btn) {
-  _mentionAll = false;  // toggle รายคน → ยกเลิก @All
+  _mentionAll = false;
   var i = _selectedTeachers.indexOf(name);
   if (i >= 0) {
     _selectedTeachers.splice(i, 1);
@@ -777,13 +1442,15 @@ function toggleTeacher(name, btn) {
 
 function quickSelect(n) {
   _selectedTeachers = [];
-  _mentionAll = (n < 0);  // เลือกทุกคน → @All, ล้าง → false
-  document.querySelectorAll('.t-chip').forEach(function(c) { c.classList.remove('selected'); });
+  _mentionAll = (n < 0);
   var chips = document.querySelectorAll('.t-chip');
+  chips.forEach(function(c) { c.classList.remove('selected'); });
   var count = n < 0 ? chips.length : Math.min(n, chips.length);
   for (var i = 0; i < count; i++) {
-    _selectedTeachers.push(_teachers[i].name);
-    chips[i].classList.add('selected');
+    if (_teachers[i]) {
+      _selectedTeachers.push(_teachers[i].name);
+      chips[i].classList.add('selected');
+    }
   }
   updateSelHint();
   refreshSubmit();
@@ -791,19 +1458,18 @@ function quickSelect(n) {
 
 function updateSelHint() {
   var el = document.getElementById('selHint');
+  if (!el) return;
   var n = _selectedTeachers.length;
   if (n === 0) { el.textContent = 'ยังไม่ได้เลือก'; return; }
-  var prefix = _mentionAll ? '📢 @ทุกคนในกลุ่ม — ' : '';
+  var prefix = _mentionAll ? '📢 ทุกคนในโรงเรียน — ' : '';
   el.textContent = prefix + 'เลือกแล้ว ' + n + ' คน: ' + _selectedTeachers.join(', ');
 }
 
-
 // ============================================================
-//  DRAG & DROP
+//  DRAG & DROP & FILE HANDLING
 // ============================================================
 function setupDrop() {
   var zone = document.getElementById('dropZone');
-
   zone.addEventListener('click', function() {
     if (!_file) document.getElementById('fileInput').click();
   });
@@ -812,10 +1478,7 @@ function setupDrop() {
     zone.classList.add('over');
   });
   zone.addEventListener('dragleave', function(e) {
-    // ป้องกัน false-positive เมื่อ mouse เข้า child element
-    if (!zone.contains(e.relatedTarget)) {
-      zone.classList.remove('over');
-    }
+    if (!zone.contains(e.relatedTarget)) zone.classList.remove('over');
   });
   zone.addEventListener('drop', function(e) {
     e.preventDefault();
@@ -824,15 +1487,12 @@ function setupDrop() {
   });
 }
 
-// ============================================================
-//  FILE HANDLING
-// ============================================================
 var FILE_ICONS = {
   pdf: '📕', docx: '📘', doc: '📘',
   png: '🖼️', jpg: '🖼️', jpeg: '🖼️',
-  xlsx: '📊', xls: '📊',
+  xlsx: '📊', xls: '📊'
 };
-var MAX_SIZE = 20 * 1024 * 1024; // 20 MB
+var MAX_SIZE = 20 * 1024 * 1024;
 
 function handleFile(f) {
   if (f.size > MAX_SIZE) {
@@ -850,20 +1510,22 @@ function handleFile(f) {
   document.getElementById('dropZone').classList.add('filled');
   document.getElementById('attachSection').classList.remove('hidden');
 
-  // Reset title
   document.getElementById('docTitle').value = '';
+  document.getElementById('docNo').value    = '';
+  document.getElementById('docDate').value  = '';
+  document.getElementById('fromOrg').value  = '';
+  setUrgency('normal');
   clearResult();
   refreshSubmit();
 
-  // รูปภาพข้าม extraction — ใช้ชื่อไฟล์ทันที
-  var imgTypes = ['png','jpg','jpeg','gif','webp'];
+  var imgTypes = ['png', 'jpg', 'jpeg', 'gif', 'webp'];
   if (imgTypes.indexOf(ext) !== -1) {
     document.getElementById('docTitle').value = f.name.replace(/\.[^.]+$/, '');
-    setNote('warn', '⚠️ ไฟล์รูปภาพ — ไม่สามารถดึงหัวเรื่องได้ กรุณาพิมพ์เอง');
+    setNote('warn', '⚠️ ไฟล์รูปภาพ — ใช้ชื่อไฟล์แทน สามารถกรอก/แก้ไขข้อมูลด้านล่างได้');
     refreshSubmit();
   } else {
-    setNote('spin', '⏳ กำลังดึงหัวเรื่องจากไฟล์...');
-    extractTitle(f, ext);
+    setNote('', '⏳ กำลังอ่านข้อมูลหนังสือราชการ...');
+    extractDocumentMeta(f, ext);
   }
 }
 
@@ -874,28 +1536,28 @@ function clearFile() {
   document.getElementById('dzEmpty').classList.remove('hidden');
   document.getElementById('dzFilled').classList.add('hidden');
   document.getElementById('docTitle').value = '';
+  document.getElementById('docNo').value    = '';
+  document.getElementById('docDate').value  = '';
+  document.getElementById('fromOrg').value  = '';
+  document.getElementById('dueDate').value  = '';
+  setUrgency('normal');
   setNote('', '');
   clearResult();
-  // เปลี่ยนไฟล์หลัก = เอกสารใหม่ทั้งชุด เคลียร์ไฟล์แนบ + สถานะ pending upload เดิมทิ้งด้วย
   _attachments = [];
   renderAttachList();
   document.getElementById('attachSection').classList.add('hidden');
   _pendingFolderId = null;
   _pendingUrl = null;
-  sessionStorage.removeItem('sarabun_pending'); // (F1) ผู้ใช้เปลี่ยนไฟล์เอง = ยกเลิกของค้างเดิม
+  sessionStorage.removeItem('sarabun_pending');
   refreshSubmit();
 }
 
 // ============================================================
-//  ไฟล์แนบ (หลายไฟล์)
+//  ATTACHMENTS
 // ============================================================
-var _attachments = []; // [{file, id}]
-var _attachIdSeq = 0;
-
 function setupAttachDrop() {
-  var zone = document.getElementById('attachDropZone');
+  var zone  = document.getElementById('attachDropZone');
   var input = document.getElementById('attachInput');
-
   zone.addEventListener('click', function() { input.click(); });
   input.addEventListener('change', function() {
     Array.prototype.forEach.call(input.files, addAttachment);
@@ -933,67 +1595,114 @@ function renderAttachList() {
   var el = document.getElementById('attachList');
   el.innerHTML = _attachments.map(function(a) {
     var ext = getExt(a.file.name);
-    return '<div class="file-row" style="border:1px solid var(--hairline);border-radius:var(--r-lg);padding:8px 12px">' +
-      '<span class="file-ico" style="font-size:22px">' + (FILE_ICONS[ext] || '📄') + '</span>' +
+    return '<div class="file-row" style="border:1px solid var(--hairline);border-radius:var(--r-md);padding:8px 12px">' +
+      '<span class="file-ico" style="font-size:20px">' + (FILE_ICONS[ext] || '📄') + '</span>' +
       '<div style="flex:1;min-width:0">' +
         '<div class="file-name" style="font-size:13px">' + esc(a.file.name) + '</div>' +
         '<div class="file-meta">' + fmtSize(a.file.size) + '</div>' +
       '</div>' +
-      '<span onclick="removeAttachment(' + a.id + ')" style="cursor:pointer;color:var(--ink-faint);font-size:18px;padding:0 4px" title="ลบไฟล์แนบ">✕</span>' +
+      '<button type="button" onclick="removeAttachment(' + a.id + ')" style="background:none;border:none;cursor:pointer;color:var(--ink-faint);font-size:18px;padding:0 6px" title="ลบไฟล์แนบ">✕</button>' +
     '</div>';
   }).join('');
 }
 
-function getExt(name) {
-  return (name.split('.').pop() || '').toLowerCase();
-}
-
+function getExt(name) { return (name.split('.').pop() || '').toLowerCase(); }
 function fmtSize(b) {
-  if (b < 1024)      return b + ' B';
-  if (b < 1048576)   return (b / 1024).toFixed(1) + ' KB';
+  if (b < 1024)    return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
   return (b / 1048576).toFixed(1) + ' MB';
 }
 
 // ============================================================
-//  TITLE EXTRACTION
+//  SMART OFFICIAL DOCUMENT EXTRACTOR
 // ============================================================
-async function extractTitle(f, ext) {
+function ensurePdfWorker() {
+  if (_pdfWorkerReady || typeof pdfjsLib === 'undefined') return;
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  _pdfWorkerReady = true;
+}
+
+async function waitForLib(name, maxMs) {
+  var start = Date.now();
+  while (typeof window[name] === 'undefined' && Date.now() - start < (maxMs || 4000)) {
+    await new Promise(function(r) { setTimeout(r, 80); });
+  }
+  return typeof window[name] !== 'undefined';
+}
+
+async function extractDocumentMeta(f, ext) {
   try {
     var text = '';
     if (ext === 'pdf') {
+      await waitForLib('pdfjsLib', 4000);
       text = await readPdf(f);
     } else if (ext === 'docx' || ext === 'doc') {
+      await waitForLib('mammoth', 4000);
       text = await readDocx(f);
     }
 
-    var title = findThaiTitle(text);
-    if (title) {
-      document.getElementById('docTitle').value = title;
-      setNote('ok', '✅ ดึงหัวเรื่องสำเร็จ — แก้ไขได้');
+    var parsed = window.SarabunUtils.parseThaiOfficialDoc(text, f.name);
+    document.getElementById('docTitle').value = parsed.title || f.name.replace(/\.[^.]+$/, '');
+    if (parsed.docNo)   document.getElementById('docNo').value = parsed.docNo;
+    if (parsed.docDate) document.getElementById('docDate').value = parsed.docDate;
+    if (parsed.fromOrg) document.getElementById('fromOrg').value = parsed.fromOrg;
+    setUrgency(parsed.urgency || 'normal');
+
+    if (parsed.titleMatched || parsed.extractedFields >= 2) {
+      var foundParts = [];
+      if (parsed.titleMatched) foundParts.push('เรื่อง');
+      if (parsed.docNo)   foundParts.push('ที่');
+      if (parsed.docDate) foundParts.push('ลงวันที่');
+      if (parsed.fromOrg) foundParts.push('จาก');
+      if (parsed.urgency !== 'normal') foundParts.push('ชั้นความเร็ว');
+      setNote('ok', '✅ ดึงข้อมูลสำเร็จ (' + foundParts.join(', ') + ') — ตรวจสอบและแก้ไขได้');
     } else {
-      // Fallback: filename without extension
-      var fallback = f.name.replace(/\.[^.]+$/, '');
-      document.getElementById('docTitle').value = fallback;
-      setNote('warn', '⚠️ ไม่พบ "เรื่อง" ในไฟล์ — ใช้ชื่อไฟล์แทน แก้ไขได้');
+      setNote('warn', '⚠️ ไม่พบหัวเรื่องในไฟล์ (อาจเป็น PDF สแกน) — ใช้ชื่อไฟล์แทน แก้ไขได้');
     }
   } catch (err) {
-    var fallback = f.name.replace(/\.[^.]+$/, '');
-    document.getElementById('docTitle').value = fallback;
-    setNote('warn', '⚠️ ดึงข้อความไม่สำเร็จ — ใช้ชื่อไฟล์แทน แก้ไขได้');
+    document.getElementById('docTitle').value = f.name.replace(/\.[^.]+$/, '');
+    setNote('warn', '⚠️ อ่านข้อความจากไฟล์ไม่สำเร็จ — ใช้ชื่อไฟล์แทน แก้ไขได้');
   }
   refreshSubmit();
 }
 
 async function readPdf(f) {
   if (typeof pdfjsLib === 'undefined') return '';
+  ensurePdfWorker();
   var ab = await f.arrayBuffer();
   var pdf = await pdfjsLib.getDocument({ data: ab }).promise;
   var out = '';
-  var pages = Math.min(pdf.numPages, 3); // อ่านแค่ 3 หน้าแรก
+  var pages = Math.min(pdf.numPages, 3);
   for (var i = 1; i <= pages; i++) {
     var page = await pdf.getPage(i);
-    var ct   = await page.getTextContent();
-    out += ct.items.map(function(it) { return it.str; }).join(' ') + '\n';
+    var ct = await page.getTextContent();
+    var lines = [];
+    var curLine = '';
+    var lastY = null;
+    ct.items.forEach(function(it) {
+      var y = it.transform ? Math.round(it.transform[5]) : lastY;
+      if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+        if (curLine.trim()) lines.push(curLine.trim());
+        curLine = it.str || '';
+      } else {
+        var chunk = it.str || '';
+        // Do not insert space before Thai combining marks or when current ends with slash
+        if (curLine && chunk && !/^[\u0E31\u0E33-\u0E3A\u0E47-\u0E4E\s/]/.test(chunk) && !/\s$/.test(curLine)) {
+          curLine += ' ';
+        }
+        curLine += chunk;
+      }
+      if (it.hasEOL && curLine.trim()) {
+        lines.push(curLine.trim());
+        curLine = '';
+        lastY = null;
+      } else {
+        lastY = y;
+      }
+    });
+    if (curLine.trim()) lines.push(curLine.trim());
+    out += lines.join('\n') + '\n';
   }
   return out;
 }
@@ -1005,22 +1714,6 @@ async function readDocx(f) {
   return res.value || '';
 }
 
-function findThaiTitle(text) {
-  // รูปแบบหนังสือราชการไทย: "เรื่อง ..." หรือ "เรื่อง: ..."
-  var patterns = [
-    /เรื่อง\s*[:：]\s*([^\n\r]{3,120})/,
-    /เรื่อง\s{1,4}([^\n\r]{3,120})/,
-  ];
-  for (var i = 0; i < patterns.length; i++) {
-    var m = text.match(patterns[i]);
-    if (m && m[1]) {
-      var t = m[1].trim();
-      if (t.length >= 3) return t;
-    }
-  }
-  return '';
-}
-
 function setNote(cls, msg) {
   var el = document.getElementById('extractNote');
   el.textContent = msg;
@@ -1028,7 +1721,7 @@ function setNote(cls, msg) {
 }
 
 // ============================================================
-//  SUBMIT
+//  SUBMIT TO GOOGLE DRIVE + REGISTER LOCALLY
 // ============================================================
 function refreshSubmit() {
   var ok = _file &&
@@ -1041,30 +1734,57 @@ function clearResult() {
   document.getElementById('resultArea').innerHTML = '';
 }
 
-// ถ้าไม่ null = ไฟล์หลักอัปโหลดสำเร็จแล้ว (รอบก่อนไฟล์แนบพลาดบางไฟล์) — retry ต้องใช้ folder เดิม ห้ามอัปโหลดไฟล์หลักซ้ำ
-var _pendingFolderId = null;
-var _pendingUrl = null;
+function gatherDraftMeta(driveUrl, isFolder) {
+  var year = getYear();
+  var title = document.getElementById('docTitle').value.trim();
+  var docNo = document.getElementById('docNo').value.trim();
+  var docDate = document.getElementById('docDate').value.trim();
+  var fromOrg = document.getElementById('fromOrg').value.trim();
+  var dueDate = document.getElementById('dueDate').value.trim();
+  var rawNote = document.getElementById('noteField').value.trim();
+  var teachers = _selectedTeachers.slice();
+  return {
+    id: 'sarabun_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    recvNo: window.SarabunUtils.nextReceiveNo(_registry, year),
+    recvDate: window.SarabunUtils.todayIsoLocal(),
+    yearType: getYearType(),
+    year: year,
+    docNo: docNo,
+    docDate: docDate,
+    fromOrg: fromOrg,
+    title: title,
+    urgency: _urgency,
+    teachers: teachers,
+    mentionAll: _mentionAll,
+    dueDate: dueDate,
+    note: rawNote,
+    status: 'pending',
+    driveUrl: driveUrl || '',
+    isFolder: !!isFolder
+  };
+}
 
 async function submitDoc() {
-  var title   = document.getElementById('docTitle').value.trim();
-  var note    = document.getElementById('noteField').value.trim();
-  var teachers = _selectedTeachers.slice(); // copy
+  var title    = document.getElementById('docTitle').value.trim();
+  var teachers = _selectedTeachers.slice();
   if (!_file || !title || teachers.length === 0) return;
 
   var btn = document.getElementById('submitBtn');
   btn.disabled = true;
   clearResult();
 
+  var draftMeta = gatherDraftMeta('', false);
+  var gasNote = window.SarabunUtils.composeGasNote(draftMeta);
+
   try {
     var hasAttachments = _attachments.length > 0;
     var folderId, driveUrl;
 
     if (_pendingFolderId) {
-      // resume: ไฟล์หลักอัปโหลดสำเร็จแล้วจากรอบก่อน แค่ไฟล์แนบบางไฟล์พลาด
       folderId = _pendingFolderId;
       driveUrl = _pendingUrl;
     } else {
-      btn.innerHTML = '<span class="spin-ring"></span>กำลังอัปโหลด...';
+      btn.innerHTML = '<span class="spin-ring"></span>กำลังอัปโหลดขึ้น Drive...';
       var b64      = await toBase64(_file);
       var ext      = getExt(_file.name);
       var safeName = title.replace(/[/\\?%*:|"<>\r\n]/g, '_') + (ext ? '.' + ext : '');
@@ -1079,24 +1799,25 @@ async function submitDoc() {
           docTitle:       title,
           teacherNames:   teachers,
           mentionAll:     _mentionAll,
-          note:           note,
-          yearType:       getYearType(),
-          year:           getYear(),
-          hasAttachments: hasAttachments,
+          note:           gasNote,
+          yearType:       draftMeta.yearType,
+          year:           draftMeta.year,
+          hasAttachments: hasAttachments
         })
       }).then(function(r) { return r.json(); });
 
       if (!data.ok) {
         showError(data.error || 'เกิดข้อผิดพลาด กรุณาลองใหม่');
-        btn.disabled = false; btn.innerHTML = 'ส่งเอกสาร &amp; แจ้ง LINE';
+        btn.disabled = false; btn.innerHTML = '📤 ส่งเอกสารขึ้น Drive &amp; ลงทะเบียนรับ';
         return;
       }
 
       if (!hasAttachments) {
-        // ไม่มีไฟล์แนบ — พฤติกรรมเดิม 100% (uploadDoc ส่ง LINE ให้แล้วในคราวเดียว)
-        showSuccess(teachers, data.url, data.lineOk !== false);
+        var savedRec = saveRegistryFromUpload(draftMeta, data.url, false);
+        showSuccess(savedRec, data.lineOk !== false);
         setTimeout(loadLineQuota, 3000);
-        btn.disabled = false; btn.innerHTML = 'ส่งเอกสาร &amp; แจ้ง LINE'; refreshSubmit();
+        btn.disabled = false; btn.innerHTML = '📤 ส่งเอกสารขึ้น Drive &amp; ลงทะเบียนรับ';
+        refreshSubmit();
         return;
       }
 
@@ -1104,27 +1825,23 @@ async function submitDoc() {
       driveUrl = data.url;
       _pendingFolderId = folderId;
       _pendingUrl = driveUrl;
-      // กันเอกสารหายเงียบถ้าปิด/รีเฟรชหน้าระหว่างอัปโหลดไฟล์แนบ (F1) — เก็บพอให้เตือนได้
-      // ตอนเปิดหน้าใหม่ ไม่ได้เก็บเพื่อ "resume" จริง (browser คืน File object เดิมไม่ได้)
       sessionStorage.setItem('sarabun_pending', JSON.stringify({ docTitle: title, url: driveUrl, folderId: folderId }));
     }
 
-    // มีไฟล์แนบ — อัปโหลดทีละไฟล์ก่อน (ยังไม่แจ้ง LINE จนกว่าจะครบ กันครูเห็นโฟลเดอร์ที่ไฟล์แนบยังมาไม่ครบ)
     for (var i = 0; i < _attachments.length; i++) {
       btn.innerHTML = '<span class="spin-ring"></span>กำลังแนบไฟล์ (' + (i + 1) + '/' + _attachments.length + ')...';
       var att = _attachments[i];
       var attOk = await uploadOneAttachment(att, folderId);
       if (!attOk) {
-        _attachments = _attachments.slice(i); // เหลือแต่ไฟล์ที่ยังไม่สำเร็จ กันอัปโหลดซ้ำตอนกดใหม่
+        _attachments = _attachments.slice(i);
         renderAttachList();
-        showError('แนบไฟล์ "' + att.file.name + '" ไม่สำเร็จ — ไฟล์หลักอัปโหลดสำเร็จแล้ว กด "ส่งเอกสาร" อีกครั้งเพื่อลองไฟล์แนบที่เหลือ (ไม่ต้องเลือกไฟล์หลักใหม่)');
-        btn.disabled = false; btn.innerHTML = 'ส่งเอกสาร &amp; แจ้ง LINE';
+        showError('แนบไฟล์ "' + att.file.name + '" ไม่สำเร็จ — ไฟล์หลักอัปโหลดสำเร็จแล้ว กดส่งอีกครั้งเพื่อแนบไฟล์ที่เหลือ');
+        btn.disabled = false; btn.innerHTML = '📤 ส่งเอกสารขึ้น Drive &amp; ลงทะเบียนรับ';
         return;
       }
     }
 
-    // ไฟล์แนบครบทุกไฟล์แล้ว — ค่อยแจ้ง LINE
-    btn.innerHTML = '<span class="spin-ring"></span>กำลังแจ้ง LINE...';
+    btn.innerHTML = '<span class="spin-ring"></span>กำลังลงคิวแจ้ง LINE...';
     var notifyRes = await fetch(API, {
       method: 'POST',
       body: JSON.stringify({
@@ -1133,23 +1850,24 @@ async function submitDoc() {
         url:          driveUrl,
         teacherNames: teachers,
         mentionAll:   _mentionAll,
-        note:         note,
+        note:         gasNote
       })
     }).then(function(r) { return r.json(); });
 
-    showSuccess(teachers, driveUrl, notifyRes.ok && notifyRes.lineOk !== false, true);
+    var savedFolderRec = saveRegistryFromUpload(draftMeta, driveUrl, true);
+    showSuccess(savedFolderRec, notifyRes.ok && notifyRes.lineOk !== false);
     setTimeout(loadLineQuota, 3000);
     _attachments = [];
     renderAttachList();
     _pendingFolderId = null;
     _pendingUrl = null;
-    sessionStorage.removeItem('sarabun_pending'); // (F1) แจ้ง LINE สำเร็จแล้ว ไม่ค้างอีกต่อไป
+    sessionStorage.removeItem('sarabun_pending');
   } catch (err) {
     showError('ไม่สามารถเชื่อมต่อได้: ' + err.message);
   }
 
   btn.disabled = false;
-  btn.innerHTML = 'ส่งเอกสาร &amp; แจ้ง LINE';
+  btn.innerHTML = '📤 ส่งเอกสารขึ้น Drive &amp; ลงทะเบียนรับ';
   refreshSubmit();
 }
 
@@ -1162,7 +1880,7 @@ function uploadOneAttachment(att, folderId) {
         folderId:   folderId,
         fileBase64: b64,
         fileName:   att.file.name,
-        mimeType:   att.file.type || 'application/octet-stream',
+        mimeType:   att.file.type || 'application/octet-stream'
       })
     }).then(function(r) { return r.json(); }).then(function(r) { return !!r.ok; });
   }).catch(function() { return false; });
@@ -1172,7 +1890,6 @@ function toBase64(f) {
   return new Promise(function(resolve, reject) {
     var rd = new FileReader();
     rd.onload = function() {
-      // ใช้ indexOf แทน split เพื่อรองรับ data URL ที่มี ',' ในส่วน header
       var comma = rd.result.indexOf(',');
       resolve(rd.result.slice(comma + 1));
     };
@@ -1181,29 +1898,65 @@ function toBase64(f) {
   });
 }
 
-function showSuccess(teachers, url, lineOk, isFolder) {
-  var nameStr = teachers.length === 1
-    ? teachers[0]
-    : teachers.slice(0, -1).join(', ') + ' และ ' + teachers[teachers.length - 1];
-  var cls   = lineOk ? 'success' : 'error';
-  var icon  = lineOk ? '✅' : '⚠️';
-  var title = lineOk
-    ? 'อัปโหลดสำเร็จ — บันทึกคิวแจ้ง ' + esc(nameStr) + ' แล้ว (สรุปส่ง LINE รวมตอน 16:00)'
-    : 'อัปโหลดไฟล์สำเร็จ แต่บันทึกคิวแจ้งไม่สำเร็จ — กรุณาแจ้งครูด้วยตนเอง';
-  var linkText = isFolder ? '🔗 เปิดโฟลเดอร์บน Google Drive' : '🔗 เปิดไฟล์บน Google Drive';
+function saveRegistryFromUpload(meta, driveUrl, isFolder) {
+  var rec = Object.assign({}, meta, {
+    driveUrl: driveUrl || '',
+    isFolder: !!isFolder
+  });
+  _registry = window.SarabunUtils.upsertRegistryRecord(_registry, rec);
+  persistRegistry();
+  renderRegistry();
+  updateNextRecvPreview();
+  return rec;
+}
+
+var _lastSuccessMsg = '';
+function showSuccess(record, lineOk) {
+  var shareText = window.SarabunUtils.buildLineShareMessage(record);
+  _lastSuccessMsg = shareText;
+  var canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+  var linkText = record.isFolder ? '🔗 เปิดโฟลเดอร์ Drive' : '🔗 เปิดไฟล์ Drive';
+  var queueStatus = lineOk
+    ? 'ลงทะเบียนรับที่ ' + esc(record.recvNo) + ' และเข้าคิวสรุปส่ง LINE ตอน 16:00 แล้ว'
+    : 'อัปโหลดขึ้น Drive และลงทะเบียนรับที่ ' + esc(record.recvNo) + ' แล้ว (คิว LINE OA ขัดข้อง — ใช้ปุ่มคัดลอกด้านล่างแจ้งครูได้ทันที)';
+
   document.getElementById('resultArea').innerHTML =
-    '<div class="result ' + cls + '">' +
-      '<div class="r-icon">' + icon + '</div>' +
-      '<div class="r-title">' + esc(title) + '</div>' +
-      '<a class="r-link" href="' + esc(url) + '" target="_blank">' + linkText + '</a>' +
-      '<br><button class="btn-reset" id="btnReset">ส่งเอกสารอีกชิ้น</button>' +
+    '<div class="result success">' +
+      '<div class="r-head">' +
+        '<div class="r-icon">' + (lineOk ? '✅' : '⚠️') + '</div>' +
+        '<div>' +
+          '<div class="r-title">บันทึกเอกสารสำเร็จ · เลขรับ ' + esc(record.recvNo) + '</div>' +
+          '<div class="r-sub">' + queueStatus + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="line-preview">' + esc(shareText) + '</div>' +
+      '<div class="r-actions">' +
+        '<button type="button" class="btn-pill primary" id="btnCopyLastLine">📋 คัดลอกแจ้งกลุ่ม LINE ทันที (0 เครดิต)</button>' +
+        (canShare ? '<button type="button" class="btn-pill" id="btnShareLastLine">📲 แชร์</button>' : '') +
+        (record.driveUrl ? '<a class="btn-pill" href="' + esc(record.driveUrl) + '" target="_blank" rel="noopener">' + linkText + '</a>' : '') +
+        '<button type="button" class="btn-pill" id="btnViewReg">📚 ดูในทะเบียน</button>' +
+        '<button type="button" class="btn-pill" id="btnReset">➕ ส่งฉบับถัดไป</button>' +
+      '</div>' +
     '</div>';
+
+  document.getElementById('btnCopyLastLine').addEventListener('click', function() {
+    copyText(_lastSuccessMsg, 'คัดลอกข้อความแจ้ง LINE แล้ว — กดวางในกลุ่ม LINE ได้เลย');
+  });
+  var shareBtn = document.getElementById('btnShareLastLine');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function() {
+      navigator.share({ title: record.title, text: _lastSuccessMsg }).catch(function() {});
+    });
+  }
+  document.getElementById('btnViewReg').addEventListener('click', function() { switchTab('registry'); });
   document.getElementById('btnReset').addEventListener('click', function() {
     clearFile();
     document.getElementById('noteField').value = '';
+    syncNoteChipStates();
     _selectedTeachers = [];
+    _mentionAll = false;
     document.querySelectorAll('.t-chip').forEach(function(c) { c.classList.remove('selected'); });
-    document.getElementById('selHint').textContent = '';
+    updateSelHint();
     refreshSubmit();
   });
 }
@@ -1212,25 +1965,371 @@ function showError(msg) {
   document.getElementById('resultArea').innerHTML =
     '<div class="result error">' +
       '<div class="r-icon">❌</div>' +
-      '<div class="r-title">เกิดข้อผิดพลาด</div>' +
+      '<div class="r-title" style="margin-top:4px">เกิดข้อผิดพลาด</div>' +
       '<div class="r-err">' + esc(msg) + '</div>' +
     '</div>';
 }
 
+// ============================================================
+//  REGISTRY STORAGE, RENDER, FILTER, EXPORT, PRINT
+// ============================================================
+function loadRegistry() {
+  try {
+    var raw = localStorage.getItem(REGISTRY_KEY);
+    var parsed = raw ? JSON.parse(raw) : [];
+    _registry = Array.isArray(parsed) ? parsed : [];
+  } catch (e) {
+    _registry = [];
+  }
+}
+
+function persistRegistry() {
+  try {
+    localStorage.setItem(REGISTRY_KEY, JSON.stringify(_registry));
+  } catch (e) {
+    showToast('พื้นที่จัดเก็บในเบราว์เซอร์เต็ม กรุณาส่งออก/สำรองข้อมูล');
+  }
+}
+
+function syncTeacherFilterOptions() {
+  var sel = document.getElementById('regTeacher');
+  var dl  = document.getElementById('mTeacherList');
+  var namesMap = {};
+  _teachers.forEach(function(t) { if (t && t.name) namesMap[t.name] = true; });
+  _registry.forEach(function(r) {
+    (Array.isArray(r.teachers) ? r.teachers : []).forEach(function(n) { if (n) namesMap[n] = true; });
+  });
+  var names = Object.keys(namesMap).sort(function(a, b) { return a.localeCompare(b, 'th'); });
+
+  if (sel) {
+    var prev = sel.value || 'all';
+    sel.innerHTML = '<option value="all">ครูทุกคน</option>' +
+      names.map(function(n) { return '<option value="' + esc(n) + '">' + esc(n) + '</option>'; }).join('');
+    if (names.indexOf(prev) >= 0) sel.value = prev;
+  }
+  if (dl) {
+    dl.innerHTML = '<option value="ทุกคนในโรงเรียน">' +
+      names.map(function(n) { return '<option value="' + esc(n) + '">'; }).join('');
+  }
+}
+
+function syncYearFilterOptions() {
+  var sel = document.getElementById('regYear');
+  if (!sel) return;
+  var prev = sel.value || 'all';
+  var yMap = {};
+  _registry.forEach(function(r) { if (r && r.year) yMap[String(r.year)] = true; });
+  var curY = getYear();
+  if (curY) yMap[String(curY)] = true;
+  var years = Object.keys(yMap).sort().reverse();
+  sel.innerHTML = '<option value="all">ทุกปี</option>' +
+    years.map(function(y) { return '<option value="' + esc(y) + '">ปี ' + esc(y) + '</option>'; }).join('');
+  if (yMap[prev]) sel.value = prev;
+}
+
+function getFilteredRegistry() {
+  return window.SarabunUtils.filterRegistryRecords(_registry, {
+    q: document.getElementById('regSearch') ? document.getElementById('regSearch').value : '',
+    year: document.getElementById('regYear') ? document.getElementById('regYear').value : 'all',
+    teacher: document.getElementById('regTeacher') ? document.getElementById('regTeacher').value : 'all',
+    status: document.getElementById('regStatus') ? document.getElementById('regStatus').value : 'all'
+  });
+}
+
+function renderRegistry() {
+  syncYearFilterOptions();
+  syncTeacherFilterOptions();
+
+  var pendingCount = 0, doneCount = 0, urgentCount = 0;
+  _registry.forEach(function(r) {
+    if (r.status === 'done') doneCount++;
+    else pendingCount++;
+    if ((r.urgency && r.urgency !== 'normal') || r.dueDate) urgentCount++;
+  });
+
+  document.getElementById('regTabBadge').textContent = pendingCount > 0 ? ('รอ ' + pendingCount) : String(_registry.length);
+  document.getElementById('kpiTotal').textContent   = _registry.length;
+  document.getElementById('kpiPending').textContent = pendingCount;
+  document.getElementById('kpiDone').textContent    = doneCount;
+  document.getElementById('kpiUrgent').textContent  = urgentCount;
+
+  var list = getFilteredRegistry();
+  var box = document.getElementById('regList');
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-state">' +
+      '<div style="font-size:32px;margin-bottom:6px">📚</div>' +
+      '<div style="font-weight:700;margin-bottom:4px">ยังไม่มีรายการหนังสือรับที่ตรงกับตัวกรอง</div>' +
+      '<div style="font-size:13px">เมื่อส่งเอกสารในแท็บแรก ระบบจะลงทะเบียนรับให้อัตโนมัติ หรือกด "➕ บันทึกย้อนหลัง" ด้านบนครับ</div>' +
+      '</div>';
+    return;
+  }
+
+  var today = window.SarabunUtils.todayIsoLocal();
+  box.innerHTML = list.map(function(r) {
+    var isDone = r.status === 'done';
+    var urg = window.SarabunUtils.getUrgencyMeta(r.urgency);
+    var urgBadge = urg.key !== 'normal'
+      ? '<span class="badge badge-urg-' + urg.key + '">' + esc(urg.badge) + '</span>'
+      : '';
+    var overdue = !isDone && r.dueDate && r.dueDate < today;
+    var dueBadge = r.dueDate
+      ? '<span class="badge ' + (overdue ? 'badge-overdue' : 'badge-recv') + '">⏰ ' + (overdue ? 'เกินกำหนด ' : 'ส่ง ') + esc(window.SarabunUtils.formatThaiDateShort(r.dueDate)) + '</span>'
+      : '';
+    var teacherTxt = window.SarabunUtils.formatTeacherListText(r.teachers, r.mentionAll);
+
+    var metaItems = [];
+    if (r.docNo)   metaItems.push('<span>ที่: <b>' + esc(r.docNo) + '</b></span>');
+    if (r.docDate) metaItems.push('<span>ลว. ' + esc(r.docDate) + '</span>');
+    if (r.fromOrg) metaItems.push('<span>จาก: ' + esc(r.fromOrg) + '</span>');
+    metaItems.push('<span>👤 มอบหมาย: <b>' + esc(teacherTxt) + '</b></span>');
+
+    return '<article class="reg-item ' + (isDone ? 'is-done ' : '') + 'urg-' + esc(urg.key) + '">' +
+      '<div class="reg-top">' +
+        '<div class="reg-badges">' +
+          '<span class="badge badge-recv">รับที่ ' + esc(r.recvNo || '-') + '</span>' +
+          '<span class="badge ' + (isDone ? 'badge-done' : 'badge-pending') + '">' + (isDone ? '✅ ดำเนินการแล้ว' : '⏳ รอดำเนินการ') + '</span>' +
+          urgBadge +
+          dueBadge +
+        '</div>' +
+        '<div class="reg-date">รับเมื่อ ' + esc(window.SarabunUtils.formatThaiDateShort(r.recvDate)) + '</div>' +
+      '</div>' +
+      '<div class="reg-title">' + esc(r.title) + '</div>' +
+      '<div class="reg-meta">' + metaItems.join('') + '</div>' +
+      (r.note ? '<div class="reg-note">📝 ' + esc(r.note) + '</div>' : '') +
+      '<div class="reg-actions">' +
+        '<button type="button" class="reg-btn" onclick="toggleRegStatus(\'' + esc(r.id) + '\')">' +
+          (isDone ? '↩️ ย้อนเป็นรอดำเนินการ' : '✅ ทำเครื่องหมายดำเนินการแล้ว') +
+        '</button>' +
+        '<button type="button" class="reg-btn" onclick="copyRegLine(\'' + esc(r.id) + '\')">📋 คัดลอก LINE</button>' +
+        (r.driveUrl ? '<a class="reg-btn" href="' + esc(r.driveUrl) + '" target="_blank" rel="noopener">🔗 เปิดไฟล์</a>' : '') +
+        '<button type="button" class="reg-btn danger" onclick="deleteRegItem(\'' + esc(r.id) + '\')">🗑️ ลบ</button>' +
+      '</div>' +
+    '</article>';
+  }).join('');
+}
+
+function findRegById(id) {
+  for (var i = 0; i < _registry.length; i++) {
+    if (String(_registry[i].id) === String(id)) return _registry[i];
+  }
+  return null;
+}
+
+function toggleRegStatus(id) {
+  var rec = findRegById(id);
+  if (!rec) return;
+  rec.status = rec.status === 'done' ? 'pending' : 'done';
+  persistRegistry();
+  renderRegistry();
+  showToast(rec.status === 'done' ? '✅ บันทึกว่าดำเนินการแล้ว' : '⏳ เปลี่ยนสถานะเป็นรอดำเนินการ');
+}
+
+function copyRegLine(id) {
+  var rec = findRegById(id);
+  if (!rec) return;
+  copyText(window.SarabunUtils.buildLineShareMessage(rec), 'คัดลอกข้อความแจ้ง LINE แล้ว');
+}
+
+function deleteRegItem(id) {
+  var rec = findRegById(id);
+  if (!rec) return;
+  if (!window.confirm('ต้องการลบรายการ "' + rec.title + '" ออกจากทะเบียนในเครื่องใช่ไหมครับ?\n(ไฟล์บน Google Drive จะไม่ถูกลบ)')) return;
+  _registry = _registry.filter(function(r) { return String(r.id) !== String(id); });
+  persistRegistry();
+  renderRegistry();
+  updateNextRecvPreview();
+  showToast('ลบรายการออกจากทะเบียนแล้ว');
+}
+
+function exportRegistryCsv() {
+  var list = getFilteredRegistry();
+  if (!list.length) { showToast('ไม่มีรายการสำหรับส่งออก'); return; }
+  var csv = window.SarabunUtils.recordsToCsv(list);
+  downloadBlob(csv, 'ทะเบียนหนังสือรับ_บ้านท่าชะอม_' + window.SarabunUtils.todayIsoLocal() + '.csv', 'text/csv;charset=utf-8;');
+  showToast('ส่งออกไฟล์ CSV เรียบร้อย (' + list.length + ' รายการ)');
+}
+
+function exportRegistryJson() {
+  if (!_registry.length) { showToast('ยังไม่มีข้อมูลทะเบียนสำหรับสำรอง'); return; }
+  var payload = JSON.stringify({ exportedAt: new Date().toISOString(), school: 'โรงเรียนบ้านท่าชะอม', records: _registry }, null, 2);
+  downloadBlob(payload, 'sarabun-backup-' + window.SarabunUtils.todayIsoLocal() + '.json', 'application/json;charset=utf-8;');
+  showToast('สำรองข้อมูลทะเบียน ' + _registry.length + ' รายการแล้ว');
+}
+
+function handleImportJson(file) {
+  var rd = new FileReader();
+  rd.onload = function() {
+    try {
+      var data = JSON.parse(rd.result);
+      var rows = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : []);
+      if (!rows.length) { showToast('ไม่พบรายการในไฟล์สำรอง'); return; }
+      var added = 0;
+      rows.slice().reverse().forEach(function(item) {
+        if (!item || !item.title) return;
+        _registry = window.SarabunUtils.upsertRegistryRecord(_registry, item);
+        added++;
+      });
+      persistRegistry();
+      renderRegistry();
+      updateNextRecvPreview();
+      showToast('นำเข้าข้อมูลสำเร็จ ' + added + ' รายการ');
+    } catch (e) {
+      showToast('ไฟล์สำรองไม่ถูกต้อง');
+    }
+  };
+  rd.readAsText(file);
+}
+
+function printRegistryA4() {
+  var list = getFilteredRegistry();
+  if (!list.length) { showToast('ไม่มีรายการสำหรับพิมพ์'); return; }
+  var yrSel = document.getElementById('regYear');
+  var yrLabel = (yrSel && yrSel.value !== 'all') ? ('ปี ' + yrSel.value) : 'ทุกปี';
+  var sheet = document.getElementById('printRegisterSheet');
+
+  var rowsHtml = list.slice().reverse().map(function(r) {
+    var urg = window.SarabunUtils.getUrgencyMeta(r.urgency);
+    var urgPrefix = urg.key !== 'normal' ? ('[' + urg.badge.replace(/^[^\u0E00-\u0E7F]+/, '').trim() + '] ') : '';
+    var st = r.status === 'done' ? 'ดำเนินการแล้ว' : 'รอดำเนินการ';
+    var practice = [r.note || '', st].filter(Boolean).join(' · ');
+    return '<tr>' +
+      '<td style="text-align:center">' + esc(r.recvNo || '-') + '</td>' +
+      '<td style="text-align:center">' + esc(window.SarabunUtils.formatThaiDateShort(r.recvDate)) + '</td>' +
+      '<td>' + esc(r.docNo || '-') + '</td>' +
+      '<td>' + esc(r.docDate || '-') + '</td>' +
+      '<td>' + esc(r.fromOrg || '-') + '</td>' +
+      '<td>' + esc(urgPrefix + r.title) + '</td>' +
+      '<td>' + esc(window.SarabunUtils.formatTeacherListText(r.teachers, r.mentionAll)) + '</td>' +
+      '<td>' + esc(practice) + '</td>' +
+    '</tr>';
+  }).join('');
+
+  sheet.innerHTML =
+    '<div class="pr-title">ทะเบียนหนังสือรับ — โรงเรียนบ้านท่าชะอม</div>' +
+    '<div class="pr-sub">ขอบเขต: ' + esc(yrLabel) + ' · จำนวน ' + list.length + ' ฉบับ · พิมพ์เมื่อ ' + esc(window.SarabunUtils.formatThaiDateShort(window.SarabunUtils.todayIsoLocal())) + '</div>' +
+    '<table class="pr-table">' +
+      '<thead><tr>' +
+        '<th style="width:9%">เลขรับ</th>' +
+        '<th style="width:10%">วันที่รับ</th>' +
+        '<th style="width:12%">ที่</th>' +
+        '<th style="width:11%">ลงวันที่</th>' +
+        '<th style="width:13%">จาก</th>' +
+        '<th style="width:23%">เรื่อง</th>' +
+        '<th style="width:11%">ผู้รับผิดชอบ</th>' +
+        '<th style="width:11%">การปฏิบัติ/หมายเหตุ</th>' +
+      '</tr></thead>' +
+      '<tbody>' + rowsHtml + '</tbody>' +
+    '</table>';
+
+  window.print();
+}
+
+// ============================================================
+//  MANUAL / BACKLOG RECORD MODAL
+// ============================================================
+function openManualModal() {
+  document.getElementById('mTitle').value = '';
+  document.getElementById('mDocNo').value = '';
+  document.getElementById('mDocDate').value = '';
+  document.getElementById('mFromOrg').value = '';
+  document.getElementById('mDueDate').value = '';
+  document.getElementById('mUrgency').value = 'normal';
+  document.getElementById('mTeacher').value = '';
+  document.getElementById('mDriveUrl').value = '';
+  document.getElementById('mNote').value = '';
+  document.getElementById('manualModal').classList.remove('hidden');
+  setTimeout(function() { document.getElementById('mTitle').focus(); }, 60);
+}
+
+function closeManualModal() {
+  document.getElementById('manualModal').classList.add('hidden');
+}
+
+function saveManualRecord() {
+  var title = document.getElementById('mTitle').value.trim();
+  if (!title) { alert('กรุณาระบุชื่อเรื่องครับ'); return; }
+  var yr = getYear();
+  var teacherRaw = document.getElementById('mTeacher').value.trim();
+  var isAll = teacherRaw === 'ทุกคน' || teacherRaw === 'ทุกคนในโรงเรียน';
+  var teachers = (!isAll && teacherRaw) ? teacherRaw.split(/\s*,\s*/).filter(Boolean) : [];
+
+  var rec = {
+    id: 'manual_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+    recvNo: window.SarabunUtils.nextReceiveNo(_registry, yr),
+    recvDate: window.SarabunUtils.todayIsoLocal(),
+    yearType: getYearType(),
+    year: yr,
+    docNo: document.getElementById('mDocNo').value.trim(),
+    docDate: document.getElementById('mDocDate').value.trim(),
+    fromOrg: document.getElementById('mFromOrg').value.trim(),
+    title: title,
+    urgency: document.getElementById('mUrgency').value || 'normal',
+    teachers: teachers,
+    mentionAll: isAll,
+    dueDate: document.getElementById('mDueDate').value.trim(),
+    note: document.getElementById('mNote').value.trim(),
+    status: 'pending',
+    driveUrl: document.getElementById('mDriveUrl').value.trim(),
+    isFolder: false
+  };
+  _registry = window.SarabunUtils.upsertRegistryRecord(_registry, rec);
+  persistRegistry();
+  closeManualModal();
+  renderRegistry();
+  updateNextRecvPreview();
+  showToast('✅ บันทึกเลขรับ ' + rec.recvNo + ' แล้ว');
+}
+
+// ============================================================
+//  CLIPBOARD, DOWNLOAD & ESCAPING HELPERS
+// ============================================================
+function copyText(text, okMsg) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(text).then(function() {
+      showToast(okMsg || 'คัดลอกเรียบร้อย');
+    }).catch(function() { fallbackCopy(text, okMsg); });
+  } else {
+    fallbackCopy(text, okMsg);
+  }
+}
+
+function fallbackCopy(text, okMsg) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); showToast(okMsg || 'คัดลอกเรียบร้อย'); }
+  catch (e) { showToast('คัดลอกไม่สำเร็จ กรุณาคัดลอกเอง'); }
+  document.body.removeChild(ta);
+}
+
+function downloadBlob(content, filename, mimeType) {
+  var blob = new Blob([content], { type: mimeType });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+
 function esc(s) {
-  return String(s)
-    .replace(/&/g,'&amp;')
-    .replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;')
-    .replace(/'/g,'&#39;');
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ─── PWA Service Worker ───────────────────────────────────────────
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('../sw.js', { scope: '../' })
-      .catch(() => {});
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function() {});
   });
 }
 </script>
