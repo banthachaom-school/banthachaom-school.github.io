@@ -730,3 +730,100 @@ html.dark-mode .bu-health-row { background: rgba(20,26,20,0.55); }
   .proj-acad-banner { flex-direction: column; align-items: flex-start; }
   .proj-acad-banner button { width: 100%; }
 }
+
+/* ── Smart Procurement Detail UX (Phase 1-2) ── */
+.pd-mode-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; flex-wrap: wrap;
+  padding: 12px 14px; margin-bottom: 14px;
+  border-radius: 14px; border: 1px solid var(--border);
+  background: rgba(94, 140, 58, 0.08);
+}
+.pd-mode-seg {
+  display: inline-flex; gap: 4px; padding: 4px;
+  border-radius: 999px; border: 1px solid var(--border);
+  background: var(--canvas);
+}
+.pd-mode-btn {
+  border: none; background: transparent; color: var(--slate);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  padding: 7px 14px; min-height: 36px; border-radius: 999px;
+  cursor: pointer; transition: background .15s, color .15s;
+}
+.pd-mode-btn.active { background: var(--ink); color: var(--canvas); }
+.pd-mode-hint { font-size: 12px; color: var(--slate); line-height: 1.4; }
+.pd-sec-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap; margin-bottom: 10px;
+}
+.pd-sec-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pd-chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pd-chip {
+  padding: 5px 11px; min-height: 32px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--canvas); color: var(--ink);
+  font-family: inherit; font-size: 12px; cursor: pointer;
+}
+.pd-chip:hover { border-color: var(--ink); }
+.pd-doc-group { margin-top: 12px; }
+.pd-doc-group-title {
+  font-size: 12.5px; font-weight: 700; color: var(--slate);
+  margin-bottom: 6px;
+}
+.pd-tor-hidden { display: none !important; }
+@media (max-width: 640px) {
+  .pd-mode-seg { width: 100%; }
+  .pd-mode-btn { flex: 1; text-align: center; padding: 8px 8px; font-size: 12.5px; }
+}
+
+/* ── Receipt Scanner Modal (Phase 3 — Desktop & Mobile 360px) ── */
+#receiptScanOverlay { z-index: 340; }
+.rs-capture-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;
+}
+.rs-capture-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 48px; padding: 10px 14px; border-radius: 14px;
+  border: 1.5px dashed var(--border); background: var(--canvas);
+  color: var(--ink); font-size: 14px; font-weight: 600;
+  cursor: pointer; text-align: center;
+}
+.rs-capture-btn.primary {
+  background: var(--ink); color: var(--canvas); border-style: solid; border-color: var(--ink);
+}
+.rs-paste-box {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px 12px; background: var(--canvas); margin-bottom: 10px;
+}
+.rs-paste-box summary {
+  cursor: pointer; font-size: 13px; font-weight: 600; color: var(--slate);
+}
+.rs-paste-box[open] summary { margin-bottom: 8px; }
+.rs-status {
+  padding: 10px 12px; border-radius: 10px; font-size: 13px;
+  font-weight: 500; margin-bottom: 10px; line-height: 1.45;
+}
+.rs-items-list { display: flex; flex-direction: column; gap: 8px; }
+.rs-item-card {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: 10px; background: var(--canvas);
+}
+.rs-item-top { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.rs-inp-desc { flex: 1; min-width: 0; }
+.rs-item-nums {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.rs-item-nums label {
+  display: flex; flex-direction: column; gap: 3px;
+  font-size: 11.5px; font-weight: 600; color: var(--slate);
+}
+.rs-diff-banner {
+  margin-top: 10px; padding: 10px 12px; border-radius: 10px;
+  background: #fff3cd; color: #856404; font-size: 12.5px;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; flex-wrap: wrap;
+}
+@media (max-width: 640px) {
+  .rs-capture-grid { grid-template-columns: 1fr; }
+  .rs-item-nums { grid-template-columns: 1fr 1fr; }
+}

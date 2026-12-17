@@ -54,6 +54,18 @@ const UI_CLICK_HANDLERS = {
   saveAdminPin:             function(){ saveAdminPin(); },
   closeDetailForm:          function(){ closeDetailForm(); },
   addSubItemRow:            function(){ addSubItemRow(); },
+  setProcDocMode:           function(el){ setProcDocMode(el.dataset.uiArg); },
+  autoFillProcDates:        function(){ autoFillProcDates(); },
+  autoFillOwnerCommittee:   function(){ autoFillOwnerCommittee(); },
+  applyLastCommittee:       function(){ applyLastCommittee(); },
+  applyTorObjectivePreset:  function(el){ applyTorObjectivePreset(el.dataset.uiArg); },
+  openReceiptScanner:       function(el){ ReceiptScanner.openReceiptScanner(el.dataset.uiArg); },
+  closeReceiptScanner:      function(){ ReceiptScanner.closeReceiptScanner(); },
+  runLocalTextReceiptParse: function(){ ReceiptScanner.runLocalTextReceiptParse(); },
+  addScanItemRow:           function(){ ReceiptScanner.addScanItemRow(); },
+  removeScanItemRow:        function(el){ ReceiptScanner.removeScanItemRow(Number(el.dataset.uiArg)); },
+  syncScanBillTotal:        function(){ ReceiptScanner.syncScanBillTotal(); },
+  applyScannedReceipt:      function(){ ReceiptScanner.applyScannedReceipt(); },
   downloadAllDocs:          function(){ downloadAllDocs(); },
   downloadDoc:              function(el){ downloadDoc(Number(el.dataset.uiArg)); },
   saveDetailForm:           function(){ saveDetailForm(); },
@@ -69,11 +81,14 @@ const UI_CHANGE_HANDLERS = {
   toggleWD:               function(){ toggleWD(); },
   onExcelFileChange:      function(el){ onExcelFileChange(el); },
   onImportFileChange:     function(el){ onImportFileChange(el); },
-  toggleTeacherAdminPin:  function(){ toggleTeacherAdminPin(); }
+  toggleTeacherAdminPin:  function(){ toggleTeacherAdminPin(); },
+  toggleProcVatMode:      function(){ toggleProcVatMode(); },
+  handleReceiptFileInput: function(el){ ReceiptScanner.handleReceiptFileInput(el); }
 };
 
 const UI_INPUT_HANDLERS = {
-  filterVendors: function(){ filterVendors(); }
+  filterVendors:        function(){ filterVendors(); },
+  updateScanDiffBanner: function(){ ReceiptScanner.updateScanDiffBanner(); }
 };
 
 document.addEventListener('click', function(event){
@@ -147,7 +162,7 @@ if(procYearEl) procYearEl.addEventListener('change', ()=>{
   PROC_YEAR_VAL = parseInt(procYearEl.value)||0;
   PROC_PAGE=1; renderProc();
 });
-['procOverlay','projOverlay','yearOverlay','confirmOverlay','finOverlay','importOverlay','importExcelOverlay','extOverlay','extCatOverlay','staffOverlay','vendorOverlay','procDetailOverlay','adminPin2Overlay','teacherSelectOverlay'].forEach(id=>{
+['procOverlay','projOverlay','yearOverlay','confirmOverlay','finOverlay','importOverlay','importExcelOverlay','extOverlay','extCatOverlay','staffOverlay','vendorOverlay','procDetailOverlay','receiptScanOverlay','adminPin2Overlay','teacherSelectOverlay'].forEach(id=>{
   document.getElementById(id)?.addEventListener('click',function(e){
     if(e.target!==this)return;
     if(id==='confirmOverlay')          closeConfirm();
@@ -161,13 +176,17 @@ if(procYearEl) procYearEl.addEventListener('change', ()=>{
     else if(id==='staffOverlay')       closeStaffForm();
     else if(id==='vendorOverlay')      closeVendorForm();
     else if(id==='procDetailOverlay')  closeDetailForm();
+    else if(id==='receiptScanOverlay') ReceiptScanner.closeReceiptScanner();
     else if(id==='adminPin2Overlay')   closeAdminPinSetupModal();
     else if(id==='teacherSelectOverlay') closeTeacherSelector();
     else closeProcForm();
   });
 });
 document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){closeProcForm();closeProjForm();closeYearModal();closeConfirm();closeFinanceForm();closeImportModal();closeImportExcelModal();closeExtForm();closeExtCatModal();closeStaffForm();closeVendorForm();closeDetailForm();closeAdminPinSetupModal();closeTeacherSelector();}
+  if(e.key==='Escape'){
+    if(document.getElementById('receiptScanOverlay')?.classList.contains('open')){ ReceiptScanner.closeReceiptScanner(); return; }
+    closeProcForm();closeProjForm();closeYearModal();closeConfirm();closeFinanceForm();closeImportModal();closeImportExcelModal();closeExtForm();closeExtCatModal();closeStaffForm();closeVendorForm();closeDetailForm();closeAdminPinSetupModal();closeTeacherSelector();
+  }
   if(e.key==='Enter'&&document.getElementById('adminPin2Overlay')?.classList.contains('open')) saveAdminPin();
 });
 

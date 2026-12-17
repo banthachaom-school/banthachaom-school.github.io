@@ -63,8 +63,35 @@ const DOC8_METHOD_JUSTIFICATION = 'เนื่องจากมีวงเง
 const PD_DOC_NAMES = {
   1:'ขอดำเนิน', 2:'แนบขอดำเนิน', 3:'ขออนุมัติTOR', 4:'คำสั่งTOR', 5:'เห็นชอบTOR',
   6:'ขอบเขตงาน', 7:'แนบTOR', 8:'ขอซื้อจ้าง', 9:'แนบท้าย', 10:'พิจารณา',
-  11:'คำสั่งตรวจรับ', 12:'ประกาศผู้ชนะ', 13:'สั่งซื้อจ้าง', 14:'แนบซื้อ', 15:'ตรวจรับ', 16:'เบิก'
+  11:'คำสั่งตรวจรับ', 12:'ประกาศผู้ชนะ', 13:'สั่งซื้อจ้าง', 14:'แนบซื้อ', 15:'ตรวจรับ', 16:'เบิก',
+  17:'ใบเสนอราคา', 18:'บันทึกต่อรองราคา', 19:'ใบส่งมอบงาน', 20:'ทราบผลตรวจรับ'
 };
+
+function getProcSmartMeta(detail){
+  if(typeof ProcurementSmart !== 'undefined'){
+    return ProcurementSmart.decodeProcMeta(detail && detail.tor_qualification);
+  }
+  return { docMode: null, vatMode: 'inclusive', validityDays: 1, receiptBook: '', receiptNo: '', withdrawerId: '' };
+}
+
+function calcDocMoney(subTotal, detail){
+  const meta = getProcSmartMeta(detail);
+  const res = typeof ProcurementSmart !== 'undefined'
+    ? ProcurementSmart.calcProcTotals(subTotal, !!(detail && detail.vat_applicable), meta.vatMode)
+    : { baseAmount: subTotal, vatAmount: (detail && detail.vat_applicable) ? subTotal * 0.07 : 0, grandTotal: (detail && detail.vat_applicable) ? subTotal * 1.07 : subTotal };
+  return {
+    baseAmount: res.baseAmount,
+    vatAmount: res.vatAmount,
+    grandTotal: res.grandTotal,
+    vatText: (detail && detail.vat_applicable) ? fmt(res.vatAmount) : '-'
+  };
+}
+
+function getDeliveryTermText(detail, buyOrHireShort){
+  const days = (detail && detail.date_order && detail.date_due) ? daysBetween(detail.date_order, detail.date_due) : 0;
+  if(days > 0) return 'ภายใน ' + days + ' วัน นับถัดจากวันลงนามในใบสั่ง' + buyOrHireShort;
+  return DRAFT_DELIVERY_TERM;
+}
 
 // ===================== docx library shortcuts + helper builders =====================
 // window.docx โหลดจาก CDN ใน index.html — ดึงคลาสที่ใช้บ่อยมาเป็นตัวแปรสั้นๆ
@@ -324,7 +351,7 @@ async function buildDocResult(docIndex, procItemId, opts={}){
   const snapshot=opts.documentSnapshot??await loadDocumentExportSnapshot(procItemId);
   if(snapshot){
     opts={...opts,documentSnapshot:snapshot};
-    if([13,14].includes(docIndex)&&snapshot.detail.vendor_id){
+    if([13,14,17,18,19].includes(docIndex)&&snapshot.detail.vendor_id){
       snapshot.vendorPromise??=BudgetActions.vendorPrivate(snapshot.detail.vendor_id);
       opts.documentVendor=await snapshot.vendorPromise;
     }
@@ -345,14 +372,15 @@ async function buildDocResult(docIndex, procItemId, opts={}){
   if(docIndex === 14) return await buildDoc14(procItemId, opts);
   if(docIndex === 15) return await buildDoc15(procItemId, opts);
   if(docIndex === 16) return await buildDoc16(procItemId, opts);
+  if(docIndex === 17) return await buildDoc17(procItemId, opts);
+  if(docIndex === 18) return await buildDoc18(procItemId, opts);
+  if(docIndex === 19) return await buildDoc19(procItemId, opts);
+  if(docIndex === 20) return await buildDoc20(procItemId, opts);
   alert('เอกสารชุดนี้ (#' + docIndex + ' ' + (PD_DOC_NAMES[docIndex] || '') + ') ยังไม่พร้อมใช้งาน — กำลังสร้างทีละชุดตามลำดับ');
   return null;
 }
 
-// ปุ่ม "ดาวน์โหลดรวมทั้งชุด" — รวมทุกเอกสารที่พร้อมใช้งาน (ตอนนี้ 1-4) เป็นไฟล์เดียว คั่นแต่ละเอกสารด้วย
-// page break (pageBreakBefore บนรูปครุฑของเอกสารถัดไป) ถ้าเอกสารใดยังขาดข้อมูลจำเป็น (วันที่/กรรมการ/
-// รายการย่อย) builder ของเอกสารนั้นจะ alert เองแล้วคืน null — หยุดทั้งชุดทันที ไม่สร้างไฟล์รวมที่เอกสารขาดไป
-const DOCX_AVAILABLE_DOCS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]; // เพิ่มเลขที่นี่ทุกครั้งที่ Doc ถัดไปสร้างเสร็จ+ผ่าน PASS GATE
+const DOCX_AVAILABLE_DOCS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 10, 11, 12, 13, 14, 19, 15, 20, 16];
 async function downloadAllDocs(){
   if(!CURRENT_PROC_ITEM){ alert('ไม่พบรายการที่กำลังเปิดอยู่'); return; }
   const procItemId = CURRENT_PROC_ITEM.id;
@@ -362,17 +390,24 @@ async function downloadAllDocs(){
   const detail=snapshot?.detail??CURRENT_DETAIL;
   if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยดาวน์โหลด'); return; }
 
+  const meta = getProcSmartMeta(detail);
+  const mode = meta.docMode || (typeof CURRENT_PROC_DOC_MODE !== 'undefined' ? CURRENT_PROC_DOC_MODE : 'full');
+  const docList = typeof ProcurementSmart !== 'undefined'
+    ? ProcurementSmart.getPresetDocIndices(mode)
+    : DOCX_AVAILABLE_DOCS;
+
   let allChildren = [];
-  for(let i = 0; i < DOCX_AVAILABLE_DOCS.length; i++){
-    const docIndex = DOCX_AVAILABLE_DOCS[i];
+  for(let i = 0; i < docList.length; i++){
+    const docIndex = docList[i];
     let r;
     try { r=await buildDocResult(docIndex,procItemId,{pageBreakBefore:i>0,documentSnapshot:snapshot}); }
     catch(error) { alert(error.message); return; }
-    if(!r) return; // builder เองได้ alert เหตุผลไปแล้ว (ขาดวันที่/กรรมการ/รายการย่อย ฯลฯ)
+    if(!r) return;
     allChildren = allChildren.concat(r.children);
   }
   const bareDocNumber = (detail.doc_number || '').replace(/^[ก-๙]+\./, '');
-  buildDocxFile(allChildren, bareDocNumber.replace(/[\/\\]/g, '-') + '-ชุดเอกสารพัสดุ.docx');
+  const modeSuffix = mode === 'short' ? '-ชุดย่อพัสดุ.docx' : '-ชุดเอกสารพัสดุครบชุด.docx';
+  buildDocxFile(allChildren, bareDocNumber.replace(/[\/\\]/g, '-') + modeSuffix);
 }
 
 // หา staff ที่ตำแหน่งเป็นผู้อำนวยการ (ไม่ hardcode ชื่อ — ถ้าเปลี่ยนตัว ผอ. แค่แก้ข้อมูลใน "จัดการข้อมูล")
@@ -446,6 +481,36 @@ async function buildDoc1(procItemId, opts){
     ] }) ]
   });
 
+  // ตารางคุมยอดงบประมาณโครงการตามชีต "ขอดำเนิน" ของไฟล์ .xlsb v.4.9-1
+  const projObj = (typeof PROJECTS !== 'undefined' && Array.isArray(PROJECTS))
+    ? PROJECTS.find(function(p){ return String(p.id) === String(item.project_id); })
+    : null;
+  const projBudget = Number(projObj && projObj.budget) || 0;
+  const spentBefore = (typeof PROC !== 'undefined' && Array.isArray(PROC) && projObj)
+    ? PROC.filter(function(p){ return String(p.project_id) === String(item.project_id) && String(p.id) !== String(item.id) && p.withdraw_status === 'เบิกแล้ว'; })
+        .reduce(function(s, p){ return s + (Number(p.amount) || 0); }, 0)
+    : 0;
+  const reqAmt = Number(item.amount) || 0;
+  const remainAmt = projBudget > 0 ? Math.max(0, projBudget - spentBefore - reqAmt) : 0;
+  const budgetTable = projBudget > 0 ? new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: TABLE_BORDERS,
+    rows: [
+      new TableRow({ children: [
+        new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, children: [ para('งบประมาณที่ได้รับจัดสรร', { align: AlignmentType.CENTER, bold: true, size: 14, after: 0 }) ] }),
+        new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, children: [ para('เบิกจ่ายแล้ว', { align: AlignmentType.CENTER, bold: true, size: 14, after: 0 }) ] }),
+        new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, children: [ para('ขอเบิกครั้งนี้', { align: AlignmentType.CENTER, bold: true, size: 14, after: 0 }) ] }),
+        new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, children: [ para('คงเหลือ', { align: AlignmentType.CENTER, bold: true, size: 14, after: 0 }) ] })
+      ] }),
+      new TableRow({ children: [
+        new TableCell({ children: [ para(fmt(projBudget), { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] }),
+        new TableCell({ children: [ para(spentBefore > 0 ? fmt(spentBefore) : '-', { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] }),
+        new TableCell({ children: [ para(fmt(reqAmt), { align: AlignmentType.RIGHT, bold: true, size: 14, after: 0 }) ] }),
+        new TableCell({ children: [ para(fmt(remainAmt), { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] })
+      ] })
+    ]
+  }) : null;
+
   const children = [
     garudaPara(Object.assign({ garudaKind: 'memo' }, opts)),
     // "บันทึกข้อความ" ตัวหนา 29pt ระยะบรรทัดตายตัว 35pt ตามมาตรฐาน (๓.๒.๑)
@@ -459,10 +524,11 @@ async function buildDoc1(procItemId, opts){
       ' ขออนุมัติตามที่ได้รับอนุญาตให้ดำเนินงานตามโครงการ' + projectName + ' และขออนุมัติ' + buyOrHire +
       ' จำนวน ' + itemCount + ' รายการ เป็นเงิน ' + fmt(item.amount) + ' บาท (' + thaiBahtText(item.amount) +
       ') เพื่อ' + purpose + ' ตามรายละเอียดในแบบประมาณการ' + buyOrHire + 'ดังแนบ'),
-    bodyPara('จึงเรียนมาเพื่อโปรดพิจารณาเห็นชอบและอนุมัติ'),
+    bodyPara('จึงเรียนมาเพื่อโปรดพิจารณาเห็นชอบและอนุมัติ')
+  ].concat(budgetTable ? [ para('สรุปสถานะงบประมาณโครงการ (ใช้เงิน' + (detail.budget_source || 'งบประมาณ') + ')', { bold: true, size: 14, before: 2, after: 1 }), budgetTable ] : []).concat([
     para('', { after: 3 }),
     sigTable
-  ];
+  ]);
 
   return { children: children, filename: (detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[1] + '.docx' };
 }
@@ -529,12 +595,9 @@ async function buildDoc3(procItemId, opts){
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
   const itemCount = subItems.length;
-  // ⚠️ VAT ต้องบวกเข้ายอดจริง ไม่ใช่แค่โชว์ตัวเลขแยก (scrutinize F1, 2026-07-25) — ก่อนหน้านี้คำนวณ vatText
-  // ไว้แต่ "จำนวนเงินตัวอักษร" ยังอ้างอิง totalAmount เดิม ไม่เคยบวก VAT เข้าไปเลย ขัดกับเจตนาดั้งเดิมที่เขียนไว้
-  // ใน pdf-templates.js ("บวกเพิ่ม 7% จากยอดรวม") ตั้งแต่รอบ pivot แรก
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
 
   const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
   const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
@@ -588,7 +651,7 @@ async function buildDoc3(procItemId, opts){
     bodyPara('ตามที่' + SCHOOL_ADMIN_GROUP + ' ' + SCHOOL_FULL_NAME + ' มีความประสงค์จะขอทำการ' + buyOrHire + (item.title || '') +
       ' เพื่อ' + purpose + ' ในโครงการ' + projectName + ' จำนวน ' + itemCount + ' รายการ มีรายการต่อไปนี้'),
     subItemsTable(subItems, buyOrHireShort, totalAmount),
-    bodyPara('รวมเป็นเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 2 }),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 2 }),
     bodyPara('โดยใช้งบประมาณจาก' + (detail.budget_source || '-') + ' โครงการ' + projectName, { noIndent: true }),
     bodyPara('มอบหมายให้บุคคลดังต่อไปนี้เป็นผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR หรือ Spec)', { noIndent: true })
   ].concat(torParas).concat([
@@ -784,7 +847,8 @@ async function buildDoc6(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  const totalAmountText = fmt(totalAmount) + ' บาท (' + thaiBahtText(totalAmount) + ')';
+  const grandTotal = calcDocMoney(totalAmount, detail).grandTotal;
+  const totalAmountText = fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ')';
 
   // ผู้กำหนดรายละเอียด — ใช้ lookup เดียวกับ Doc5 (role match ใน committee_tor)
   const committeeTor = detail.committee_tor || [];
@@ -862,9 +926,9 @@ async function buildDoc6(procItemId, opts){
       totalAmountText + ' โดยรายการที่จะขอ' + buyOrHireShort + 'ต้องประกอบไปด้วยรายละเอียดตามเอกสารแนบ', { noIndent: true, after: 1.5 }),
 
     para('๕. การเสนอราคา และกำหนดส่งมอบ', { bold: true, after: 0.5 }),
-    para('1. ราคาที่เสนอจะต้องเสนอกำหนดยืนราคาไม่น้อยกว่า _____ วัน นับแต่วันเสนอราคาโดยภายในกำหนดยืนราคา ' +
+    para('1. ราคาที่เสนอจะต้องเสนอกำหนดยืนราคาไม่น้อยกว่า ' + (getProcSmartMeta(detail).validityDays || 1) + ' วัน นับแต่วันเสนอราคาโดยภายในกำหนดยืนราคา ' +
       'ผู้ยื่นข้อเสนอต้องรับผิดชอบราคาที่ตนได้เสนอไว้และจะถอนการเสนอราคามิได้', { noIndent: true, after: 0.5 }),
-    para('2. กำหนดการส่งมอบพัสดุ หรือกำหนดให้งานแล้วเสร็จ ' + DRAFT_DELIVERY_TERM, { noIndent: true, after: 1.5 }),
+    para('2. กำหนดการส่งมอบพัสดุ หรือกำหนดให้งานแล้วเสร็จ ' + getDeliveryTermText(detail, buyOrHireShort), { noIndent: true, after: 1.5 }),
 
     para('๖. ค่าปรับ', { bold: true, after: 0.5 }),
     bodyPara(penaltyText, { noIndent: true, after: 1.5 }),
@@ -914,10 +978,9 @@ async function buildDoc7(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  // ⚠️ VAT ต้องบวกเข้ายอดจริง (scrutinize F1, 2026-07-25) — ดู comment เต็มใน buildDoc3
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
 
   const committeeTor = detail.committee_tor || [];
   const designerEntry = committeeTor.find(function(c){ return c && c.staff_id && (c.role || '').indexOf('ผู้กำหนดรายละเอียด') >= 0; })
@@ -964,7 +1027,7 @@ async function buildDoc7(procItemId, opts){
     para('การ' + buyOrHire + itemTitle + ' ในโครงการ' + projectName, { align: AlignmentType.CENTER, bold: true, after: 0 }),
     para(SCHOOL_FULL_NAME + ' ' + SCHOOL_EDU_OFFICE_FULL, { align: AlignmentType.CENTER, bold: true, after: 3 }),
     subItemsTable(subItems, buyOrHireShort, totalAmount),
-    bodyPara('รวมเป็นเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 2, after: 4 }),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 2, after: 4 }),
     sigRow3
   ];
 
@@ -1001,7 +1064,8 @@ async function buildDoc8(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  const totalAmountText = fmt(totalAmount) + ' บาท (' + thaiBahtText(totalAmount) + ')';
+  const grandTotal = calcDocMoney(totalAmount, detail).grandTotal;
+  const totalAmountText = fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ')';
 
   const inspectCommittee = (detail.committee_inspect || [])
     .filter(function(c){ return c && c.staff_id; })
@@ -1075,7 +1139,7 @@ async function buildDoc8(procItemId, opts){
     para('2. รายละเอียดพัสดุและวงเงินที่จะขอ' + buyOrHireShort + 'มีรายละเอียดตามเอกสารแนบท้าย', { noIndent: true, after: 0.2 }),
     para('3. ราคากลางของพัสดุที่จะขอ' + buyOrHireShort + 'เป็นเงิน ' + totalAmountText, { noIndent: true, after: 0.2 }),
     para('4. วงเงินที่จะขอ' + buyOrHireShort + 'ในครั้งนี้ ' + totalAmountText, { noIndent: true, after: 0.2 }),
-    para('5. กำหนดเวลาที่ต้องการใช้พัสดุหรือให้งานแล้วเสร็จ ' + DRAFT_DELIVERY_TERM, { noIndent: true, after: 0.2 }),
+    para('5. กำหนดเวลาที่ต้องการใช้พัสดุหรือให้งานแล้วเสร็จ ' + getDeliveryTermText(detail, buyOrHireShort), { noIndent: true, after: 0.2 }),
     para('6. ' + buyOrHire + 'โดยวิธีเฉพาะเจาะจง ' + DOC8_METHOD_JUSTIFICATION, { noIndent: true, after: 0.2 }),
     para('7. หลักเกณฑ์การพิจารณาคัดเลือกข้อเสนอโดยใช้เกณฑ์ราคา', { noIndent: true, after: 0.2 }),
     para('8. ข้อเสนออื่น ๆ เห็นควรแต่งตั้งผู้ตรวจรับพัสดุ ตามเสนอ', { noIndent: true, after: 0.5 }),
@@ -1118,10 +1182,9 @@ async function buildDoc9(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  // ⚠️ VAT ต้องบวกเข้ายอดจริง (scrutinize F1, 2026-07-25) — ดู comment เต็มใน buildDoc3
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
 
   const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
   const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
@@ -1154,7 +1217,7 @@ async function buildDoc9(procItemId, opts){
     para(SCHOOL_FULL_NAME + ' ' + SCHOOL_EDU_OFFICE_FULL, { align: AlignmentType.CENTER, bold: true, after: 3 }),
     subItemsTable(subItems, buyOrHireShort, totalAmount),
     para('( )  ราคามาตรฐาน      (/)  ราคาที่ได้มาจากการสืบจากท้องตลาด', { noIndent: true, before: 1, after: 1 }),
-    bodyPara('รวมเป็นเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 1, after: 3 }),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 1, after: 3 }),
     sigRow2
   ];
 
@@ -1198,7 +1261,8 @@ async function buildDoc10(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  const totalAmountText = fmt(totalAmount) + ' บาท (' + thaiBahtText(totalAmount) + ')';
+  const grandTotal = calcDocMoney(totalAmount, detail).grandTotal;
+  const totalAmountText = fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ')';
 
   const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
   const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
@@ -1244,7 +1308,7 @@ async function buildDoc10(procItemId, opts){
       buyOrHire + 'จากผู้เสนอราคารายดังกล่าว', { after: 1 }),
     bodyPara('จึงเรียนมาเพื่อโปรดทราบและพิจารณา', { after: 1 }),
     para('1. อนุมัติให้สั่ง' + buyOrHireShort + 'กับ ' + vendorName + ' เป็น' + vendorRole + 'พัสดุ ' + itemTitle + ' จำนวน ' + subItems.length +
-      ' รายการ ในวงเงิน ' + totalAmountText + ' กำหนดเวลาส่งมอบพัสดุ ' + DRAFT_DELIVERY_TERM, { noIndent: true, after: 0.5 }),
+      ' รายการ ในวงเงิน ' + totalAmountText + ' กำหนดเวลาส่งมอบพัสดุ ' + getDeliveryTermText(detail, buyOrHireShort), { noIndent: true, after: 0.5 }),
     para('2. ลงนามในใบสั่ง' + buyOrHireShort + ' ดังแนบ', { noIndent: true, after: 1 }),
     sigRow,
     para(directorBlockRuns, { align: AlignmentType.CENTER, before: 1, after: 0 })
@@ -1350,7 +1414,8 @@ async function buildDoc12(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  const totalAmountText = fmt(totalAmount) + ' บาท (' + thaiBahtText(totalAmount) + ')';
+  const grandTotal = calcDocMoney(totalAmount, detail).grandTotal;
+  const totalAmountText = fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ')';
 
   const director = findDirector();
   const directorSigRuns = director
@@ -1411,12 +1476,9 @@ async function buildDoc13(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  // ⚠️ VAT ต้องบวกเข้ายอดจริง (scrutinize F1, 2026-07-25) — ดู comment เต็มใน buildDoc3 — Doc13 สำคัญเป็นพิเศษ
-  // เพราะมีบรรทัด "รวมเป็นเงินทั้งสิ้น" แยกต่างหาก ก่อนแก้เคยโชว์ตัวเลขเดียวกับ "รวมเป็นเงิน" ก่อน VAT เป๊ะ
-  // (ขัดแย้งในตัวเองกับคำว่า "ทั้งสิ้น" ที่นำหน้า)
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
 
   const vendorAddress = 'ที่อยู่ ' + (vendor.address_no || '-') + ' หมู่ ' + (vendor.moo || '-') + ' ตำบล' + (vendor.tambon || '-') +
     ' อำเภอ' + (vendor.amphoe || '-') + ' จังหวัด' + (vendor.province || '-') + ' รหัสไปรษณีย์ ' + (vendor.postcode || '-');
@@ -1523,7 +1585,7 @@ async function buildDoc13(procItemId, opts){
     bodyPara('ตามที่ ' + (vendor.name || '-') + ' ได้เสนอราคาตามใบเสนอราคาไว้ต่อ ' + SCHOOL_FULL_NAME + ' ซึ่งได้รับราคาและตกลง' +
       (item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง') + 'ตามรายการดังต่อไปนี้', { before: 0.2, after: 0.3 }),
     doc13ItemTable(),
-    bodyPara('รวมเป็นเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ') รวมเป็นเงินทั้งสิ้น ' + fmt(grandTotal) + ' บาท', { noIndent: true, before: 0.2, after: 0.3 }),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ') รวมเป็นเงินทั้งสิ้น ' + fmt(grandTotal) + ' บาท', { noIndent: true, before: 0.2, after: 0.3 }),
     bodyPara('การสั่ง' + buyOrHireShort + 'อยู่ภายใต้เงื่อนไขต่อไปนี้', { after: 0.15 })
   ].concat(termParas).concat([
     sigTable
@@ -1565,10 +1627,9 @@ async function buildDoc14(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  // ⚠️ VAT ต้องบวกเข้ายอดจริง (scrutinize F1, 2026-07-25) — ดู comment เต็มใน buildDoc3
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
 
   const director = findDirector();
   const directorPrintName = director ? ('(' + (director.prefix || '') + director.name + ')') : '(...........................)';
@@ -1599,7 +1660,7 @@ async function buildDoc14(procItemId, opts){
     para(SCHOOL_FULL_NAME, { align: AlignmentType.CENTER, bold: true, after: 3 }),
     subItemsTable(subItems, buyOrHireShort, totalAmount),
     para('( )  ราคามาตรฐาน      (/)  ราคาที่ได้มาจากการสืบจากท้องตลาด', { noIndent: true, before: 1, after: 1 }),
-    bodyPara('รวมเป็นเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 1, after: 3 }),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText + ' บาท จำนวนเงินตัวอักษร (' + thaiBahtText(grandTotal) + ')', { noIndent: true, before: 1, after: 3 }),
     sigTable
   ];
 
@@ -1647,9 +1708,13 @@ async function buildDoc15(procItemId, opts){
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
-  const vatAmount = detail.vat_applicable ? totalAmount * 0.07 : 0;
-  const grandTotal = totalAmount + vatAmount;
-  const vatText = detail.vat_applicable ? fmt(vatAmount) : '-';
+  const money = calcDocMoney(totalAmount, detail);
+  const baseAmount = money.baseAmount;
+  const grandTotal = money.grandTotal;
+  const vatText = money.vatText;
+  const smartMeta = getProcSmartMeta(detail);
+  const receiptBookTxt = smartMeta.receiptBook || '-';
+  const receiptNoTxt = smartMeta.receiptNo || '-';
 
   const inspectCommittee = (detail.committee_inspect || [])
     .filter(function(c){ return c && c.staff_id; })
@@ -1706,29 +1771,44 @@ async function buildDoc15(procItemId, opts){
       ' ตามใบสั่ง' + buyOrHireShort + 'เลขที่ ' + detail.doc_number + ' ลงวันที่ ' + fmtDateThai(detail.date_order) +
       ' ครบกำหนดส่งมอบวันที่ ' + (detail.date_due ? fmtDateThai(detail.date_due) : '.....................'), { after: 0.5 }),
     bodyPara('บัดนี้ผู้' + (buyOrHireShort === 'ซื้อ' ? 'ขาย' : 'รับจ้าง') + 'ได้ส่งมอบงาน' + buyOrHire + itemTitle +
-      'ตามใบเสร็จรับเงิน เล่มที่ - เลขที่ - ลงวันที่ ' + fmtDateThai(detail.date_deliver) + ' ณ ' + SCHOOL_FULL_NAME, { after: 0.5 }),
+      ' ตามใบเสร็จรับเงิน/ใบส่งของ เล่มที่ ' + receiptBookTxt + ' เลขที่ ' + receiptNoTxt + ' ลงวันที่ ' + fmtDateThai(detail.date_deliver) + ' ณ ' + SCHOOL_FULL_NAME, { after: 0.5 }),
     bodyPara('การ' + buyOrHireShort + 'รายนี้ได้สั่งแก้ไขเปลี่ยนแปลงคือ -', { after: 0.5 }),
-    bodyPara('คณะกรรมการตรวจรับพัสดุได้ตรวจรับงานเมื่อวันที่ ' + fmtDateThai(detail.date_deliver) +
-      ' แล้วปรากฏว่างานเสร็จเรียบร้อยถูกต้องตามใบสั่ง' + buyOrHireShort + 'ทุกประการ เมื่อวันที่ ' + fmtDateThai(detail.date_deliver) +
-      ' โดยส่งมอบเกินกำหนด จำนวน ' + (daysLate > 0 ? daysLate : '-') + ' วัน คิดค่าปรับในอัตราร้อยละ ' +
-      (daysLate > 0 ? (Number(detail.penalty_rate_percent) || 0) : '-') + ' รวมเป็นเงินทั้งสิ้น ' +
-      (daysLate > 0 ? fmt(penaltyAmount) : '-') + ' บาท จึงออกหนังสือสำคัญฉบับนี้ให้ไว้ วันที่ ' + fmtDateThai(detail.date_deliver), { after: 0.5 }),
-    bodyPara((buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง') + 'ควรได้รับเงินเป็นจำนวนเงินทั้งสิ้น ' + fmt(grandTotal) +
-      ' บาท (' + thaiBahtText(grandTotal) + ') ตามรายงานขอ' + buyOrHireShort, { after: 0.5 }),
+    para('1. ผลการตรวจรับ:   (/) ถูกต้อง   (/) ครบถ้วนตามใบสั่ง' + buyOrHireShort + '   ( ) ไม่ครบถ้วน', { noIndent: true, bold: true, after: 0.3 }),
+    para('2. ค่าปรับ:   ' + (daysLate > 0 ? '(/) มีค่าปรับ (เกินกำหนด ' + daysLate + ' วัน อัตราร้อยละ ' + (Number(detail.penalty_rate_percent) || 0) + ' = ' + fmt(penaltyAmount) + ' บาท)' : '(/) ไม่มีค่าปรับ (ส่งมอบภายในกำหนด)'), { noIndent: true, after: 0.3 }),
+    para('3. การเบิกจ่ายเงิน:   ควรจ่ายเงินให้แก่' + (buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง') + ' เป็นจำนวนเงินทั้งสิ้น ' + fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ')', { noIndent: true, after: 0.8 }),
     bodyPara('จึงขอเสนอรายงานต่อผู้อำนวยการ' + SCHOOL_FULL_NAME + ' เพื่อโปรดทราบ ตามนัยข้อ 175 (4) แห่งระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560', { after: 1 })
   ].concat(inspectSigParas).concat([
-    para('เรียน  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { after: 1 }),
+    para('เรียน  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { after: 0.5 }),
     para('( )  ทราบ      ( )  อนุมัติ', { noIndent: true, after: 0.5 }),
-    para('ลงชื่อ .......................................', { noIndent: true, after: 0 }),
-    para(directorPrintName, { noIndent: true, after: 0 }),
-    para('ผู้อำนวยการ' + SCHOOL_FULL_NAME, { noIndent: true, after: 1 }),
+    para('ลงชื่อ .......................................   ' + directorPrintName + '   ผู้อำนวยการ' + SCHOOL_FULL_NAME, { noIndent: true, after: 1 }),
     hrPara(),
-    bodyPara('ผู้ตรวจรับพัสดุได้ตรวจรับพัสดุ/บริการ ตามรายละเอียดดังกล่าวไว้ครบถ้วน ถูกต้องแล้ว ซึ่งจะต้องจ่ายเงินให้แก่' +
-      (buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง') + 'เป็นจำนวนเงิน ' + fmt(totalAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + vatText +
-      ' บาท จำนวนเงินขอเบิกทั้งสิ้น ' + fmt(grandTotal) + ' บาท (' + thaiBahtText(grandTotal) + ') หักภาษี ณ ที่จ่าย ' +
-      (withholdingTax > 0 ? fmt(withholdingTax) : '-') + ' บาท หักค่าปรับ ' + (penaltyAmount > 0 ? fmt(penaltyAmount) : '-') +
-      ' บาท คงเหลือจ่ายจริง ' + fmt(netPayable) + ' บาท (' + thaiBahtText(netPayable) + ')', { noIndent: true, after: 0.5 }),
-    bodyPara('จึงเรียนเสนอเพื่อโปรดพิจารณาอนุมัติเบิกจ่ายเงินต่อไป', { after: 1 }),
+    new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      borders: TABLE_BORDERS,
+      rows: [
+        new TableRow({ children: [
+          new TableCell({ width: { size: 65, type: WidthType.PERCENTAGE }, children: [ para('มูลค่าสินค้าหรือบริการ', { size: 14, after: 0 }) ] }),
+          new TableCell({ width: { size: 35, type: WidthType.PERCENTAGE }, children: [ para(fmt(baseAmount) + ' บาท', { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] })
+        ] }),
+        new TableRow({ children: [
+          new TableCell({ children: [ para('บวก ภาษีมูลค่าเพิ่ม (VAT 7%)', { size: 14, after: 0 }) ] }),
+          new TableCell({ children: [ para(vatText + ' บาท', { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] })
+        ] }),
+        new TableRow({ children: [
+          new TableCell({ children: [ para('จำนวนเงินขอเบิกทั้งสิ้น', { bold: true, size: 14, after: 0 }) ] }),
+          new TableCell({ children: [ para(fmt(grandTotal) + ' บาท', { align: AlignmentType.RIGHT, bold: true, size: 14, after: 0 }) ] })
+        ] }),
+        new TableRow({ children: [
+          new TableCell({ children: [ para('หัก ภาษี ณ ที่จ่าย / ค่าปรับ', { size: 14, after: 0 }) ] }),
+          new TableCell({ children: [ para((withholdingTax + penaltyAmount > 0 ? fmt(withholdingTax + penaltyAmount) : '-') + ' บาท', { align: AlignmentType.RIGHT, size: 14, after: 0 }) ] })
+        ] }),
+        new TableRow({ children: [
+          new TableCell({ children: [ para('คงเหลือจ่ายจริง (' + thaiBahtText(netPayable) + ')', { bold: true, size: 14, after: 0 }) ] }),
+          new TableCell({ children: [ para(fmt(netPayable) + ' บาท', { align: AlignmentType.RIGHT, bold: true, size: 14, after: 0 }) ] })
+        ] })
+      ]
+    }),
+    bodyPara('จึงเรียนเสนอเพื่อโปรดพิจารณาอนุมัติเบิกจ่ายเงินต่อไป', { before: 1, after: 1 }),
     officerSigRow
   ]);
 
@@ -1800,9 +1880,16 @@ async function buildDoc16(procItemId, opts){
     return null;
   }
 
-  const head = findStaffByName(PROCUREMENT_HEAD_NAME);
-  const headPrintName = head ? (head.prefix + head.name) : PROCUREMENT_HEAD_NAME;
-  const headPosition = head ? (head.position || '-') : '-';
+  // ผู้เบิกพัสดุตามชีต "เบิก" ของไฟล์ .xlsb v.4.9-1: ใช้ผู้เบิกที่เลือกไว้ หรือครูเจ้าของโครงการเป็นค่าเริ่มต้น
+  const smartMeta = getProcSmartMeta(detail);
+  const selectedWithdrawer = smartMeta.withdrawerId
+    ? (STAFF_LIST || []).find(function(x){ return String(x.id) === String(smartMeta.withdrawerId); })
+    : null;
+  const projectOwner = findStaffByTeacherName((item.projects && item.projects.teacher_name) || '');
+  const fallbackHead = findStaffByName(PROCUREMENT_HEAD_NAME);
+  const withdrawer = selectedWithdrawer || projectOwner || fallbackHead;
+  const withdrawerPrintName = withdrawer ? ((withdrawer.prefix || '') + withdrawer.name) : ((item.projects && item.projects.teacher_name) || PROCUREMENT_HEAD_NAME);
+  const withdrawerPosition = withdrawer ? (withdrawer.position || 'ครู') : 'ครู';
   const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
   const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
   const director = findDirector();
@@ -1813,21 +1900,230 @@ async function buildDoc16(procItemId, opts){
     para('ใบเบิกพัสดุ', { align: AlignmentType.CENTER, bold: true, size: 20, after: 3 }),
     para('ที่ ' + (item.withdraw_no || '.....................'), { after: 0 }),
     para('ส่วนราชการ ' + SCHOOL_FULL_NAME + '          วันที่ ' + fmtDateThai(detail.date_withdraw), { after: 1 }),
-    bodyPara('ผู้เบิก ข้าพเจ้า ' + headPrintName + ' มีความประสงค์ขอเบิกพัสดุตามรายการต่อไปนี้ เพื่อ' + itemTitle, { after: 1 }),
+    bodyPara('ผู้เบิก ข้าพเจ้า ' + withdrawerPrintName + ' มีความประสงค์ขอเบิกพัสดุตามรายการต่อไปนี้ เพื่อ' + (detail.tor_objective || itemTitle), { after: 1 }),
     doc16ItemTable(subItems),
     bodyPara('อนุญาตให้เบิกจ่ายได้', { before: 1.5, after: 0 }),
     para('ลงชื่อ .......................................', { noIndent: true, after: 0 }),
-    para(directorPrintName + '  ผู้อำนวยการโรงเรียน', { noIndent: true, after: 1 }),
+    para(directorPrintName + '  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { noIndent: true, after: 1 }),
     bodyPara('ได้ตรวจ, หักจำนวนเรียบร้อยแล้ว', { before: 1, after: 0 }),
     para('ลงชื่อ .......................................  เจ้าหน้าที่', { noIndent: true, after: 0 }),
     para('(' + officerPrintName + ')', { noIndent: true, after: 1 }),
     bodyPara('ได้รับของครบถูกต้อง', { before: 1, after: 0 }),
     para('ลงชื่อ .......................................  ผู้รับของ', { noIndent: true, after: 0 }),
-    para('(' + headPrintName + ')  ตำแหน่ง ' + headPosition, { noIndent: true, after: 1 }),
+    para('(' + withdrawerPrintName + ')  ตำแหน่ง ' + withdrawerPosition, { noIndent: true, after: 1 }),
     bodyPara('ได้มอบให้ ....................................................... เป็นผู้รับของแทน', { before: 1, after: 1 }),
     para('ลงชื่อ .......................................  ผู้มอบ', { noIndent: true, after: 0.5 }),
     para('ลงชื่อ .......................................  ผู้รับมอบ', { noIndent: true, after: 0 })
   ];
 
   return { children: children, filename: (item.withdraw_no || detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[16] + '.docx' };
+}
+
+// =====================================================================
+//  NEW PROCUREMENT DOCS FROM .XLSB v.4.9-1 (Docs #17–#20)
+// =====================================================================
+
+function formatVendorFullAddress(vendor){
+  if(!vendor) return '-';
+  return 'บ้านเลขที่ ' + (vendor.address_no || '-') + ' หมู่ ' + (vendor.moo || '-') +
+    ' ตำบล' + (vendor.tambon || '-') + ' อำเภอ' + (vendor.amphoe || '-') +
+    ' จังหวัด' + (vendor.province || '-') + ' รหัสไปรษณีย์ ' + (vendor.postcode || '-');
+}
+
+// ---------- Doc 17: ใบเสนอราคา (ตรงตามชีต "เสนอ" ของไฟล์ .xlsb v.4.9-1) ----------
+async function buildDoc17(procItemId, opts){
+  const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
+  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
+  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบเสนอราคา'); return null; }
+  const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
+  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+
+  const subItems = await getDocumentExportItems(procItemId, opts);
+  if(!subItems || !subItems.length){ alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
+
+  const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
+  const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
+  const money = calcDocMoney(totalAmount, detail);
+  const meta = getProcSmartMeta(detail);
+  const quoteDate = detail.date_request_buy || detail.date_announce || detail.date_order || '';
+
+  const children = [
+    para('ใบเสนอราคา', { align: AlignmentType.CENTER, bold: true, size: 22, after: 2, pageBreakBefore: !!(opts && opts.pageBreakBefore) }),
+    para('วันที่ ' + (quoteDate ? fmtDateThai(quoteDate) : '.....................................'), { align: AlignmentType.RIGHT, after: 2 }),
+    para('เรียน  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { after: 2 }),
+    bodyPara('1. ข้าพเจ้า ' + (vendor.name || '-') + ' เลขประจำตัวผู้เสียภาษี ' + (vendor.tax_id || '-') +
+      ' อยู่' + formatVendorFullAddress(vendor) + (vendor.phone ? (' โทรศัพท์ ' + vendor.phone) : '') +
+      ' ขอเสนอราคาการจัด' + buyOrHireShort + (item.title || '') + ' ต่อ' + SCHOOL_FULL_NAME + ' ดังรายการต่อไปนี้', { after: 1 }),
+    subItemsTable(subItems, buyOrHireShort, totalAmount),
+    bodyPara('รวมเป็นเงิน ' + fmt(money.baseAmount) + ' บาท ภาษีมูลค่าเพิ่ม ' + money.vatText +
+      ' บาท รวมเป็นเงินทั้งสิ้น ' + fmt(money.grandTotal) + ' บาท (' + thaiBahtText(money.grandTotal) + ')', { noIndent: true, before: 2, after: 1 }),
+    bodyPara('2. ข้าพเจ้ายืนราคาที่เสนอไว้ไม่น้อยกว่า ' + (meta.validityDays || 1) + ' วัน นับแต่วันเสนอราคา และพร้อมส่งมอบพัสดุ/งาน ' +
+      getDeliveryTermText(detail, buyOrHireShort) + ' ณ ' + SCHOOL_FULL_NAME, { after: 6 }),
+    para(multiLineRuns([
+      'ลงชื่อ .......................................  ผู้เสนอราคา',
+      '(' + (vendor.contact_name || vendor.name || '-') + ')',
+      vendor.name || ''
+    ]), { align: AlignmentType.RIGHT, after: 0 })
+  ];
+  return { children: children, filename: (detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[17] + '.docx' };
+}
+
+// ---------- Doc 18: บันทึกหลักฐานต่อรองราคา (ตรงตามชีต "ต่อรอง" ของไฟล์ .xlsb v.4.9-1) ----------
+async function buildDoc18(procItemId, opts){
+  const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
+  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
+  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์บันทึกต่อรองราคา'); return null; }
+  const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
+  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+
+  const subItems = await getDocumentExportItems(procItemId, opts);
+  const totalAmount = (subItems || []).reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0) || Number(item.amount) || 0;
+  const money = calcDocMoney(totalAmount, detail);
+  const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
+  const negDate = detail.date_request_buy || detail.date_announce || '';
+  const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
+  const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
+  const head = findStaffByName(PROCUREMENT_HEAD_NAME);
+  const headPrintName = head ? (head.prefix + head.name) : PROCUREMENT_HEAD_NAME;
+  const director = findDirector();
+  const directorPrintName = director ? ('(' + (director.prefix || '') + director.name + ')') : '(...........................)';
+
+  const children = [
+    para('บันทึกหลักฐานต่อรองราคา', { align: AlignmentType.CENTER, bold: true, size: 22, after: 2, pageBreakBefore: !!(opts && opts.pageBreakBefore) }),
+    para('ณ ' + SCHOOL_FULL_NAME, { align: AlignmentType.RIGHT, after: 0 }),
+    para('วันที่ ' + (negDate ? fmtDateThai(negDate) : '.....................................'), { align: AlignmentType.RIGHT, after: 3 }),
+    bodyPara('ตามที่ ' + (vendor.name || '-') + ' ได้เสนอราคา' + buyOrHire + (item.title || '') +
+      ' จำนวน ' + ((subItems && subItems.length) || 1) + ' รายการ ต่อ' + SCHOOL_FULL_NAME +
+      ' โดยวิธีเฉพาะเจาะจง เป็นเงินทั้งสิ้น ' + fmt(money.grandTotal) + ' บาท (' + thaiBahtText(money.grandTotal) +
+      ') และเจ้าหน้าที่ได้เจรจาต่อรองราคาแล้ว ปรากฏผลดังนี้', { after: 2 }),
+    para('(  )  ขอยืนราคาเดิม เป็นเงิน ' + fmt(money.grandTotal) + ' บาท (' + thaiBahtText(money.grandTotal) + ')', { noIndent: true, after: 1 }),
+    para('(  )  ยินยอมลดราคาลงเหลือ ................................................ บาท (............................................................................)', { noIndent: true, after: 2 }),
+    bodyPara('ทั้งนี้ ข้อเสนออื่น ๆ ผู้เสนอราคายังคงให้ถือตามใบเสนอราคาที่กล่าวข้างต้น พร้อมกันนี้จึงให้ผู้เสนอราคาลงชื่อไว้เป็นหลักฐาน', { after: 4 }),
+    para(multiLineRuns(['ลงชื่อ .......................................  ผู้เสนอราคา', '(' + (vendor.contact_name || vendor.name || '-') + ')']), { align: AlignmentType.CENTER, after: 3 }),
+    para(multiLineRuns(['ลงชื่อ .......................................  เจ้าหน้าที่', '(' + officerPrintName + ')']), { align: AlignmentType.CENTER, after: 3 }),
+    para(multiLineRuns(['ลงชื่อ .......................................  หัวหน้าเจ้าหน้าที่', '(' + headPrintName + ')']), { align: AlignmentType.CENTER, after: 4 }),
+    para('(  )  อนุมัติ', { align: AlignmentType.CENTER, after: 1 }),
+    para(multiLineRuns(['ลงชื่อ .......................................', directorPrintName, 'ผู้อำนวยการ' + SCHOOL_FULL_NAME]), { align: AlignmentType.CENTER, after: 0 })
+  ];
+  return { children: children, filename: (detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[18] + '.docx' };
+}
+
+// ---------- Doc 19: ใบส่งมอบงาน / ใบส่งของ (ตรงตามชีต "ส่ง" ของไฟล์ .xlsb v.4.9-1) ----------
+async function buildDoc19(procItemId, opts){
+  const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
+  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
+  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบส่งมอบ'); return null; }
+  const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
+  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+  const subItems = await getDocumentExportItems(procItemId, opts);
+  if(!subItems || !subItems.length){ alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
+
+  const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
+  const docHeading = item.type === 'จัดซื้อ' ? 'ใบส่งของ' : 'ใบส่งมอบงาน';
+  const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
+  const money = calcDocMoney(totalAmount, detail);
+  const deliverDate = detail.date_deliver || detail.date_due || '';
+  const projectOwner = findStaffByTeacherName((item.projects && item.projects.teacher_name) || '');
+  const receiverName = projectOwner ? ((projectOwner.prefix || '') + projectOwner.name) : ((item.projects && item.projects.teacher_name) || '.......................................');
+
+  const sigTable = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: NO_BORDERS,
+    rows: [ new TableRow({ children: [
+      new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [
+        para('ลงชื่อ .......................................  ผู้ส่งมอบ', { align: AlignmentType.CENTER, after: 0 }),
+        para('(' + (vendor.contact_name || vendor.name || '-') + ')', { align: AlignmentType.CENTER, after: 0 }),
+        para(buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง', { align: AlignmentType.CENTER, after: 0 })
+      ] }),
+      new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [
+        para('ลงชื่อ .......................................  ผู้รับมอบ', { align: AlignmentType.CENTER, after: 0 }),
+        para('(' + receiverName + ')', { align: AlignmentType.CENTER, after: 0 }),
+        para('ผู้รับพัสดุ/งาน', { align: AlignmentType.CENTER, after: 0 })
+      ] })
+    ] }) ]
+  });
+
+  const children = [
+    para(docHeading, { align: AlignmentType.CENTER, bold: true, size: 22, after: 2, pageBreakBefore: !!(opts && opts.pageBreakBefore) }),
+    para('ที่ ' + SCHOOL_FULL_NAME, { align: AlignmentType.RIGHT, after: 0 }),
+    para('วันที่ ' + (deliverDate ? fmtDateThai(deliverDate) : '.....................................'), { align: AlignmentType.RIGHT, after: 2 }),
+    para('เรียน  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { after: 2 }),
+    bodyPara('ตามที่ ' + SCHOOL_FULL_NAME + ' ได้ตกลง' + (item.type || 'จัดซื้อ') + (item.title || '') +
+      ' จำนวน ' + subItems.length + ' รายการ ตามใบสั่ง' + buyOrHireShort + ' เลขที่ ' + detail.doc_number +
+      (detail.date_order ? (' ลงวันที่ ' + fmtDateThai(detail.date_order)) : '') +
+      ' บัดนี้ ข้าพเจ้า ' + (vendor.name || '-') + ' ได้ดำเนินการส่งมอบพัสดุ/งานเรียบร้อยแล้ว ตามรายการดังต่อไปนี้', { after: 1 }),
+    subItemsTable(subItems, buyOrHireShort, totalAmount),
+    bodyPara('รวมเป็นเงินทั้งสิ้น ' + fmt(money.grandTotal) + ' บาท (' + thaiBahtText(money.grandTotal) + ')', { noIndent: true, before: 2, after: 5 }),
+    sigTable
+  ];
+  return { children: children, filename: (detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[19] + '.docx' };
+}
+
+// ---------- Doc 20: บันทึกทราบผลตรวจรับและอนุมัติเบิกจ่าย (ตรงตามชีต "ทราบผล" ของไฟล์ .xlsb v.4.9-1) ----------
+async function buildDoc20(procItemId, opts){
+  const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
+  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
+  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.date_deliver){ alert('กรุณากรอก "วันที่ส่งมอบ/ตรวจรับจริง" ก่อนพิมพ์เอกสารนี้'); return null; }
+
+  const subItems = await getDocumentExportItems(procItemId, opts);
+  const totalAmount = (subItems || []).reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0) || Number(item.amount) || 0;
+  const money = calcDocMoney(totalAmount, detail);
+  const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
+  const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
+  const bareDocNumber = (detail.doc_number || '').replace(/^[ก-๙]+\./, '');
+  const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
+  const vendorName = (vendor && vendor.name) || '-';
+  const officer = findStaffByName(PROCUREMENT_OFFICER_NAME);
+  const officerPrintName = officer ? (officer.prefix + officer.name) : PROCUREMENT_OFFICER_NAME;
+  const head = findStaffByName(PROCUREMENT_HEAD_NAME);
+  const headPrintName = head ? (head.prefix + head.name) : PROCUREMENT_HEAD_NAME;
+  const director = findDirector();
+  const directorPrintName = director ? ('(' + (director.prefix || '') + director.name + ')') : '(...........................)';
+
+  const sigRow = new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    borders: NO_BORDERS,
+    rows: [ new TableRow({ children: [
+      new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [
+        para('ลงชื่อ .......................................  เจ้าหน้าที่', { align: AlignmentType.CENTER, after: 0 }),
+        para('(' + officerPrintName + ')', { align: AlignmentType.CENTER, after: 0 })
+      ] }),
+      new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [
+        para('ลงชื่อ .......................................  หัวหน้าเจ้าหน้าที่', { align: AlignmentType.CENTER, after: 0 }),
+        para('(' + headPrintName + ')', { align: AlignmentType.CENTER, after: 0 })
+      ] })
+    ] }) ]
+  });
+
+  const children = [
+    garudaPara(Object.assign({ garudaKind: 'memo' }, opts)),
+    para('บันทึกข้อความ', { align: AlignmentType.CENTER, bold: true, size: 29, after: 3, exactLinePt: 35 }),
+    headerLine('ส่วนราชการ  ', SCHOOL_FULL_NAME + ' ' + SCHOOL_EDU_OFFICE_FULL),
+    titleRow('ที่  ', bareDocNumber, 'วันที่  ', fmtDateThai(detail.date_deliver)),
+    headerLine('เรื่อง  ', 'ทราบผลการตรวจรับพัสดุและอนุมัติเบิกจ่ายเงิน'),
+    hrPara(),
+    para('เรียน  ผู้อำนวยการ' + SCHOOL_FULL_NAME, { after: 2 }),
+    bodyPara('ตามที่ ' + SCHOOL_ADMIN_GROUP + ' ' + SCHOOL_FULL_NAME + ' ได้ดำเนินการ' + buyOrHire + (item.title || '') +
+      ' จำนวน ' + ((subItems && subItems.length) || 1) + ' รายการ จาก ' + vendorName +
+      ' โดยวิธีเฉพาะเจาะจง ตามใบสั่ง' + buyOrHireShort + ' เลขที่ ' + detail.doc_number +
+      (detail.date_order ? (' ลงวันที่ ' + fmtDateThai(detail.date_order)) : '') +
+      ' เป็นเงินทั้งสิ้น ' + fmt(money.grandTotal) + ' บาท (' + thaiBahtText(money.grandTotal) + ') นั้น', { after: 1 }),
+    bodyPara('บัดนี้ คณะกรรมการตรวจรับพัสดุได้ดำเนินการตรวจรับพัสดุ/งานดังกล่าวเมื่อวันที่ ' + fmtDateThai(detail.date_deliver) +
+      ' ปรากฏว่าถูกต้องครบถ้วนตามใบสั่ง' + buyOrHireShort + 'ทุกประการ และเห็นควรอนุมัติเบิกจ่ายเงินให้แก่' +
+      (buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง') + ' ตามระเบียบกระทรวงการคลังว่าด้วยการจัดซื้อจัดจ้างและการบริหารพัสดุภาครัฐ พ.ศ. 2560 ข้อ 175 (4)', { after: 1 }),
+    bodyPara('จึงเรียนมาเพื่อโปรดทราบผลการตรวจรับพัสดุและพิจารณาอนุมัติเบิกจ่ายเงินต่อไป', { after: 4 }),
+    sigRow,
+    para('', { after: 4 }),
+    para('(  )  ทราบ      (  )  อนุมัติ', { align: AlignmentType.CENTER, after: 2 }),
+    para(multiLineRuns(['ลงชื่อ .......................................', directorPrintName, 'ผู้อำนวยการ' + SCHOOL_FULL_NAME, 'วันที่ ' + fmtDateThai(detail.date_deliver)]), { align: AlignmentType.CENTER, after: 0 })
+  ];
+  return { children: children, filename: (detail.doc_number || 'doc').replace(/[\/\\]/g, '-') + '-' + PD_DOC_NAMES[20] + '.docx' };
 }

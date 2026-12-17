@@ -41,6 +41,110 @@ function canEditCurrentProcItem(){
 
 let detailOpenRequest;
 let budgetDocumentVersion;
+let CURRENT_PROC_DOC_MODE = 'full';
+
+function setProcDocMode(mode){
+  const m = mode === 'short' ? 'short' : 'full';
+  CURRENT_PROC_DOC_MODE = m;
+  const shortBtn = document.getElementById('pd-mode-short');
+  const fullBtn  = document.getElementById('pd-mode-full');
+  if(shortBtn) shortBtn.classList.toggle('active', m === 'short');
+  if(fullBtn)  fullBtn.classList.toggle('active', m === 'full');
+  const root = document.getElementById('procDetailOverlay');
+  if(root){
+    root.querySelectorAll('.pd-tor-only').forEach(function(el){
+      el.classList.toggle('pd-tor-hidden', m === 'short');
+    });
+  }
+  const hint = document.getElementById('pd-mode-hint');
+  if(hint){
+    hint.textContent = m === 'short'
+      ? '⚡ โหมดย่อ (≤ 5,000 บ.): ซ่อนชุด TOR 5 ฉบับ (#3–#7) เหลือเฉพาะตั้งเรื่อง ร้านค้า ตรวจรับ และใบเบิก'
+      : '📋 โหมดเต็ม: แสดงครบทุกขั้นตอนพร้อมชุดเอกสาร TOR (#3–#7) และเอกสารร้านค้า';
+  }
+  const dlAll = document.getElementById('pd-download-all-btn');
+  if(dlAll){
+    dlAll.textContent = m === 'short'
+      ? '⬇️ ดาวน์โหลดรวมชุดย่อ (ไม่รวมชุด TOR #3–#7)'
+      : '⬇️ ดาวน์โหลดรวมทั้งชุด (ครบชุด TOR + ร้านค้า + ตรวจรับ)';
+  }
+}
+
+function toggleProcVatMode(){
+  const vatEl = document.getElementById('pd-vat');
+  const modeEl = document.getElementById('pd-vat-mode');
+  if(modeEl) modeEl.disabled = !(vatEl && vatEl.checked);
+  if(typeof updateSubItemsFooter === 'function') updateSubItemsFooter();
+}
+
+function autoFillProcDates(){
+  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(typeof ProcurementSmart === 'undefined') return;
+  const reqEl = document.getElementById('pd-date-request');
+  const startIso = (reqEl && reqEl.value) || (CURRENT_PROC_ITEM && CURRENT_PROC_ITEM.report_date) || '';
+  const sched = ProcurementSmart.generateProcurementDateSchedule(startIso, CURRENT_PROC_DOC_MODE);
+  PD_DATE_SEQUENCE.concat(PD_DATE_EXTRA).forEach(function(row){
+    const el = document.getElementById(row[0]);
+    if(el && Object.prototype.hasOwnProperty.call(sched, row[1])){
+      el.value = sched[row[1]] || '';
+    }
+  });
+  const warnEl = document.getElementById('pd-date-warning');
+  if(warnEl){ warnEl.style.display = 'none'; warnEl.textContent = ''; }
+  showToast('📅 เติมลำดับวันที่ราชการอัตโนมัติแล้ว (ข้ามเสาร์-อาทิตย์)');
+}
+
+function autoFillOwnerCommittee(){
+  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  const teacherName = CURRENT_PROC_ITEM?.projects?.teacher_name || '';
+  const norm = function(s){ return String(s || '').replace(/\s+/g, ''); };
+  const target = norm(teacherName);
+  const match = target
+    ? (STAFF_LIST || []).find(function(s){ return s.is_active !== false && (norm((s.prefix||'')+(s.name||'')) === target || norm(s.name) === target); })
+    : null;
+  if(!match){
+    alert('ไม่พบชื่อครูเจ้าของโครงการ ('+(teacherName||'ไม่ระบุ')+') ในทะเบียนบุคลากร กรุณาเลือกจากรายการด้านล่างครับ');
+    return;
+  }
+  const insp0 = document.getElementById('pd-insp-0');
+  if(insp0) insp0.value = match.id;
+  if(CURRENT_PROC_DOC_MODE === 'full'){
+    const tor0 = document.getElementById('pd-tor-0');
+    if(tor0) tor0.value = match.id;
+  }
+  const wd = document.getElementById('pd-withdrawer');
+  if(wd) wd.value = match.id;
+  showToast('👤 ตั้ง ' + (match.prefix || '') + match.name + ' เป็นประธานและผู้เบิกแล้ว');
+}
+
+function applyLastCommittee(){
+  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(typeof ProcurementSmart === 'undefined') return;
+  try{
+    const raw = localStorage.getItem(ProcurementSmart.LAST_COMMITTEE_KEY);
+    if(!raw){ alert('ยังไม่มีประวัติชุดกรรมการที่บันทึกไว้ในเครื่องนี้'); return; }
+    const saved = JSON.parse(raw);
+    ['pd-tor-0','pd-tor-1','pd-tor-2'].forEach(function(id, i){
+      const el = document.getElementById(id);
+      if(el && saved.tor && saved.tor[i]) el.value = saved.tor[i];
+    });
+    ['pd-insp-0','pd-insp-1','pd-insp-2'].forEach(function(id, i){
+      const el = document.getElementById(id);
+      if(el && saved.inspect && saved.inspect[i]) el.value = saved.inspect[i];
+    });
+    showToast('🕒 ดึงชุดกรรมการล่าสุดเรียบร้อย');
+  }catch(e){
+    alert('ไม่สามารถอ่านชุดกรรมการล่าสุดได้');
+  }
+}
+
+function applyTorObjectivePreset(phrase){
+  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  const el = document.getElementById('pd-tor-objective');
+  if(!el || !phrase) return;
+  el.value = phrase;
+  el.focus();
+}
 
 async function openDetailForm(procItemId){
   const item = PROC.find(x => x.id === procItemId);
@@ -189,6 +293,20 @@ function populateStaffSelects(torArr, inspArr){
       sel.appendChild(option);
     });
   });
+  const wdSel = document.getElementById('pd-withdrawer');
+  if(wdSel){
+    wdSel.replaceChildren();
+    const firstWd = document.createElement('option');
+    firstWd.value = '';
+    firstWd.textContent = '— ใช้ครูเจ้าของโครงการอัตโนมัติ —';
+    wdSel.appendChild(firstWd);
+    staffOptions.forEach(function(item){
+      const option = document.createElement('option');
+      option.value = item.id;
+      option.textContent = item.label;
+      wdSel.appendChild(option);
+    });
+  }
   (torArr||[]).forEach(function(c, i){
     const sel = document.getElementById('pd-tor-'+i);
     if(sel) sel.value = c.staff_id || '';
@@ -206,29 +324,54 @@ function populateDetailFields(detail){
     const el = document.getElementById(row[0]);
     if(el) el.value = (detail && detail[row[1]]) ? detail[row[1]] : '';
   });
+  const meta = typeof ProcurementSmart !== 'undefined'
+    ? ProcurementSmart.decodeProcMeta(detail && detail.tor_qualification)
+    : { docMode: null, vatMode: 'inclusive', validityDays: 1, receiptBook: '', receiptNo: '', withdrawerId: '' };
+
   const objEl = document.getElementById('pd-tor-objective');
   const qualEl = document.getElementById('pd-tor-qualification');
   const budgetEl = document.getElementById('pd-budget-source');
   const vatEl = document.getElementById('pd-vat');
+  const vatModeEl = document.getElementById('pd-vat-mode');
   const whtEl = document.getElementById('pd-wht');
-  const penaltyEl = document.getElementById('pd-penalty'); // ค่าปรับ (ร้อยละต่อวัน) — เพิ่มตามคำขอ Pam 2026-07-08
+  const penaltyEl = document.getElementById('pd-penalty');
+  const valDaysEl = document.getElementById('pd-validity-days');
+  const rBookEl = document.getElementById('pd-receipt-book');
+  const rNoEl = document.getElementById('pd-receipt-no');
+  const wdEl = document.getElementById('pd-withdrawer');
+
   if(objEl)     objEl.value     = (detail && detail.tor_objective) || '';
   if(qualEl)    qualEl.value    = (detail && detail.tor_qualification) || '';
   if(budgetEl)  budgetEl.value  = (detail && detail.budget_source) || '';
   if(vatEl)     vatEl.checked   = !!(detail && detail.vat_applicable);
+  if(vatModeEl) vatModeEl.value = meta.vatMode || 'inclusive';
   if(whtEl)     whtEl.value     = (detail && detail.withholding_tax != null) ? detail.withholding_tax : 0;
-  if(penaltyEl) penaltyEl.value = (detail && detail.penalty_rate_percent != null) ? detail.penalty_rate_percent : 0;
+  if(penaltyEl) penaltyEl.value = (detail && detail.penalty_rate_percent != null)
+    ? detail.penalty_rate_percent
+    : (CURRENT_PROC_ITEM && CURRENT_PROC_ITEM.type === 'จัดจ้าง' ? 0.10 : 0.20);
+  if(valDaysEl) valDaysEl.value = meta.validityDays || 1;
+  if(rBookEl)   rBookEl.value   = meta.receiptBook || '';
+  if(rNoEl)     rNoEl.value     = meta.receiptNo || '';
+  if(wdEl)      wdEl.value      = meta.withdrawerId || '';
+
+  const inferredMode = meta.docMode || (typeof ProcurementSmart !== 'undefined'
+    ? ProcurementSmart.inferDefaultDocMode(CURRENT_PROC_ITEM && CURRENT_PROC_ITEM.amount)
+    : 'full');
+  setProcDocMode(inferredMode);
+  toggleProcVatMode();
+
   const warnEl = document.getElementById('pd-date-warning');
   if(warnEl){ warnEl.style.display = 'none'; warnEl.textContent = ''; }
   const cmtWarnEl = document.getElementById('pd-committee-warning');
   if(cmtWarnEl){ cmtWarnEl.style.display = 'none'; cmtWarnEl.textContent = ''; }
 }
 
-// เช็คลำดับวันที่ตาม BLUEPRINT §2.6 (L312) — เตือนแต่ไม่บล็อกการบันทึก (ผู้ใช้อาจกรอกไม่ครบระหว่างทำงานจริง)
-// ข้ามช่องว่าง (ยังไม่กรอก) ไม่เช็ค เทียบเฉพาะคู่ที่กรอกแล้วทั้งคู่
+// เช็คลำดับวันที่ตาม BLUEPRINT §2.6 (L312) — เตือนแต่ไม่บล็อกการบันทึก
 function checkDateSequence(){
+  const torOnlyKeys = new Set(['date_approve_tor', 'date_order_tor', 'date_agree_tor']);
   let prev = null;
   for(const [elId, key, label] of PD_DATE_SEQUENCE){
+    if(CURRENT_PROC_DOC_MODE === 'short' && torOnlyKeys.has(key)) continue;
     const v = document.getElementById(elId)?.value;
     if(v){
       if(prev && prev.v > v) return '⚠️ ลำดับวันที่ไม่ถูกต้อง: "'+prev.label+'" ('+prev.v+') ควรอยู่ก่อน "'+label+'" ('+v+')';
@@ -241,12 +384,8 @@ function checkDateSequence(){
   return null;
 }
 
-// ตาม BLUEPRINT §5.3/edge-case (L561): "committee_tor มีน้อยกว่า 3 คน → แสดง warning; PDF ยังสร้างได้แต่
-// แสดง placeholder" — ตามระเบียบพัสดุจริง วงเงินต่ำ (เฉพาะเจาะจง) กรรมการน้อยกว่า 3 คนได้ (ถึงคนเดียวได้)
-// จึงแค่เตือน ไม่บล็อกบันทึก — เช็คเฉพาะกรณี "กรอกบางส่วน" (1-2 คน) เท่านั้น ถ้ายังไม่กรอกเลย (0 คน) ไม่เตือน
-// เพราะอาจอยู่ระหว่างทำงาน ยังไม่ถึงขั้นตอนกำหนดกรรมการ
 function checkCommitteeWarning(){
-  const torCount  = ['pd-tor-0','pd-tor-1','pd-tor-2'].filter(function(id){ return document.getElementById(id)?.value; }).length;
+  const torCount  = CURRENT_PROC_DOC_MODE === 'short' ? 0 : ['pd-tor-0','pd-tor-1','pd-tor-2'].filter(function(id){ return document.getElementById(id)?.value; }).length;
   const inspCount = ['pd-insp-0','pd-insp-1','pd-insp-2'].filter(function(id){ return document.getElementById(id)?.value; }).length;
   const msgs = [];
   if(torCount > 0 && torCount < 3)   msgs.push('คณะกรรมการ TOR มี '+torCount+' คน (ปกติ 3 คน)');
@@ -289,6 +428,17 @@ async function saveDetailForm(){
     cmtWarnEl.style.display = 'none'; cmtWarnEl.textContent = '';
   }
 
+  const encodedMeta = typeof ProcurementSmart !== 'undefined'
+    ? ProcurementSmart.encodeProcMeta({
+        docMode: CURRENT_PROC_DOC_MODE,
+        vatMode: document.getElementById('pd-vat-mode')?.value || 'inclusive',
+        validityDays: document.getElementById('pd-validity-days')?.value || 1,
+        receiptBook: document.getElementById('pd-receipt-book')?.value || '',
+        receiptNo: document.getElementById('pd-receipt-no')?.value || '',
+        withdrawerId: document.getElementById('pd-withdrawer')?.value || ''
+      })
+    : (document.getElementById('pd-tor-qualification')?.value.trim() || null);
+
   const detailBody = {
     procurement_item_id: CURRENT_PROC_ITEM.id,
     vendor_id: document.getElementById('pd-vendor').value || null,
@@ -303,18 +453,25 @@ async function saveDetailForm(){
       {staff_id: document.getElementById('pd-insp-2').value || null, role: 'กรรมการ'}
     ],
     tor_objective: document.getElementById('pd-tor-objective').value.trim() || null,
-    tor_qualification: document.getElementById('pd-tor-qualification').value.trim() || null,
+    tor_qualification: encodedMeta,
     budget_source: document.getElementById('pd-budget-source').value || null,
     vat_applicable: document.getElementById('pd-vat').checked,
-    // scrutinize finding (2026-07-07, MINOR): min="0" ไม่บังคับค่าจริงเพราะไม่มี <form> ครอบ (ปัญหาเดิม
-    // เจอแล้วใน sub-items Stage 15) — clamp เองกันภาษีหัก ณ ที่จ่าย/ค่าปรับติดลบหลุดเข้า DB
     withholding_tax: Math.max(0, parseFloat(document.getElementById('pd-wht').value) || 0),
-    // ค่าปรับ (ร้อยละต่อวัน) — เพิ่มตามคำขอ Pam 2026-07-08, ไม่เท่ากันแต่ละสัญญา จึงเก็บแยกรายรายการ
     penalty_rate_percent: Math.max(0, parseFloat(document.getElementById('pd-penalty').value) || 0)
   };
   PD_DATE_SEQUENCE.concat(PD_DATE_EXTRA).forEach(function(row){
     detailBody[row[1]] = document.getElementById(row[0]).value || null;
   });
+
+  // Remember last used committee locally for 1-click reuse next time
+  if(typeof ProcurementSmart !== 'undefined'){
+    try{
+      localStorage.setItem(ProcurementSmart.LAST_COMMITTEE_KEY, JSON.stringify({
+        tor: detailBody.committee_tor.map(function(c){ return c.staff_id || ''; }),
+        inspect: detailBody.committee_inspect.map(function(c){ return c.staff_id || ''; })
+      }));
+    }catch(e){}
+  }
 
   if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
     if(!budgetDocumentVersion){ alert('กรุณาโหลดข้อมูลเอกสารล่าสุดก่อนบันทึก'); return; }
@@ -389,6 +546,31 @@ async function saveDetailForm(){
 // ใช้ canEditCurrentProcItem() (ไม่ใช่ canEditModule() เฉยๆ) ให้ตรงกับเงื่อนไขที่ปล่อยให้เปิดฟอร์มนี้ได้
 // ตั้งแต่แรก (ปุ่ม "📄" ใน procurement.js) มิฉะนั้นครูที่แก้ได้แค่โครงการตัวเองจะเปิดฟอร์มได้แต่กด
 // "+เพิ่มรายการ"/บันทึกไม่ได้เลย เพราะ guard เข้มกว่าเงื่อนไขที่ยอมให้เข้ามา
+function getProcurementVendors(){
+  return typeof VENDORS_LIST !== 'undefined' && Array.isArray(VENDORS_LIST) ? VENDORS_LIST : [];
+}
+
+function applyScannedSubItems(cleanItems, replaceMode){
+  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return false; }
+  const baseArr = replaceMode ? [] : CURRENT_SUB_ITEMS.slice();
+  (cleanItems || []).forEach(function(it){
+    const qty = Number(it.quantity) || 1;
+    const unitPrice = Number(it.unit_price) || 0;
+    const amt = Math.round((Number(it.amount) || (qty * unitPrice)) * 100) / 100;
+    baseArr.push({
+      seq: baseArr.length + 1,
+      description: String(it.description || '').trim(),
+      unit: String(it.unit || 'ชิ้น').trim() || 'ชิ้น',
+      quantity: qty,
+      unit_price: unitPrice,
+      amount: amt
+    });
+  });
+  CURRENT_SUB_ITEMS = baseArr;
+  renderSubItemsTable();
+  return true;
+}
+
 function addSubItemRow(){
   if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   CURRENT_SUB_ITEMS.push({seq: CURRENT_SUB_ITEMS.length+1, description:'', unit:'', quantity:1, unit_price:0, amount:0});
@@ -477,15 +659,25 @@ function renderSubItemsTable(){
 function updateSubItemsFooter(){
   const tfoot = document.getElementById('pd-subitems-tfoot');
   const sum = CURRENT_SUB_ITEMS.reduce(function(s,r){ return s+Number(r.amount||0); }, 0);
-  if(tfoot) tfoot.innerHTML = CURRENT_SUB_ITEMS.length
-    ? '<tr class="sum-row"><td colspan="4"><strong>รวมทั้งสิ้น</strong></td><td class="r"><strong>'+fmt(sum)+'</strong></td><td></td></tr>'
-    : '';
+  const vatChecked = !!document.getElementById('pd-vat')?.checked;
+  const vatMode = document.getElementById('pd-vat-mode')?.value || 'inclusive';
+  const money = (typeof ProcurementSmart !== 'undefined')
+    ? ProcurementSmart.calcProcTotals(sum, vatChecked, vatMode)
+    : { baseAmount: sum, vatAmount: vatChecked ? sum * 0.07 : 0, grandTotal: vatChecked ? sum * 1.07 : sum };
+  if(tfoot){
+    if(!CURRENT_SUB_ITEMS.length){
+      tfoot.innerHTML = '';
+    } else if(vatChecked){
+      tfoot.innerHTML =
+        '<tr><td colspan="4" style="font-size:12.5px;color:var(--muted)">มูลค่าก่อน VAT ('+fmt(money.baseAmount)+') + VAT 7% ('+fmt(money.vatAmount)+')</td><td class="r" style="font-size:12.5px;color:var(--muted)">'+fmt(money.vatAmount)+'</td><td></td></tr>' +
+        '<tr class="sum-row"><td colspan="4"><strong>รวมสุทธิ (รวม VAT)</strong></td><td class="r"><strong>'+fmt(money.grandTotal)+'</strong></td><td></td></tr>';
+    } else {
+      tfoot.innerHTML = '<tr class="sum-row"><td colspan="4"><strong>รวมทั้งสิ้น</strong></td><td class="r"><strong>'+fmt(sum)+'</strong></td><td></td></tr>';
+    }
+  }
   const warnEl = document.getElementById('pd-subitems-warning');
   if(!warnEl) return;
 
-  // scrutinize finding (2026-07-07, MAJOR): ถ้าโหลดรายการย่อยเดิมไม่สำเร็จ ต้องเตือนเด่นชัดกว่า
-  // warning ปกติ (สีแดงแทนเหลือง) และ "ชนะ" การเช็ควงเงินด้านล่าง — ห้ามให้ผู้ใช้เข้าใจผิดว่า
-  // "ไม่มีรายการย่อย" ทั้งที่จริงคือโหลดไม่สำเร็จ (เสี่ยงเขียนทับข้อมูลเดิมเมื่อกด "บันทึก" ใน Stage 16)
   if(SUBITEMS_LOAD_ERROR){
     warnEl.style.display = '';
     warnEl.style.background = '#fee2e2';
@@ -497,9 +689,9 @@ function updateSubItemsFooter(){
   warnEl.style.color = '#856404';
 
   const budget = Number((CURRENT_PROC_ITEM && CURRENT_PROC_ITEM.amount) || 0);
-  if(CURRENT_SUB_ITEMS.length && Math.abs(sum - budget) > 0.01){
+  if(CURRENT_SUB_ITEMS.length && Math.abs(money.grandTotal - budget) > 0.01){
     warnEl.style.display = '';
-    warnEl.textContent = '⚠️ รวมรายการย่อย ('+fmt(sum)+') ≠ วงเงิน ('+fmt(budget)+') — กรุณาตรวจสอบ';
+    warnEl.textContent = '⚠️ ยอดสุทธิรายการย่อย ('+fmt(money.grandTotal)+') ≠ วงเงิน ('+fmt(budget)+') — กรุณาตรวจสอบ';
   } else {
     warnEl.style.display = 'none';
     warnEl.textContent = '';

@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="การเงินและพัสดุ">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261212-proj-toggle">
+<link rel="stylesheet" href="./css/styles.css?v=20261217-smart-proc">
 <script src="../js/theme-sync.js"></script>
 <style>
 /* Auth gate */
@@ -772,6 +772,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <button class="modal-x" data-ui-click="closeProcForm">✕</button>
     </div>
     <input type="hidden" id="procEditId">
+    <div style="display:flex;justify-content:flex-end;margin-bottom:10px">
+      <button type="button" class="btn-outline-sm" data-ui-click="openReceiptScanner" data-ui-arg="new_proc">📸 สแกนใบเสร็จเติมฟอร์ม</button>
+    </div>
     <div class="form-grid">
       <p id="procFormYear" class="form-full" style="color:var(--slate);margin:0"></p>
       <div class="fg">
@@ -1223,7 +1226,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <button class="modal-x" data-ui-click="closeDetailForm">✕</button>
     </div>
 
-    <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
+    <div class="table-card" style="padding:16px 20px;margin-bottom:14px">
       <div class="pd-summary-grid">
         <div><span style="color:var(--muted)">ชื่อรายการ:</span> <strong id="pd-title"></strong></div>
         <div><span style="color:var(--muted)">ประเภท:</span> <span id="pd-type"></span></div>
@@ -1234,10 +1237,25 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
 
+    <!-- Document Mode Switcher (<= 5,000 Fast-Track vs Full TOR) -->
+    <div class="pd-mode-bar" id="pd-mode-bar">
+      <div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">รูปแบบชุดเอกสารพัสดุ</div>
+        <div class="pd-mode-hint" id="pd-mode-hint">เลือกโหมดย่อเมื่อวงเงินไม่เกิน 5,000 บ. (ไม่ต้องทำชุด TOR 5 ฉบับ)</div>
+      </div>
+      <div class="pd-mode-seg" role="tablist" aria-label="โหมดเอกสารพัสดุ">
+        <button type="button" class="pd-mode-btn" id="pd-mode-short" data-ui-click="setProcDocMode" data-ui-arg="short">⚡ โหมดย่อ (ไม่ใช้ TOR)</button>
+        <button type="button" class="pd-mode-btn active" id="pd-mode-full" data-ui-click="setProcDocMode" data-ui-arg="full">📋 โหมดเต็ม (ครบชุด TOR)</button>
+      </div>
+    </div>
+
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="pd-sec-head">
         <strong style="font-size:14px">รายการย่อย</strong>
-        <button class="btn-outline-sm" data-ui-click="addSubItemRow">+ เพิ่มรายการ</button>
+        <div class="pd-sec-actions">
+          <button type="button" class="btn-sm" style="padding:7px 14px;font-size:12.5px" data-ui-click="openReceiptScanner" data-ui-arg="detail">📸 สแกนใบเสร็จ / ใบเสนอราคา</button>
+          <button type="button" class="btn-outline-sm" data-ui-click="addSubItemRow">+ เพิ่มรายการ</button>
+        </div>
       </div>
       <div style="overflow-x:auto">
         <table style="min-width:560px">
@@ -1266,14 +1284,19 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
     </div>
 
-    <!-- Section D: วันที่ดำเนินการ (10 รายการ) -->
+    <!-- Section D: วันที่ดำเนินการ -->
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
-      <strong style="font-size:14px;display:block;margin-bottom:10px">วันที่ดำเนินการ</strong>
+      <div class="pd-sec-head">
+        <strong style="font-size:14px">วันที่ดำเนินการ</strong>
+        <div class="pd-sec-actions">
+          <button type="button" class="btn-outline-sm" data-ui-click="autoFillProcDates">📅 เติมวันที่ราชการอัตโนมัติ</button>
+        </div>
+      </div>
       <div class="form-grid">
         <div class="fg"><label>วันที่ขอดำเนินการ</label><input class="fc" type="date" id="pd-date-request"></div>
-        <div class="fg"><label>วันที่ขออนุมัติแต่งตั้งกรรมการ TOR</label><input class="fc" type="date" id="pd-date-approve-tor"></div>
-        <div class="fg"><label>วันที่คำสั่งแต่งตั้งกรรมการ TOR</label><input class="fc" type="date" id="pd-date-order-tor"></div>
-        <div class="fg"><label>วันที่เห็นชอบ TOR</label><input class="fc" type="date" id="pd-date-agree-tor"></div>
+        <div class="fg pd-tor-only"><label>วันที่ขออนุมัติแต่งตั้งกรรมการ TOR</label><input class="fc" type="date" id="pd-date-approve-tor"></div>
+        <div class="fg pd-tor-only"><label>วันที่คำสั่งแต่งตั้งกรรมการ TOR</label><input class="fc" type="date" id="pd-date-order-tor"></div>
+        <div class="fg pd-tor-only"><label>วันที่เห็นชอบ TOR</label><input class="fc" type="date" id="pd-date-agree-tor"></div>
         <div class="fg"><label>วันที่ขอซื้อ/จ้าง</label><input class="fc" type="date" id="pd-date-request-buy"></div>
         <div class="fg"><label>วันที่ประกาศผู้ชนะการเสนอราคา</label><input class="fc" type="date" id="pd-date-announce"></div>
         <div class="fg"><label>วันที่สั่งซื้อ/จ้าง</label><input class="fc" type="date" id="pd-date-order"></div>
@@ -1286,15 +1309,24 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
     <!-- Section E+F: คณะกรรมการกำหนด TOR / ตรวจรับพัสดุ -->
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
-      <strong style="font-size:14px;display:block;margin-bottom:10px">คณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR)</strong>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">เลือกได้ 1-3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับต้องครบ 3</div>
-      <div class="form-grid">
-        <div class="fg"><label>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ</label><select class="fc" id="pd-tor-0"><option value="">— เลือก —</option></select></div>
-        <div class="fg"><label>กรรมการ (คนที่ 2, ถ้ามี)</label><select class="fc" id="pd-tor-1"><option value="">— เลือก —</option></select></div>
-        <div class="fg"><label>กรรมการ (คนที่ 3, ถ้ามี)</label><select class="fc" id="pd-tor-2"><option value="">— เลือก —</option></select></div>
+      <div class="pd-sec-head">
+        <strong style="font-size:14px">คณะกรรมการพัสดุ</strong>
+        <div class="pd-sec-actions">
+          <button type="button" class="btn-outline-sm" data-ui-click="autoFillOwnerCommittee">👤 ตั้งเจ้าของโครงการเป็นประธาน</button>
+          <button type="button" class="btn-outline-sm" data-ui-click="applyLastCommittee">🕒 ใช้ชุดกรรมการล่าสุด</button>
+        </div>
       </div>
-      <strong style="font-size:14px;display:block;margin:16px 0 10px">คณะกรรมการตรวจรับพัสดุ</strong>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">เลือกได้ 1-3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับต้องครบ 3</div>
+      <div class="pd-tor-only" id="pd-tor-committee-box" style="margin-bottom:14px">
+        <strong style="font-size:13.5px;display:block;margin-bottom:4px">คณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR)</strong>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
+        <div class="form-grid">
+          <div class="fg"><label>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ</label><select class="fc" id="pd-tor-0"><option value="">— เลือก —</option></select></div>
+          <div class="fg"><label>กรรมการ (คนที่ 2, ถ้ามี)</label><select class="fc" id="pd-tor-1"><option value="">— เลือก —</option></select></div>
+          <div class="fg"><label>กรรมการ (คนที่ 3, ถ้ามี)</label><select class="fc" id="pd-tor-2"><option value="">— เลือก —</option></select></div>
+        </div>
+      </div>
+      <strong style="font-size:13.5px;display:block;margin-bottom:4px">คณะกรรมการตรวจรับพัสดุ</strong>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
       <div class="form-grid">
         <div class="fg"><label>ผู้ตรวจรับพัสดุ</label><select class="fc" id="pd-insp-0"><option value="">— เลือก —</option></select></div>
         <div class="fg"><label>กรรมการ (คนที่ 2, ถ้ามี)</label><select class="fc" id="pd-insp-1"><option value="">— เลือก —</option></select></div>
@@ -1303,11 +1335,21 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div id="pd-committee-warning" style="display:none;margin-top:10px;padding:8px 12px;border-radius:8px;background:#fff3cd;color:#856404;font-size:13px"></div>
     </div>
 
-    <!-- Section G+H: TOR (วัตถุประสงค์/คุณสมบัติ) + งบประมาณ/ภาษี -->
+    <!-- Section G+H: วัตถุประสงค์ / งบประมาณ / ภาษี / ใบเสร็จ & ผู้เบิก -->
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
       <div class="form-grid">
-        <div class="fg form-full"><label>วัตถุประสงค์ (TOR)</label><textarea class="fc" id="pd-tor-objective" rows="2"></textarea></div>
-        <div class="fg form-full"><label>คุณสมบัติผู้ยื่นข้อเสนอ</label><textarea class="fc" id="pd-tor-qualification" rows="2"></textarea></div>
+        <div class="fg form-full">
+          <label>เพื่อ / วัตถุประสงค์ <span style="font-weight:400;color:var(--muted)">(แตะชิปแม่แบบเติมอัตโนมัติ — คุณสมบัติผู้เสนอราคา 8 ข้อสร้างให้อัตโนมัติตาม พ.ร.บ.)</span></label>
+          <div class="pd-chip-row" id="pd-tor-presets">
+            <button type="button" class="pd-chip" data-ui-click="applyTorObjectivePreset" data-ui-arg="ใช้ในการจัดการเรียนการสอนและพัฒนาผู้เรียน">จัดการเรียนการสอน</button>
+            <button type="button" class="pd-chip" data-ui-click="applyTorObjectivePreset" data-ui-arg="ใช้ในการบริหารจัดการสำนักงานและงานธุรการ">งานสำนักงาน/ธุรการ</button>
+            <button type="button" class="pd-chip" data-ui-click="applyTorObjectivePreset" data-ui-arg="ปรับปรุงซ่อมแซมอาคารสถานที่และครุภัณฑ์ให้พร้อมใช้งาน">ซ่อมแซมอาคาร/ครุภัณฑ์</button>
+            <button type="button" class="pd-chip" data-ui-click="applyTorObjectivePreset" data-ui-arg="จัดกิจกรรมพัฒนาผู้เรียนตามโครงการ">จัดกิจกรรมโครงการ</button>
+            <button type="button" class="pd-chip" data-ui-click="applyTorObjectivePreset" data-ui-arg="บำรุงรักษาระบบไฟฟ้า ประปา และสาธารณูปโภค">ไฟฟ้า/ประปา</button>
+          </div>
+          <textarea class="fc" id="pd-tor-objective" rows="2" placeholder="ระบุเหตุผล/วัตถุประสงค์สั้นๆ..."></textarea>
+          <input type="hidden" id="pd-tor-qualification">
+        </div>
         <div class="fg">
           <label>แหล่งงบประมาณ</label>
           <select class="fc" id="pd-budget-source">
@@ -1319,44 +1361,182 @@ body:not(.is-admin) .admin-only { display: none !important; }
             <option value="กสศ.">กสศ.</option>
           </select>
         </div>
-        <div class="fg"><label>ภาษีหัก ณ ที่จ่าย (บาท)</label><input class="fc" type="number" step="0.01" min="0" id="pd-wht" value="0"></div>
-        <div class="fg"><label>ค่าปรับ (ร้อยละต่อวัน)</label><input class="fc" type="number" step="0.01" min="0" id="pd-penalty" value="0" placeholder="เช่น 0.10, 0.20"></div>
-        <div class="fg form-full">
-          <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin-top:6px;text-transform:none;font-size:13px">
-            <input type="checkbox" id="pd-vat"> มีภาษีมูลค่าเพิ่ม (VAT 7%)
+        <div class="fg">
+          <label>ผู้เบิกพัสดุ (ใบเบิก #16)</label>
+          <select class="fc" id="pd-withdrawer"><option value="">— ใช้ครูเจ้าของโครงการอัตโนมัติ —</option></select>
+        </div>
+        <div class="fg">
+          <label>ภาษีหัก ณ ที่จ่าย (บาท)</label>
+          <input class="fc" type="number" step="0.01" min="0" id="pd-wht" value="0">
+        </div>
+        <div class="fg">
+          <label>ค่าปรับ (ร้อยละต่อวัน)</label>
+          <input class="fc" type="number" step="0.01" min="0" id="pd-penalty" value="0.20" placeholder="เช่น 0.10, 0.20">
+        </div>
+        <div class="fg">
+          <label>กำหนดยืนราคา (วัน)</label>
+          <input class="fc" type="number" step="1" min="1" id="pd-validity-days" value="1">
+        </div>
+        <div class="fg">
+          <label style="display:flex;align-items:center;gap:6px;font-weight:600;margin-bottom:6px;text-transform:none;font-size:13px">
+            <input type="checkbox" id="pd-vat" data-ui-change="toggleProcVatMode"> มีภาษีมูลค่าเพิ่ม (VAT 7%)
           </label>
+          <select class="fc" id="pd-vat-mode" data-ui-change="toggleProcVatMode" disabled>
+            <option value="inclusive">รวม VAT ในราคาแล้ว (ถอด 7/107)</option>
+            <option value="exclusive">ยังไม่รวม VAT (บวกเพิ่ม 7%)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>เล่มที่ใบเสร็จ / บิล (ถ้ามี · พิมพ์ลงใบตรวจรับ)</label>
+          <input class="fc" type="text" id="pd-receipt-book" placeholder="เช่น 001">
+        </div>
+        <div class="fg">
+          <label>เลขที่ใบเสร็จ / บิล (ถ้ามี · พิมพ์ลงใบตรวจรับ)</label>
+          <input class="fc" type="text" id="pd-receipt-no" placeholder="เช่น 125/69">
         </div>
       </div>
     </div>
 
-    <!-- Section I: พิมพ์เอกสาร PDF 16 ชุด — Stage 17 (HIGH RISK, สร้างทีละชุด) -->
+    <!-- Section I: พิมพ์เอกสาร Word ฝั่งพัสดุครบชุด (.xlsb v.4.9-1) -->
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
-      <strong style="font-size:14px;display:block;margin-bottom:4px">📄 ดาวน์โหลดเอกสาร (Word)</strong>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">ต้องกด "บันทึก" ให้เรียบร้อยก่อน — เอกสารดึงข้อมูลจากที่บันทึกไว้ล่าสุดใน DB เท่านั้น ดาวน์โหลดเป็นไฟล์ .docx เปิด/แก้ไข/พิมพ์ใน Word ได้ทันที เอกสารครบทั้ง 16 ชุดแล้ว</div>
-      <button class="btn-sm" style="width:100%;margin-bottom:10px" data-ui-click="downloadAllDocs">⬇️ ดาวน์โหลดรวมทั้งชุด (#1-16 เป็นไฟล์เดียว)</button>
-      <div class="docx-btn-grid">
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="1">1. ขอดำเนิน</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="2">2. แนบขอดำเนิน</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="3">3. ขออนุมัติ TOR</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="4">4. คำสั่ง TOR</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="5">5. เห็นชอบ TOR</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="6">6. ขอบเขตงาน</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="7">7. แนบ TOR</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="8">8. ขอซื้อจ้าง</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="9">9. แนบท้าย</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="10">10. พิจารณา</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="11">11. คำสั่งตรวจรับ</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="12">12. ประกาศผู้ชนะ</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="13">13. สั่งซื้อจ้าง</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="14">14. แนบซื้อ</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="15">15. ตรวจรับ</button>
-        <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="16">16. เบิก</button>
+      <strong style="font-size:14px;display:block;margin-bottom:4px">📄 ดาวน์โหลดเอกสารพัสดุ (Word .docx ตรงมาตรฐาน .xlsb v.4.9-1)</strong>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">กด "บันทึก" ให้เรียบร้อยก่อน — ดาวน์โหลดแยกใบหรือรวมเป็นไฟล์ Word เดียวตามโหมดที่เลือกได้ทันที</div>
+      <button class="btn-sm" id="pd-download-all-btn" style="width:100%;margin-bottom:10px" data-ui-click="downloadAllDocs">⬇️ ดาวน์โหลดรวมทั้งชุด (ครบชุด TOR + ร้านค้า + ตรวจรับ)</button>
+
+      <div class="pd-doc-group">
+        <div class="pd-doc-group-title">หมวด 1: ตั้งเรื่อง &amp; ขอบเขตงาน (TOR)</div>
+        <div class="docx-btn-grid">
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="1">1. ขอดำเนิน</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="2">2. แนบขอดำเนิน</button>
+          <button class="btn-outline-sm pd-tor-only" data-ui-click="downloadDoc" data-ui-arg="3">3. ขออนุมัติ TOR</button>
+          <button class="btn-outline-sm pd-tor-only" data-ui-click="downloadDoc" data-ui-arg="4">4. คำสั่ง TOR</button>
+          <button class="btn-outline-sm pd-tor-only" data-ui-click="downloadDoc" data-ui-arg="5">5. เห็นชอบ TOR</button>
+          <button class="btn-outline-sm pd-tor-only" data-ui-click="downloadDoc" data-ui-arg="6">6. ขอบเขตงาน</button>
+          <button class="btn-outline-sm pd-tor-only" data-ui-click="downloadDoc" data-ui-arg="7">7. แนบ TOR</button>
+        </div>
+      </div>
+
+      <div class="pd-doc-group">
+        <div class="pd-doc-group-title">หมวด 2: จัดซื้อ/จ้าง &amp; เอกสารฝั่งผู้ขาย/ผู้รับจ้าง</div>
+        <div class="docx-btn-grid">
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="8">8. ขอซื้อจ้าง</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="9">9. แนบท้าย</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="17">17. ใบเสนอราคา</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="18">18. บันทึกต่อรองราคา</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="10">10. พิจารณา</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="11">11. คำสั่งตรวจรับ</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="12">12. ประกาศผู้ชนะ</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="13">13. สั่งซื้อจ้าง</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="14">14. แนบซื้อ</button>
+        </div>
+      </div>
+
+      <div class="pd-doc-group">
+        <div class="pd-doc-group-title">หมวด 3: ส่งมอบ ตรวจรับ &amp; เบิกพัสดุ</div>
+        <div class="docx-btn-grid">
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="19">19. ใบส่งมอบงาน/ส่งของ</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="15">15. ใบตรวจรับพัสดุ</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="20">20. บันทึกทราบผลตรวจรับ</button>
+          <button class="btn-outline-sm" data-ui-click="downloadDoc" data-ui-arg="16">16. ใบเบิกพัสดุ</button>
+        </div>
       </div>
     </div>
 
     <div class="modal-foot">
       <button class="btn-cancel" data-ui-click="closeDetailForm">ปิด</button>
       <button class="btn-sm" style="padding:10px 24px;font-size:13px" data-ui-click="saveDetailForm">💾 บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======= RECEIPT / QUOTATION SCANNER MODAL (Phase 3 — Hybrid AI Vision + Local Text) ======= -->
+<div class="overlay" id="receiptScanOverlay">
+  <div class="modal" style="width:760px;max-width:100%">
+    <div class="modal-head">
+      <h2>📸 สแกนใบเสร็จ / ใบเสนอราคา</h2>
+      <button type="button" class="modal-x" data-ui-click="closeReceiptScanner" aria-label="ปิด">✕</button>
+    </div>
+
+    <div class="rs-capture-grid">
+      <label class="rs-capture-btn primary">
+        📷 ถ่ายรูปใบเสร็จ (มือถือ)
+        <input type="file" id="rs-cam-input" accept="image/*" capture="environment" data-ui-change="handleReceiptFileInput" style="display:none">
+      </label>
+      <label class="rs-capture-btn">
+        🖼️ เลือกรูป / ไฟล์ PDF ใบเสร็จ
+        <input type="file" id="rs-file-input" accept="image/*,application/pdf" data-ui-change="handleReceiptFileInput" style="display:none">
+      </label>
+    </div>
+
+    <details class="rs-paste-box">
+      <summary>📝 หรือวางข้อความรายการสินค้า (ก๊อปจาก Excel / ใบเสนอราคา / LINE — ทำงานทันทีในเครื่อง)</summary>
+      <textarea class="fc" id="rs-paste-text" rows="4" placeholder="ตัวอย่าง:&#10;ร้านท่าชะอมการค้า&#10;1. กระดาษ A4 80 แกรม 5 รีม 120 600&#10;2. ปากกาไวท์บอร์ด 10 ด้าม x 25 = 250"></textarea>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button type="button" class="btn-outline-sm" data-ui-click="runLocalTextReceiptParse">⚡ แกะรายการจากข้อความ</button>
+      </div>
+    </details>
+
+    <div id="rs-status" class="rs-status" style="display:none"></div>
+
+    <div id="rs-thumb-wrap" style="display:none;text-align:center;margin:10px 0">
+      <img id="rs-thumb" alt="ตัวอย่างใบเสร็จ" style="max-height:180px;max-width:100%;border-radius:10px;border:1px solid var(--border)">
+    </div>
+
+    <div id="rs-preview-wrap" style="display:none;margin-top:12px">
+      <div class="form-grid" style="margin-bottom:12px">
+        <div class="fg form-full">
+          <label>ชื่อเรื่อง / สรุปรายการ</label>
+          <input class="fc" type="text" id="rs-title">
+        </div>
+        <div class="fg">
+          <label>ชื่อร้านค้า / ผู้ขาย</label>
+          <input class="fc" type="text" id="rs-vendor-name">
+          <div id="rs-vendor-match" style="font-size:12px;margin-top:4px"></div>
+        </div>
+        <div class="fg">
+          <label>วันที่ในใบเสร็จ</label>
+          <input class="fc" type="date" id="rs-date">
+        </div>
+        <div class="fg">
+          <label>เล่มที่ใบเสร็จ</label>
+          <input class="fc" type="text" id="rs-book" placeholder="ถ้ามี">
+        </div>
+        <div class="fg">
+          <label>เลขที่ใบเสร็จ / บิล</label>
+          <input class="fc" type="text" id="rs-no" placeholder="ถ้ามี">
+        </div>
+        <div class="fg">
+          <label>ภาษีมูลค่าเพิ่ม (VAT 7%)</label>
+          <select class="fc" id="rs-vat">
+            <option value="none">ไม่มี VAT</option>
+            <option value="inclusive">รวม VAT ในราคาแล้ว (ถอด 7/107)</option>
+            <option value="exclusive">ยังไม่รวม VAT (บวกเพิ่ม 7%)</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>ยอดรวมสุทธิในบิล (บาท)</label>
+          <input class="fc" type="number" step="0.01" min="0" id="rs-total" data-ui-input="updateScanDiffBanner">
+        </div>
+        <div class="fg form-full" id="rs-import-mode-row">
+          <label>วิธีนำเข้าตารางรายการย่อย</label>
+          <select class="fc" id="rs-import-mode">
+            <option value="replace">แทนที่รายการย่อยเดิมทั้งหมด</option>
+            <option value="append">เพิ่มต่อท้ายรายการย่อยที่มีอยู่</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pd-sec-head">
+        <strong style="font-size:14px">รายการสินค้าที่อ่านได้ (แก้ไขได้ก่อนนำเข้า)</strong>
+        <button type="button" class="btn-outline-sm" data-ui-click="addScanItemRow">+ เพิ่มแถว</button>
+      </div>
+      <div id="rs-items-list" class="rs-items-list"></div>
+      <div id="rs-diff-banner" class="rs-diff-banner" style="display:none"></div>
+    </div>
+
+    <div class="modal-foot">
+      <button type="button" class="btn-cancel" data-ui-click="closeReceiptScanner">ปิด</button>
+      <button type="button" class="btn-sm" id="rs-apply-btn" style="padding:10px 20px;font-size:13px" data-ui-click="applyScannedReceipt" disabled>✅ นำเข้าตารางรายการย่อย &amp; ข้อมูลร้าน</button>
     </div>
   </div>
 </div>
@@ -1442,7 +1622,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/projects.js?v=20261212-proj-toggle"></script>
 <script src="./js/procurement.js?v=20261211-basket"></script>
 <script src="./js/procurement-docgen.js"></script>
-<script src="./js/procurement-detail.js?v=20261205-budget"></script>
+<script src="./js/procurement-smart.js?v=20261217"></script>
+<script src="./js/receipt-scanner.js?v=20261217"></script>
+<script src="./js/procurement-detail.js?v=20261217-smart"></script>
 <script src="./js/finance.js?v=20261211-val"></script>
 <script src="./js/finance-calc.js"></script>
 <script src="./js/staff.js?v=20261205-budget"></script>
@@ -1460,7 +1642,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
      js/docx-templates.js หัวไฟล์) — เก็บ pdf-engine.js ไว้แค่ตัวเดียวเพื่อใช้ GARUDA_B64 (รูปครุฑ) -->
 <script src="./vendor/docx-9.7.1.min.js" integrity="sha384-9OH56uLhIvkZkwF0jWNlfpcK3gPuSy5DfEMNqKe156wCpkND+MDdtaRyd05kwpG0"></script>
 <script src="./js/pdf-engine.js"></script>
-<script src="./js/docx-templates.js?v=20261205-budget"></script>
+<script src="./js/docx-templates.js?v=20261217-smart-proc"></script>
 <dialog id="budget-mfa-dialog" aria-labelledby="budget-mfa-title">
   <h2 id="budget-mfa-title">ยืนยันตัวตนผู้ดูแล</h2>
   <button id="budget-mfa-enroll" type="button" hidden>ตั้งค่าแอป Authenticator</button>
@@ -1478,7 +1660,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/auth.js?v=20261205-budget"></script>
 <script src="./js/budget-mfa.js?v=20261205-budget"></script>
 <script src="./js/init.js?v=20261212-proj-toggle"></script>
-<script src="./js/events.js?v=20261205-budget"></script>
+<script src="./js/events.js?v=20261217-smart-proc"></script>
 <script src="./js/app.js?v=20261205-budget"></script>
 <script src="./js/register-sw.js"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
