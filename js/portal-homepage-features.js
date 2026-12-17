@@ -469,27 +469,37 @@
     if (btn) btn.disabled = true;
     out.innerHTML = '<div class="hp-hint-box">กำลังตรวจสอบยอดออมทรัพย์...</div>';
     try {
-      var ex = await ensureParentSession(endpoint);
-      if (!ex.ok) {
-        out.innerHTML = '<div class="hp-hint-box">' + esc(ex.message) + '</div>';
-        return;
+      var res;
+      // หากเปิดผ่านลิงก์เฉพาะ (?link=<64-hex>) หรือมี session เดิม ให้ใช้ช่องทาง session ตามปกติ
+      // หากเข้าหน้าหลักเว็บโรงเรียนโดยตรง ให้ใช้ public_lookup ด้วยเลขประจำตัวนักเรียน (แสดงเฉพาะยอดคงเหลือ)
+      if (HEX64_RE.test(parentLinkToken) || (parentSession && Date.parse(parentSession.expires_at) > Date.now())) {
+        var ex = await ensureParentSession(endpoint);
+        if (!ex.ok) {
+          out.innerHTML = '<div class="hp-hint-box">' + esc(ex.message) + '</div>';
+          return;
+        }
+        if (Date.parse(ex.session.expires_at) <= Date.now()) {
+          parentSession = null;
+          out.innerHTML = '<div class="hp-hint-box">เซสชันหมดเวลา กรุณากดตรวจสอบอีกครั้ง</div>';
+          return;
+        }
+        res = await callSavingsParentApi(endpoint, {
+          action: 'lookup',
+          session_token: ex.session.session_token,
+          student_number: code
+        });
+      } else {
+        res = await callSavingsParentApi(endpoint, {
+          action: 'public_lookup',
+          student_number: code
+        });
       }
-      if (Date.parse(ex.session.expires_at) <= Date.now()) {
-        parentSession = null;
-        out.innerHTML = '<div class="hp-hint-box">เซสชันหมดเวลา กรุณาเปิดลิงก์จากโรงเรียนอีกครั้ง</div>';
-        return;
-      }
-      var res = await callSavingsParentApi(endpoint, {
-        action: 'lookup',
-        session_token: ex.session.session_token,
-        student_number: code
-      });
       if (res.status === 429) {
         out.innerHTML = '<div class="hp-hint-box">มีคำขอมากเกินไป กรุณารอสักครู่แล้วลองใหม่</div>';
         return;
       }
       if (res.status === 403) {
-        out.innerHTML = '<div class="hp-hint-box">ยังไม่พบข้อมูลหรือเลขประจำตัวซ้ำ กรุณาตรวจเลขประจำตัวนักเรียน (รวมเลขศูนย์นำหน้า) หรือติดต่อสอบถามครูประจำชั้น</div>';
+        out.innerHTML = '<div class="hp-hint-box">ไม่พบเลขประจำตัวนักเรียนนี้ในระบบออมทรัพย์ กรุณาตรวจเลขประจำตัว (เช่น 00142) หรือติดต่อครูประจำชั้น</div>';
         return;
       }
       if (!res.ok) throw new Error('HTTP ' + res.status);
