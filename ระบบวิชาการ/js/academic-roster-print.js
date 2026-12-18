@@ -249,7 +249,7 @@
 
     return '<section class="roster-sheet' + (compact ? ' roster-compact' : '') + (isLandscape ? ' roster-landscape' : '') + '">' +
       '<header class="roster-hdr">' +
-        (showLogo ? '<img class="roster-logo" src="../assets/school-logo.png?v=20261218" alt="โลโก้โรงเรียน">' : '') +
+        (showLogo ? '<img class="roster-logo" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน">' : '') +
         '<div class="roster-school">' + esc(schoolName) + '</div>' +
         '<div class="roster-title">' + esc(fmtNum(docTitle, useThai)) + '</div>' +
         '<div class="roster-sub">' + esc(subParts.join('   ')) + '</div>' +

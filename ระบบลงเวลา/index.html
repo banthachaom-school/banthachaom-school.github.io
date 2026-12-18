@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="ลงเวลา">
-<link rel="icon" type="image/png" href="../assets/school-logo.png?v=20261218">
-<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png?v=20261218">
+<link rel="icon" type="image/png" href="../assets/school-logo.png?v=20261218-2">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png?v=20261218-2">
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="../js/theme-sync.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.js"></script>
@@ -44,7 +44,7 @@
     /* NAV */
     #gnav { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(25,40,24,0.94); backdrop-filter: saturate(140%) blur(18px); min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; }
     .gnav-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    .gnav-logo { width: 30px; height: 30px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.28)); }
+    .gnav-logo { width: 32px; height: 32px; padding: 2px; border-radius: 50%; background: #ffffff; border: 1px solid rgba(201,168,76,0.55); object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
     .gnav-title { color: #fff; font-size: 13px; opacity: 0.92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .gnav-btn { background: none; border: 1px solid rgba(255,255,255,0.28); color: rgba(255,255,255,0.85); font-size: 12px; min-height: 40px; padding: 6px 14px; border-radius: 9999px; cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
     .gnav-btn:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
@@ -55,7 +55,7 @@
 
     /* HERO */
     .hero { background: var(--tile-dark); padding: 100px 20px 56px; text-align: center; }
-    .hero-logo { width: 78px; height: 78px; object-fit: contain; margin: 0 auto 16px; display: block; filter: drop-shadow(0 6px 16px rgba(0,0,0,0.32)); }
+    .hero-logo { width: 82px; height: 82px; padding: 5px; border-radius: 50%; background: radial-gradient(circle, #ffffff 70%, #f3efe2 100%); border: 2px solid rgba(212,181,96,0.62); object-fit: contain; margin: 0 auto 16px; display: block; box-shadow: 0 6px 22px rgba(0,0,0,0.34); }
     .hero-school { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -0.374px; }
     .hero-clock { font-size: 48px; font-weight: 600; color: #fff; letter-spacing: -0.28px; margin: 20px 0 0; line-height: 1; }
     .hero-date { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 8px; }
@@ -316,7 +316,7 @@ body { background: transparent !important; }
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 <nav id="gnav">
   <div class="gnav-brand">
-    <img class="gnav-logo" src="../assets/school-logo.png?v=20261218" alt="ตราโรงเรียน">
+    <img class="gnav-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียน">
     <span class="gnav-title" id="navTitle">ระบบลงเวลาปฏิบัติงาน โรงเรียนบ้านท่าชะอม</span>
   </div>
   <div id="navRight"><button class="gnav-btn" onclick="openAdminLogin()">⚙️ Admin</button></div>
@@ -331,7 +331,7 @@ body { background: transparent !important; }
 <script>
 const {createClient}=supabase;
 const sb=createClient('https://cgwtgqyllalaogdgyxlo.supabase.co','eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78');
-const LOGO='../assets/school-logo.png?v=20261218';
+const LOGO='../assets/school-logo.png?v=20261218-2';
 let adminUser=null, adminTab='history', filterEmp='all', activeMonth=new Date().toISOString().slice(0,7);
 let clockTimer=null, settingsCache=null, empsCache=[];
 

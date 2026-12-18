@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="รร.ท่าชะอม">
-<link rel="icon" type="image/png" href="assets/school-logo.png?v=20261218">
-<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=20261218">
+<link rel="icon" type="image/png" href="assets/school-logo.png?v=20261218-2">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png?v=20261218-2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -286,8 +286,16 @@ a { color: inherit; text-decoration: none; }
 }
 .school-logo {
   width: 68px; height: 68px;
+  padding: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 68%, #f3efe2 100%);
+  border: 1.5px solid rgba(201,168,76,0.48);
+  box-shadow: 0 3px 10px rgba(15,23,42,.10), inset 0 1px 0 rgba(255,255,255,.85);
   object-fit: contain; flex-shrink: 0;
-  filter: drop-shadow(0 4px 10px rgba(15,23,42,.18));
+}
+html.dark-mode .school-logo {
+  border-color: rgba(212,181,96,0.55);
+  box-shadow: 0 4px 14px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.7);
 }
 .school-logo-placeholder {
   width: 68px; height: 68px;
@@ -1446,7 +1454,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 
 <header id="site-header" role="banner">
   <div class="header-inner">
-    <img id="school-logo" src="assets/school-logo.png?v=20261218"
+    <img id="school-logo" src="assets/school-logo.png?v=20261218-2"
          alt="โลโก้โรงเรียนบ้านท่าชะอม"
          class="school-logo">
     <div id="logo-placeholder" class="school-logo-placeholder" aria-hidden="true">🏫</div>
