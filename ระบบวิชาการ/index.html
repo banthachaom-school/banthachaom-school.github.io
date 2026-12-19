@@ -700,6 +700,81 @@ html.dark-mode .roster-preview-wrap {
   color: #0f172a;
   border-color: rgba(255, 255, 255, 0.35);
 }
+.rnd-time-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--lg-radius-full);
+  padding: 4px 8px 4px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f8fafc;
+}
+#rnd-speed-inp {
+  width: 52px;
+  min-height: 32px;
+  padding: 3px 6px;
+  text-align: center;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.rnd-time-presets {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 2px;
+}
+.rnd-time-presets[hidden],
+#rnd-btn-skip[hidden] {
+  display: none;
+}
+.rnd-tp-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.1);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
+}
+.rnd-tp-btn.active {
+  background: #fbbf24;
+  color: #451a03;
+  border-color: #fde047;
+}
+.rnd-unit-toggle {
+  display: inline-flex;
+  background: rgba(15, 23, 42, 0.45);
+  border-radius: 999px;
+  padding: 2px;
+  gap: 2px;
+}
+.rnd-unit-btn {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  min-height: 26px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rnd-unit-btn.active {
+  background: #f8fafc;
+  color: #0f172a;
+}
 .rnd-roster-chips {
   display: flex;
   flex-wrap: wrap;
@@ -1129,12 +1204,22 @@ html.dark-mode .roster-preview-wrap {
       </div>
       <div class="rnd-stage-actions">
         <button type="button" class="rnd-spin-btn" id="rnd-btn-spin">▶ เริ่มสุ่ม (Space)</button>
-        <select class="sel" id="rnd-speed-sel" aria-label="ความเร็วแอนิเมชัน" style="min-width:128px;">
-          <option value="3500">⚡ เร็ว (3.5 วิ)</option>
-          <option value="6000" selected>🎯 ปกติ (6 วิ)</option>
-          <option value="9000">🔥 ลุ้นสุดๆ (9 วิ)</option>
-        </select>
-        <select class="sel" id="rnd-pick-count" aria-label="จำนวนคนที่สุ่มต่อครั้ง" style="min-width:118px;">
+        <button type="button" class="btn" id="rnd-btn-skip" hidden style="min-height:42px;background:rgba(255,255,255,0.92);color:#0f172a;">⏭ เฉลยเลย</button>
+        <div class="rnd-time-wrap" title="กำหนดเวลาแอนิเมชันก่อนเฉลย (1–60 วินาที หรือ 1–10 นาที)">
+          <label for="rnd-speed-inp">เวลา</label>
+          <input type="number" class="inp" id="rnd-speed-inp" min="1" max="60" step="1" value="8" aria-label="เวลาสุ่ม" inputmode="numeric">
+          <div class="rnd-unit-toggle" role="group" aria-label="หน่วยเวลา">
+            <button type="button" class="rnd-unit-btn active" data-rnd-unit="sec">วิ</button>
+            <button type="button" class="rnd-unit-btn" data-rnd-unit="min">นาที</button>
+          </div>
+          <div class="rnd-time-presets" id="rnd-time-presets" role="group" aria-label="เวลาลัด">
+            <button type="button" class="rnd-tp-btn" data-rnd-sec="5">5</button>
+            <button type="button" class="rnd-tp-btn active" data-rnd-sec="8">8</button>
+            <button type="button" class="rnd-tp-btn" data-rnd-sec="12">12</button>
+            <button type="button" class="rnd-tp-btn" data-rnd-sec="15">15</button>
+          </div>
+        </div>
+        <select class="sel" id="rnd-pick-count" aria-label="จำนวนคนที่สุ่มต่อครั้ง" style="min-width:112px;">
           <option value="1">สุ่ม 1 คน</option>
           <option value="2">สุ่ม 2 คน</option>
           <option value="3">สุ่ม 3 คน</option>
@@ -1462,6 +1547,6 @@ html.dark-mode .roster-preview-wrap {
 <script src="./js/academic-scheduler-ui.js?v=20261212-sched-v7"></script>
 <script src="./js/academic-registry-actions.js"></script>
 <script src="./js/academic-roster-print.js?v=20261212-roster"></script>
-<script src="./js/academic-randomizer.js?v=20261219-rnd5"></script>
+<script src="./js/academic-randomizer.js?v=20261219-rnd7"></script>
 </body>
 </html>

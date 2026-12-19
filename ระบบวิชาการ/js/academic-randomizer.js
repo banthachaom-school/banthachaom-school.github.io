@@ -44,7 +44,8 @@
     pickedKeys: {},
     noRepeat: true,
     pickCount: 1,
-    speedMs: 6000,
+    speedUnit: 'sec',
+    speedMs: 8000,
     soundOn: true,
     groupCount: 3,
     groups: null,
@@ -85,7 +86,8 @@
         if (typeof saved.noRepeat === 'boolean') state.noRepeat = saved.noRepeat;
         if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
         if (Number(saved.pickCount) >= 1 && Number(saved.pickCount) <= 10) state.pickCount = Number(saved.pickCount);
-        if (Number(saved.speedMs) >= 3000 && Number(saved.speedMs) <= 12000) state.speedMs = Number(saved.speedMs);
+        if (saved.speedUnit === 'min' || saved.speedUnit === 'sec') state.speedUnit = saved.speedUnit;
+        if (Number(saved.speedMs) >= 1000 && Number(saved.speedMs) <= 600000) state.speedMs = Number(saved.speedMs);
         if (Number(saved.groupCount) >= 2 && Number(saved.groupCount) <= 8) state.groupCount = Number(saved.groupCount);
       }
     } catch (e) {}
@@ -102,6 +104,7 @@
         noRepeat: state.noRepeat,
         soundOn: state.soundOn,
         pickCount: state.pickCount,
+        speedUnit: state.speedUnit,
         speedMs: state.speedMs,
         groupCount: state.groupCount
       }));
@@ -372,9 +375,16 @@
     ctx.restore();
   }
 
+  function formatCountdown(ms) {
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
   function drawProgressStrip(ctx, w, h, t) {
     if (state.phase !== 'running') return;
-    var remSec = Math.max(0.1, ((1 - t) * state.animDuration) / 1000);
+    var remMs = Math.max(0, (1 - t) * state.animDuration);
     // Subtle track
     ctx.fillStyle = 'rgba(15,23,42,0.45)';
     ctx.fillRect(0, h - 6, w, 6);
@@ -384,8 +394,14 @@
     pGrad.addColorStop(1, '#ef4444');
     ctx.fillStyle = pGrad;
     ctx.fillRect(0, h - 6, w * t, 6);
-    // Countdown pill top-left
-    drawPill(ctx, '⏳ ' + remSec.toFixed(1) + ' วิ', 52, 24, 'rgba(15,23,42,0.72)', '#fef08a', 12, 'rgba(254,240,138,0.45)');
+    // Countdown pill top-left (mm:ss when >= 60s, otherwise decimal seconds)
+    var txt;
+    if (state.animDuration >= 60000) {
+      txt = '⏳ ' + formatCountdown(remMs) + ' / ' + formatCountdown(state.animDuration);
+    } else {
+      txt = '⏳ ' + Math.max(0.1, remMs / 1000).toFixed(1) + ' / ' + (state.animDuration / 1000).toFixed(0) + ' วิ';
+    }
+    drawPill(ctx, txt, state.animDuration >= 60000 ? 78 : 68, 24, 'rgba(15,23,42,0.74)', '#fef08a', 12, 'rgba(254,240,138,0.45)');
   }
 
   function drawVignette(ctx, w, h, strength) {
@@ -1503,7 +1519,7 @@
     state.lastFortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     state.phase = 'running';
     state.animStart = performance.now();
-    state.animDuration = Number(state.speedMs) || 6000;
+    state.animDuration = clampSpeedMs(state.speedMs);
     state.confetti = [];
 
     syncCanvasSize();
@@ -1517,6 +1533,7 @@
 
   function enterRevealPhase(w, h) {
     state.phase = 'reveal';
+    updateControlsDisabled();
     spawnConfetti(w, h, 110);
     playWinSfx(state.mode);
     setStatus('🎉 ได้ผู้โชคดีแล้ว!');
@@ -1572,10 +1589,14 @@
 
   function updateControlsDisabled() {
     var btn = document.getElementById('rnd-btn-spin');
+    var skipBtn = document.getElementById('rnd-btn-skip');
     var busy = state.phase === 'running' || state.phase === 'reveal';
     if (btn) {
       btn.disabled = busy;
       btn.textContent = state.phase === 'reveal' ? '🎉 เฉลยแล้ว…' : busy ? '⏳ กำลังลุ้น…' : '▶ เริ่มสุ่ม (Space)';
+    }
+    if (skipBtn) {
+      skipBtn.hidden = state.phase !== 'running';
     }
   }
 
@@ -1681,6 +1702,33 @@
     if (roomSel) roomSel.hidden = state.source === 'custom';
   }
 
+  function clampSpeedMs(ms) {
+    var n = Math.round(Number(ms) || 8000);
+    return Math.max(1000, Math.min(600000, n));
+  }
+
+  function syncSpeedUI() {
+    var ms = clampSpeedMs(state.speedMs);
+    var isMin = state.speedUnit === 'min';
+    var val = isMin ? Math.max(1, Math.min(10, Math.round(ms / 60000))) : Math.max(1, Math.min(60, Math.round(ms / 1000)));
+    var inp = document.getElementById('rnd-speed-inp');
+    if (inp) {
+      inp.min = '1';
+      inp.max = isMin ? '10' : '60';
+      if (Number(inp.value) !== val) inp.value = String(val);
+    }
+    document.querySelectorAll('.rnd-unit-btn').forEach(function (b) {
+      b.classList.toggle('active', b.dataset.rndUnit === state.speedUnit);
+    });
+    var presets = document.getElementById('rnd-time-presets');
+    if (presets) {
+      presets.hidden = isMin;
+    }
+    document.querySelectorAll('.rnd-tp-btn').forEach(function (b) {
+      b.classList.toggle('active', !isMin && Number(b.dataset.rndSec) === val);
+    });
+  }
+
   function refreshAll() {
     renderRoomOptions();
     rebuildRoster();
@@ -1694,8 +1742,7 @@
     if (hint && obj) hint.textContent = obj.hint;
     var soundBtn = document.getElementById('rnd-btn-sound');
     if (soundBtn) soundBtn.textContent = state.soundOn ? '🔊 เสียง' : '🔇 ปิดเสียง';
-    var speedSel = document.getElementById('rnd-speed-sel');
-    if (speedSel) speedSel.value = String(state.speedMs);
+    syncSpeedUI();
   }
 
   function toggleFullscreen() {
@@ -1711,20 +1758,50 @@
     var btnSpin = document.getElementById('rnd-btn-spin');
     if (btnSpin) btnSpin.addEventListener('click', startSpin);
 
+    var btnSkip = document.getElementById('rnd-btn-skip');
+    if (btnSkip) btnSkip.addEventListener('click', function () {
+      if (state.phase !== 'running') return;
+      enterRevealPhase(Math.max(320, state.cw), Math.max(240, state.ch));
+    });
+
     var btnAgain = document.getElementById('rnd-win-again');
     if (btnAgain) btnAgain.addEventListener('click', function () { cancelRevealTimer(); hideWinnerOverlay(); state.phase = 'idle'; startSpin(); });
 
     var btnCloseWin = document.getElementById('rnd-win-close');
     if (btnCloseWin) btnCloseWin.addEventListener('click', function () { cancelRevealTimer(); hideWinnerOverlay(); state.phase = 'idle'; state.scene = null; updateControlsDisabled(); });
 
-    var speedSel = document.getElementById('rnd-speed-sel');
-    if (speedSel) {
-      speedSel.value = String(state.speedMs);
-      speedSel.addEventListener('change', function () {
-        state.speedMs = Number(speedSel.value) || 6000;
+    var speedInp = document.getElementById('rnd-speed-inp');
+    if (speedInp) {
+      syncSpeedUI();
+      speedInp.addEventListener('change', function () {
+        var isMin = state.speedUnit === 'min';
+        var maxV = isMin ? 10 : 60;
+        var v = Math.max(1, Math.min(maxV, Math.round(Number(speedInp.value) || (isMin ? 1 : 8))));
+        state.speedMs = isMin ? v * 60000 : v * 1000;
+        speedInp.value = String(v);
+        syncSpeedUI();
         savePrefs();
       });
     }
+    document.querySelectorAll('.rnd-unit-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var nextUnit = btn.dataset.rndUnit === 'min' ? 'min' : 'sec';
+        if (nextUnit === state.speedUnit) return;
+        state.speedUnit = nextUnit;
+        state.speedMs = nextUnit === 'min' ? 60000 : 8000;
+        syncSpeedUI();
+        savePrefs();
+      });
+    });
+    document.querySelectorAll('.rnd-tp-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var sec = Math.max(1, Math.min(60, Number(btn.dataset.rndSec) || 8));
+        state.speedUnit = 'sec';
+        state.speedMs = sec * 1000;
+        syncSpeedUI();
+        savePrefs();
+      });
+    });
 
     var roomSel = document.getElementById('rnd-room-sel');
     if (roomSel) roomSel.addEventListener('change', function () {
