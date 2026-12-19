@@ -551,11 +551,16 @@
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      ['registry', 'scheduler', 'substitute', 'setup'].forEach(function(id) {
+      ['registry', 'scheduler', 'substitute', 'setup', 'randomizer'].forEach(function(id) {
         var panel = document.getElementById('tab-' + id);
         if (panel) panel.hidden = (id !== btn.dataset.tab);
       });
       if (btn.dataset.tab === 'substitute') refreshCardCanvas();
+      if (btn.dataset.tab === 'randomizer') {
+        var chaomMsg = document.getElementById('acad-chaom-msg');
+        if (chaomMsg) chaomMsg.textContent = 'เลือกโหมดเกมด้านล่างแล้วกด "เริ่มสุ่ม" ได้เลยครับ! กดเต็มจอเวลาฉายขึ้นทีวีหน้าห้องจะชัดมากครับ';
+        if (window.AcademicRandomizer) window.AcademicRandomizer.refresh();
+      }
     });
   });
 
