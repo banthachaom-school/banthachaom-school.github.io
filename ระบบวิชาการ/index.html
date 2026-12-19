@@ -660,6 +660,21 @@ html.dark-mode .roster-preview-wrap {
   color: #92400e;
   margin-bottom: 12px;
 }
+.rnd-win-twist {
+  background: linear-gradient(135deg, #4f46e5, #7c3aed);
+  color: #ffffff;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
+}
+.rnd-win-decoy {
+  font-size: 12.5px;
+  color: #64748b;
+  margin-bottom: 6px;
+}
 .rnd-stage-actions {
   display: flex;
   align-items: center;
@@ -1193,6 +1208,8 @@ html.dark-mode .roster-preview-wrap {
         <div class="rnd-winner-overlay" id="rnd-winner-overlay" role="status" aria-live="polite" hidden>
           <div class="rnd-winner-card">
             <div class="rnd-win-mode-lbl" id="rnd-win-mode-lbl">ผู้โชคดีรอบนี้</div>
+            <div class="rnd-win-twist" id="rnd-win-twist" hidden></div>
+            <div class="rnd-win-decoy" id="rnd-win-decoy" hidden></div>
             <div class="rnd-win-names" id="rnd-win-names"></div>
             <div class="rnd-win-fortune" id="rnd-win-fortune" hidden></div>
             <div class="row-flex" style="justify-content:center;">
@@ -1219,6 +1236,17 @@ html.dark-mode .roster-preview-wrap {
             <button type="button" class="rnd-tp-btn" data-rnd-sec="15">15</button>
           </div>
         </div>
+        <select class="sel" id="rnd-twist-sel" aria-label="กติกาหักมุม" style="min-width:146px;">
+          <option value="normal">🎯 กติกา: ปกติ</option>
+          <option value="mystery">🎭 ซ่อนกติกา (ลุ้นตอนจบ!)</option>
+          <option value="last">🐢 ช้าสุด / อันดับสุดท้าย</option>
+          <option value="left">⬅️ คนซ้าย / เลขที่ก่อนหน้า</option>
+          <option value="right">➡️ คนขวา / เลขที่ถัดไป</option>
+          <option value="delegate">🔄 รอดตัว! โอนสิทธิ์ให้เพื่อน</option>
+          <option value="pair">👯 แพ็กคู่ (ตัวจริง + ผู้ช่วย)</option>
+          <option value="shield">🛡️ โล่กันโดน (รอดตัว!)</option>
+          <option value="challenge">🎤 สุ่มภารกิจฮาๆ</option>
+        </select>
         <select class="sel" id="rnd-pick-count" aria-label="จำนวนคนที่สุ่มต่อครั้ง" style="min-width:112px;">
           <option value="1">สุ่ม 1 คน</option>
           <option value="2">สุ่ม 2 คน</option>
@@ -1547,6 +1575,6 @@ html.dark-mode .roster-preview-wrap {
 <script src="./js/academic-scheduler-ui.js?v=20261212-sched-v7"></script>
 <script src="./js/academic-registry-actions.js"></script>
 <script src="./js/academic-roster-print.js?v=20261212-roster"></script>
-<script src="./js/academic-randomizer.js?v=20261219-rnd7"></script>
+<script src="./js/academic-randomizer.js?v=20261219-rnd8"></script>
 </body>
 </html>

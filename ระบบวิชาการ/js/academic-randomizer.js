@@ -28,6 +28,29 @@
     'วันนี้ดาวเด่นประจำห้อง ออกมาแสดงฝีมือได้เลย!'
   ];
 
+  var CHALLENGES = [
+    'ตอบพร้อมยืนโพสท่าซูเปอร์ฮีโร่!',
+    'พูดคำตอบด้วยน้ำเสียงผู้ประกาศข่าว!',
+    'เลือกเพื่อน 1 คนช่วยใบ้ได้ 1 คำ!',
+    'ทำเสียงหุ่นยนต์ก่อนเริ่มตอบคำถาม!',
+    'ยิ้มหวานๆ มองกล้องแล้วตอบเสียงดังฟังชัด!',
+    'ชูสองนิ้วแล้วตอบให้จบภายใน 10 วินาที!'
+  ];
+
+  var TWIST_POOL = ['normal', 'last', 'left', 'right', 'delegate', 'pair', 'shield', 'challenge'];
+
+  var TWIST_LABELS = {
+    normal: '🎯 ปกติ',
+    mystery: '🎭 ซ่อนกติกา',
+    last: '🐢 ช้าสุด / อันดับสุดท้าย',
+    left: '⬅️ คนซ้าย / เลขที่ก่อนหน้า',
+    right: '➡️ คนขวา / เลขที่ถัดไป',
+    delegate: '🔄 รอดตัว! โอนสิทธิ์ให้เพื่อน',
+    pair: '👯 แพ็กคู่ (ตัวจริง + ผู้ช่วย)',
+    shield: '🛡️ โล่กันโดน (รอดตัว!)',
+    challenge: '🎤 สุ่มภารกิจฮาๆ'
+  };
+
   var PALETTE = [
     '#ef4444', '#f97316', '#f59e0b', '#eab308',
     '#84cc16', '#22c55e', '#10b981', '#14b8a6',
@@ -43,6 +66,7 @@
     excludedKeys: {},
     pickedKeys: {},
     noRepeat: true,
+    twistMode: 'normal',
     pickCount: 1,
     speedUnit: 'sec',
     speedMs: 8000,
@@ -53,6 +77,10 @@
     pool: [],
     allRoster: [],
     winners: [],
+    decoyWinners: [],
+    resolvedTwist: 'normal',
+    twistNote: '',
+    lastChallenge: '',
     lastFortune: '',
     phase: 'idle', // 'idle' | 'running' | 'reveal' | 'done'
     animStart: 0,
@@ -84,6 +112,7 @@
         if (saved.source === 'custom' || saved.source === 'registry') state.source = saved.source;
         if (typeof saved.customText === 'string') state.customText = saved.customText;
         if (typeof saved.noRepeat === 'boolean') state.noRepeat = saved.noRepeat;
+        if (saved.twistMode && TWIST_LABELS[saved.twistMode]) state.twistMode = saved.twistMode;
         if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
         if (Number(saved.pickCount) >= 1 && Number(saved.pickCount) <= 10) state.pickCount = Number(saved.pickCount);
         if (saved.speedUnit === 'min' || saved.speedUnit === 'sec') state.speedUnit = saved.speedUnit;
@@ -102,6 +131,7 @@
         source: state.source,
         customText: state.customText,
         noRepeat: state.noRepeat,
+        twistMode: state.twistMode,
         soundOn: state.soundOn,
         pickCount: state.pickCount,
         speedUnit: state.speedUnit,
@@ -287,6 +317,13 @@
     });
   }
 
+  function playTwistSfx() {
+    if (!state.soundOn) return;
+    [392, 466.16, 392, 783.99].forEach(function (n, idx) {
+      setTimeout(function () { playTone(n, 0.16, 'sawtooth', 0.055); }, idx * 105);
+    });
+  }
+
   /* ======================== Confetti & Helpers ======================== */
   function spawnConfetti(w, h, count) {
     var out = [];
@@ -404,6 +441,13 @@
     drawPill(ctx, txt, state.animDuration >= 60000 ? 78 : 68, 24, 'rgba(15,23,42,0.74)', '#fef08a', 12, 'rgba(254,240,138,0.45)');
   }
 
+  function drawTwistBanner(ctx, w) {
+    if (!state.twistMode || state.twistMode === 'normal') return;
+    var label = state.twistMode === 'mystery' ? '🎭 ซ่อนกติกา — ระวังหักมุม!' : (TWIST_LABELS[state.twistMode] || '');
+    if (!label) return;
+    drawPill(ctx, label, w / 2, 24, 'rgba(79,70,229,0.88)', '#fef08a', 11.5, '#c4b5fd');
+  }
+
   function drawVignette(ctx, w, h, strength) {
     var vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.36, w / 2, h / 2, Math.max(w, h) * 0.72);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
@@ -438,6 +482,7 @@
         }),
         racers: cast.map(function (s, idx) {
           var isWin = !!winnerMap[s.key];
+          var isLastTwist = state.resolvedTwist === 'last';
           return {
             s: s,
             lane: idx,
@@ -446,7 +491,9 @@
             surge1: 0.18 + Math.random() * 0.25,
             surge2: 0.50 + Math.random() * 0.26,
             surgeAmp: 0.045 + Math.random() * 0.06,
-            targetFinish: isWin ? 1.0 : (0.68 + Math.random() * 0.23),
+            targetFinish: isLastTwist
+              ? (isWin ? 0.52 : (0.78 + Math.random() * 0.22))
+              : (isWin ? 1.0 : (0.68 + Math.random() * 0.23)),
             isWin: isWin
           };
         })
@@ -659,13 +706,13 @@
         var w2 = Math.cos((t - r.surge2) * Math.PI * 3.2) * r.surgeAmp * 0.85 * (1 - t * 0.4);
         progress = Math.max(0.01, Math.min(1.01, ease * r.targetFinish + w1 + w2));
         boosting = (w1 + w2) > 0.04;
-        if (r.isWin && t > 0.68) {
+        if (r.isWin && t > 0.68 && state.resolvedTwist !== 'last') {
           var finishEase = (t - 0.68) / 0.32;
           progress = Math.max(progress, 0.72 + finishEase * 0.31);
           boosting = true;
         }
       } else {
-        progress = r.isWin ? 1.03 : r.targetFinish;
+        progress = state.resolvedTwist === 'last' ? r.targetFinish : (r.isWin ? 1.03 : r.targetFinish);
       }
 
       var dx = startX + span * progress;
@@ -1479,6 +1526,7 @@
     else renderCauldron(ctx, w, h, t, nowSec);
 
     drawProgressStrip(ctx, w, h, t);
+    if (state.phase === 'running' || state.phase === 'idle') drawTwistBanner(ctx, w);
     drawConfetti(ctx, h);
   }
 
@@ -1515,7 +1563,13 @@
     cancelRevealTimer();
     state.groups = null;
     var n = Math.max(1, Math.min(state.pool.length, Number(state.pickCount) || 1));
-    state.winners = shuffle(state.pool).slice(0, n);
+    state.decoyWinners = shuffle(state.pool).slice(0, n);
+    state.winners = state.decoyWinners.slice();
+    state.resolvedTwist = state.twistMode === 'mystery'
+      ? TWIST_POOL[Math.floor(Math.random() * TWIST_POOL.length)]
+      : state.twistMode;
+    state.twistNote = '';
+    state.lastChallenge = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
     state.lastFortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     state.phase = 'running';
     state.animStart = performance.now();
@@ -1544,15 +1598,85 @@
     }, 900);
   }
 
+  function findNeighbor(student, dir) {
+    var roster = state.allRoster.filter(function (s) { return !state.excludedKeys[s.key]; });
+    if (!roster.length) return student;
+    var idx = roster.findIndex(function (s) { return s.key === student.key; });
+    if (idx === -1) return student;
+    var step = dir < 0 ? -1 : 1;
+    // Walk to nearest unpicked neighbor if noRepeat is ON; otherwise immediate neighbor
+    for (var i = 1; i <= roster.length; i++) {
+      var cand = roster[(idx + step * i + roster.length * 4) % roster.length];
+      if (!state.noRepeat || !state.pickedKeys[cand.key]) {
+        return cand;
+      }
+    }
+    return roster[(idx + step + roster.length) % roster.length];
+  }
+
+  function applyTwistOutcome() {
+    var tw = state.resolvedTwist || 'normal';
+    var decoy = state.decoyWinners.slice();
+    state.twistNote = '';
+    if (!decoy.length || tw === 'normal') {
+      state.winners = decoy;
+      return;
+    }
+    if (tw === 'last') {
+      state.winners = decoy;
+      state.twistNote = state.mode === 'duck'
+        ? '⚡ หักมุม! รอบนี้เอา "เป็ดตัวที่ช้าที่สุด" เข้าเส้นชัย!'
+        : '⚡ หักมุม! รอบนี้เอา "อันดับสุดท้าย / คนรั้งท้าย" เป็นผู้ถูกเลือก!';
+      return;
+    }
+    if (tw === 'left' || tw === 'right') {
+      var dir = tw === 'left' ? -1 : 1;
+      state.winners = decoy.map(function (s) { return findNeighbor(s, dir); });
+      state.twistNote = tw === 'left'
+        ? '⚡ หักมุม! เปลี่ยนเป็น "คนนั่งทางซ้าย / เลขที่ก่อนหน้า"'
+        : '⚡ หักมุม! เปลี่ยนเป็น "คนนั่งทางขวา / เลขที่ถัดไป"';
+      return;
+    }
+    if (tw === 'delegate') {
+      state.winners = decoy;
+      state.twistNote = '🔄 รอดตัว! ชี้เลือกเพื่อน 1 คนในห้องมาตอบแทน (หรือกดสุ่มต่อ)';
+      return;
+    }
+    if (tw === 'shield') {
+      state.winners = decoy;
+      state.twistNote = '🛡️ ได้โล่กันโดน — รอดตัวรอบนี้! กดสุ่มหาคนต่อไปได้เลย';
+      return;
+    }
+    if (tw === 'pair') {
+      var used = {};
+      decoy.forEach(function (s) { used[s.key] = true; });
+      var mates = shuffle(state.pool.filter(function (s) { return !used[s.key]; }));
+      if (!mates.length) {
+        mates = shuffle(state.allRoster.filter(function (s) { return !state.excludedKeys[s.key] && !used[s.key]; }));
+      }
+      state.winners = mates.length ? decoy.concat([mates[0]]) : decoy;
+      state.twistNote = '👯 หักมุมแพ็กคู่! ผู้โชคดี + เพื่อนคู่หูช่วยกันตอบ';
+      return;
+    }
+    if (tw === 'challenge') {
+      state.winners = decoy;
+      state.twistNote = '🎤 ภารกิจพิเศษ: ' + state.lastChallenge;
+    }
+  }
+
   function finishSpin() {
     state.phase = 'done';
+    applyTwistOutcome();
     state.winners.forEach(function (win) {
       if (state.noRepeat) state.pickedKeys[win.key] = true;
     });
+    if (state.resolvedTwist && state.resolvedTwist !== 'normal') {
+      playTwistSfx();
+    }
     rebuildRoster();
     showWinnerOverlay();
     renderRosterDrawer();
-    setStatus('สุ่มได้ ' + state.winners.map(shortDisplayName).join(', '));
+    setStatus((state.resolvedTwist !== 'normal' ? '[หักมุม] ' : '') + 'สุ่มได้ ' + state.winners.map(shortDisplayName).join(', '));
     updateControlsDisabled();
   }
 
@@ -1561,13 +1685,29 @@
     if (!box) return;
     var modeObj = MODES.find(function (m) { return m.id === state.mode; }) || MODES[0];
     var titleEl = document.getElementById('rnd-win-mode-lbl');
+    var twistEl = document.getElementById('rnd-win-twist');
+    var decoyEl = document.getElementById('rnd-win-decoy');
     var namesEl = document.getElementById('rnd-win-names');
     var fortuneEl = document.getElementById('rnd-win-fortune');
-    if (titleEl) titleEl.textContent = modeObj.icon + ' ผู้โชคดีรอบนี้';
+    if (titleEl) {
+      titleEl.textContent = state.resolvedTwist !== 'normal'
+        ? (modeObj.icon + ' เฉลยกติกา: ' + (TWIST_LABELS[state.resolvedTwist] || ''))
+        : (modeObj.icon + ' ผู้โชคดีรอบนี้');
+    }
+    if (twistEl) {
+      twistEl.hidden = !state.twistNote;
+      twistEl.textContent = state.twistNote;
+    }
+    if (decoyEl) {
+      var changed = (state.resolvedTwist === 'left' || state.resolvedTwist === 'right') && state.decoyWinners.length;
+      decoyEl.hidden = !changed;
+      if (changed) decoyEl.textContent = 'สุ่มได้เดิม: ' + state.decoyWinners.map(shortDisplayName).join(', ') + '  ➝  เปลี่ยนเป็น:';
+    }
     if (namesEl) {
-      namesEl.innerHTML = state.winners.map(function (w) {
+      namesEl.innerHTML = state.winners.map(function (w, idx) {
+        var tag = (state.resolvedTwist === 'pair' && idx === state.winners.length - 1 && state.winners.length > 1) ? ' (คู่หูผู้ช่วย)' : '';
         var meta = w.isCustom ? '' : (' <small>' + esc(w.classroom || '') + (w.student_no ? ' เลขที่ ' + w.student_no : '') + '</small>');
-        return '<div class="rnd-win-chip">' + esc(fullDisplayName(w)) + meta + '</div>';
+        return '<div class="rnd-win-chip">' + esc(fullDisplayName(w)) + tag + meta + '</div>';
       }).join('');
     }
     if (fortuneEl) {
@@ -1742,6 +1882,8 @@
     if (hint && obj) hint.textContent = obj.hint;
     var soundBtn = document.getElementById('rnd-btn-sound');
     if (soundBtn) soundBtn.textContent = state.soundOn ? '🔊 เสียง' : '🔇 ปิดเสียง';
+    var twistSel = document.getElementById('rnd-twist-sel');
+    if (twistSel) twistSel.value = state.twistMode;
     syncSpeedUI();
   }
 
@@ -1837,6 +1979,16 @@
     if (pickSel) {
       pickSel.value = String(state.pickCount);
       pickSel.addEventListener('change', function () { state.pickCount = Number(pickSel.value) || 1; savePrefs(); });
+    }
+
+    var twistSel = document.getElementById('rnd-twist-sel');
+    if (twistSel) {
+      twistSel.value = state.twistMode;
+      twistSel.addEventListener('change', function () {
+        cancelRevealTimer();
+        state.twistMode = TWIST_LABELS[twistSel.value] ? twistSel.value : 'normal';
+        savePrefs();
+      });
     }
 
     var noRep = document.getElementById('rnd-no-repeat');
