@@ -502,6 +502,10 @@
         out.innerHTML = '<div class="hp-hint-box">ไม่พบเลขประจำตัวนักเรียนนี้ในระบบออมทรัพย์ กรุณาตรวจเลขประจำตัว (เช่น 00142) หรือติดต่อครูประจำชั้น</div>';
         return;
       }
+      if (res.status === 502) {
+        out.innerHTML = '<div class="hp-hint-box">ระบบเช็กยอดด้วยเลขประจำตัวยังไม่พร้อมเชื่อมต่อฐานข้อมูล (รหัส 502) กรุณาให้ผู้ดูแลระบบติดตั้งฟังก์ชัน <code>savings_parent_public_resolve</code> ใน Supabase หรือติดต่อครูประจำชั้นครับ</div>';
+        return;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       var result = await res.json().catch(function() { return null; });
       if (!result || !Number.isFinite(result.balance)) throw new Error('invalid_balance');
@@ -515,7 +519,7 @@
               '<div class="hp-savings-amount" id="hp-savings-amount-val">' + esc(formatted) + ' บาท</div>' +
             '</div>' +
           '</div>' +
-          '<div style="font-size:12.5px;color:var(--ink-muted);margin-top:6px;">แสดงเฉพาะยอดคงเหลือเพื่อคุ้มครองข้อมูลส่วนบุคคลของนักเรียน</div>' +
+          '<div style="font-size:13px;color:var(--ink-muted);margin-top:6px;">แสดงเฉพาะยอดคงเหลือเพื่อคุ้มครองข้อมูลส่วนบุคคลของนักเรียน</div>' +
         '</div>';
       if (global.ChaomMascot) {
         var amtEl = global.document.getElementById('hp-savings-amount-val');
