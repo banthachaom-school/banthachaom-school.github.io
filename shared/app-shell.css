@@ -1,0 +1,213 @@
+/* =====================================================================
+   app-shell.css — shared "tool" chrome for every school system
+   1) Login gate   2) Navigation icons   3) Mobile bottom navigation
+   4) Touch targets
+   Loads AFTER liquid-glass.css and the system's own stylesheet.
+   ===================================================================== */
+
+/* ---------- 1) Shared login gate (same look in every system) ---------- */
+.gate-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  display: block;
+  background: transparent !important;
+}
+.gate-screen[hidden] { display: none; }
+.gate-center {
+  min-height: calc(100vh - 48px);
+  min-height: calc(100dvh - 48px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gate-card {
+  width: min(440px, 100%);
+  padding: 34px 28px 28px;
+  border-radius: 28px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.gate-logo {
+  width: 76px;
+  height: 76px;
+  object-fit: contain;
+  padding: 4px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid rgba(201, 168, 76, 0.5);
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+  margin-bottom: 12px;
+}
+.gate-card h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--lg-ink, #24301f);
+  margin: 0 0 6px;
+  text-wrap: balance;
+}
+.gate-sub {
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 1.55em;
+  color: var(--lg-ink-muted, #586651);
+  margin: 0 0 18px;
+}
+.gate-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+.gate-btn,
+.gate-link {
+  min-height: 48px;
+  padding: 10px 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gate-btn {
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background: linear-gradient(135deg, #2f4a2a, #3d6b2b);
+  color: #fffdf7;
+  box-shadow: 0 8px 18px rgba(47, 74, 42, 0.22);
+}
+.gate-btn[hidden] { display: none; }
+.gate-link {
+  border: 1px solid var(--lg-glass-border, rgba(0, 0, 0, 0.12));
+  background: var(--lg-glass-pill, rgba(255, 255, 255, 0.7));
+  color: var(--lg-ink, #24301f);
+}
+html.dark-mode .gate-btn {
+  background: linear-gradient(135deg, #5e8c3a, #4a752b);
+  color: #ecf1e4;
+}
+
+/* ---------- 2) Navigation icons ---------- */
+.ic {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.nav-tab,
+.nav-tabs .nav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.nav-tab[hidden] { display: none !important; }
+.tab-btn .ic { margin-right: 6px; vertical-align: -3px; }
+.tabs .tab-btn,
+.top-tabs .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.tabs .tab-btn .ic,
+.top-tabs .tab-btn .ic { margin-right: 0; vertical-align: 0; }
+.tl-short { display: none; }
+
+/* ---------- 3) Mobile bottom navigation ---------- */
+@media (max-width: 700px) {
+  /* Disable backdrop-filter on .nav-pill on mobile so it does not trap position:fixed children */
+  .nav-pill {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: var(--white, #fffdf7) !important;
+  }
+  /* Admin (การเงินและพัสดุ): main nav becomes a bottom bar */
+  .nav-tabs {
+    position: fixed !important;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    z-index: 250;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    width: auto !important;
+    order: 0 !important;
+    overflow: visible !important;
+    justify-content: space-around;
+    gap: 2px !important;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+    background: var(--white, #fffdf7);
+    border-top: 1px solid rgba(0, 0, 0, 0.1);
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.1);
+    pointer-events: all;
+  }
+  .nav-tabs .nav-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: 5px 2px !important;
+    font-size: 13px !important;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 14px;
+  }
+  .nav-tabs .ic { width: 22px; height: 22px; }
+  .nav-spacer { height: 70px !important; }
+  #mainApp .page { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important; }
+
+  /* Academic (ฝ่ายวิชาการ): single-row bottom tab bar (overrides 2x2 grid) */
+  #academic-workspace .tabs {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: 90;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    margin: 0;
+    padding: 5px;
+    gap: 3px;
+    overflow: visible;
+    border-radius: 22px;
+  }
+  #academic-workspace .tabs .tab-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 54px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 5px 2px;
+    font-size: 13px;
+    line-height: 1.2;
+    white-space: nowrap;
+    border-radius: 17px;
+  }
+  #academic-workspace .tabs .ic { width: 22px; height: 22px; }
+  #academic-workspace .tl-full { display: none; }
+  #academic-workspace .tl-short { display: inline; }
+  #academic-workspace.wrap { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- 4) Touch targets (coarse pointers: phones, tablets) ---------- */
+@media (pointer: coarse) {
+  .btn, .btn-sm, .btn-outline-sm, .btn-cancel, .tab-btn, .filter-sel, .year-sel, select.sel, .sel {
+    min-height: 44px;
+  }
+  .act-btn { min-width: 38px; min-height: 38px; }
+}

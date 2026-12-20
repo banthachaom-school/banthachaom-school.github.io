@@ -31,6 +31,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261220-2">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -41,13 +42,16 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="loading-text">กำลังโหลด...</div>
 </div>
 
-<div class="setup-screen" id="budgetLoginScreen" style="display:none">
-  <div class="setup-box">
-    <h1>การเงินและพัสดุ</h1>
-    <p id="budgetLoginStatus" role="status"></p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;">
-      <button class="btn-sm" type="button" id="budget-google-login" style="min-height:44px;padding:10px 20px;">เข้าสู่ระบบด้วย Google</button>
-      <a href="../" style="display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid var(--dust);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;">← กลับหน้าเว็บโรงเรียน</a>
+<div class="gate-screen" id="budgetLoginScreen" style="display:none">
+  <div class="gate-center">
+    <div class="gate-card lg-glass-strong">
+      <img class="gate-logo" src="./assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียนบ้านท่าชะอม" width="76" height="76">
+      <h1>การเงินและพัสดุ</h1>
+      <p class="gate-sub" id="budgetLoginStatus" role="status"></p>
+      <div class="gate-actions">
+        <button class="gate-btn" type="button" id="budget-google-login">เข้าสู่ระบบด้วย Google</button>
+        <a class="gate-link" href="../">← กลับหน้าเว็บโรงเรียน</a>
+      </div>
     </div>
   </div>
 </div>
@@ -90,15 +94,16 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <span class="nav-title">ระบบการเงินและพัสดุ</span>
       </div>
       <div class="nav-tabs">
-        <button class="nav-tab active" data-page="dashboard">ภาพรวม</button>
-        <button class="nav-tab" data-page="projects">โครงการ</button>
-        <button class="nav-tab" data-page="procurement">พัสดุ</button>
-        <button class="nav-tab" data-page="finance">การเงิน</button>
-        <button class="nav-tab" data-page="external">เงินนอก</button>
-        <button class="nav-tab admin-only" data-page="manage">⚙️ จัดการข้อมูล</button>
+        <button class="nav-tab active" data-page="dashboard"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-dashboard"/></svg><span>ภาพรวม</span></button>
+        <button class="nav-tab" data-page="projects"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-folder"/></svg><span>โครงการ</span></button>
+        <button class="nav-tab" data-page="procurement"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-package"/></svg><span>พัสดุ</span></button>
+        <button class="nav-tab" data-page="finance"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-wallet"/></svg><span>การเงิน</span></button>
+        <button class="nav-tab" data-page="external"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-landmark"/></svg><span>เงินนอก</span></button>
+        <button class="nav-tab admin-only" data-page="manage"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-sliders"/></svg><span>จัดการ</span></button>
       </div>
       <div class="nav-right">
-        <span class="admin-only" id="current-staff-label" style="font-size:12px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px"></span>
+        <a class="btn-outline-sm" href="../" style="text-decoration:none;display:inline-flex;align-items:center;" aria-label="กลับหน้าหลักโรงเรียน">← หน้าหลัก</a>
+        <span class="admin-only" id="current-staff-label" style="font-size:13px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px"></span>
         <button class="btn-outline-sm" id="budget-mfa-open" type="button" hidden>ยืนยันตัวตนสองขั้น</button>
         <button class="btn-outline-sm" type="button" id="budget-sign-out" hidden>ออกจากระบบ</button>
         <select class="year-sel" id="yearSel" data-ui-change="switchYear"></select>
@@ -416,7 +421,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div id="fin-tab-balance" class="table-card">
       <div class="table-meta">
         <span class="meta-txt" id="fin-info">ยังไม่ได้โหลดข้อมูลการเงิน</span>
-        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:13px;padding:5px 14px">↓ Export CSV</button>
       </div>
       <div class="table-scroll">
       <table>
@@ -436,7 +441,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div id="fin-tab-daily" class="table-card" style="display:none">
       <div class="table-meta">
         <span class="meta-txt" id="fin-daily-info">—</span>
-        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+        <button class="btn-outline-sm" data-ui-click="exportBalanceCSV" style="font-size:13px;padding:5px 14px">↓ Export CSV</button>
       </div>
       <div class="table-scroll">
         <table id="fin-daily-table">
@@ -462,13 +467,13 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="table-meta">
         <span class="meta-txt" id="fin-tx-info">—</span>
         <div class="meta-pills" style="display:flex;gap:6px;align-items:center">
-          <select class="filter-sel" id="fin-tx-ftype" style="padding:4px 10px;font-size:12px" data-ui-change="filterTransactions">
+          <select class="filter-sel" id="fin-tx-ftype" style="padding:4px 10px;font-size:13px" data-ui-change="filterTransactions">
             <option value="">ประเภททั้งหมด</option>
             <option value="รับ">รับ</option>
             <option value="จ่าย">จ่าย</option>
             <option value="ยอดยกมา">ยอดยกมา</option>
           </select>
-          <button class="btn-outline-sm" data-ui-click="exportFinanceCSV" style="font-size:12px;padding:5px 14px">↓ Export CSV</button>
+          <button class="btn-outline-sm" data-ui-click="exportFinanceCSV" style="font-size:13px;padding:5px 14px">↓ Export CSV</button>
         </div>
       </div>
       <div class="table-scroll">
@@ -904,11 +909,11 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <p style="font-size:13px;color:var(--slate);margin-bottom:10px">เลือกไฟล์ Excel (.xlsx) — อ่านจาก sheet <strong>"เงินคงเหลือประจำวัน"</strong> แล้วสร้างรายการ <strong>ยอดยกมา</strong> แยกตามหมวดเงิน × ที่เก็บเงิน</p>
       <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
         <div style="flex:1;min-width:200px">
-          <label style="font-size:12px;color:var(--slate);display:block;margin-bottom:4px">ไฟล์ Excel (.xlsx)</label>
+          <label style="font-size:13px;color:var(--slate);display:block;margin-bottom:4px">ไฟล์ Excel (.xlsx)</label>
           <input type="file" id="importExcelFile" accept=".xlsx,.xls" class="fc" style="padding:10px 14px;font-size:13px" data-ui-change="onExcelFileChange">
         </div>
         <div>
-          <label style="font-size:12px;color:var(--slate);display:block;margin-bottom:4px">วันที่ยอดยกมา</label>
+          <label style="font-size:13px;color:var(--slate);display:block;margin-bottom:4px">วันที่ยอดยกมา</label>
           <input type="date" id="importExcelDate" class="fc" style="width:160px">
         </div>
       </div>
@@ -1183,7 +1188,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="fg form-full" id="teacherAdminPinRow" style="display:none">
         <label id="teacherAdminPinLabel">รหัสผู้ดูแลระบบ</label>
         <input class="fc" type="password" id="teacherAdminPin" placeholder="กรอกรหัส PIN">
-        <div id="teacherAdminPinError" style="color:var(--arc);font-size:12px;margin-top:4px"></div>
+        <div id="teacherAdminPinError" style="color:var(--arc);font-size:13px;margin-top:4px"></div>
       </div>
     </div>
     <div class="modal-foot">
@@ -1211,7 +1216,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <label>ยืนยันรหัสอีกครั้ง <span style="color:var(--arc)">*</span></label>
         <input class="fc" type="password" id="adminPin2-confirm">
       </div>
-      <div class="fg form-full" id="adminPin2-error" style="color:var(--arc);font-size:12px"></div>
+      <div class="fg form-full" id="adminPin2-error" style="color:var(--arc);font-size:13px"></div>
     </div>
     <div class="modal-foot">
       <button class="btn-sm" style="padding:10px 24px;width:100%" data-ui-click="saveAdminPin">บันทึกรหัสใหม่</button>
@@ -1234,7 +1239,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <div><span style="color:var(--muted)">โครงการ:</span> <span id="pd-project"></span></div>
         <div><span style="color:var(--muted)">ปีงบประมาณ:</span> <span id="pd-year"></span></div>
         <div><span style="color:var(--muted)">วงเงิน:</span> <strong id="pd-amount"></strong> บาท</div>
-        <div><span style="color:var(--muted)">เลขที่เอกสาร:</span> <strong id="pd-docnumber" style="font-family:var(--mono)"></strong> <span id="pd-docnumber-tag" style="font-size:11px;color:var(--muted)"></span></div>
+        <div><span style="color:var(--muted)">เลขที่เอกสาร:</span> <strong id="pd-docnumber" style="font-family:var(--mono)"></strong> <span id="pd-docnumber-tag" style="font-size:13px;color:var(--muted)"></span></div>
       </div>
     </div>
 
@@ -1254,7 +1259,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <div class="pd-sec-head">
         <strong style="font-size:14px">รายการย่อย</strong>
         <div class="pd-sec-actions">
-          <button type="button" class="btn-sm" style="padding:7px 14px;font-size:12.5px" data-ui-click="openReceiptScanner" data-ui-arg="detail">📸 สแกนใบเสร็จ / ใบเสนอราคา</button>
+          <button type="button" class="btn-sm" style="padding:7px 14px;font-size:13px" data-ui-click="openReceiptScanner" data-ui-arg="detail">📸 สแกนใบเสร็จ / ใบเสนอราคา</button>
           <button type="button" class="btn-outline-sm" data-ui-click="addSubItemRow">+ เพิ่มรายการ</button>
         </div>
       </div>
@@ -1319,7 +1324,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       </div>
       <div class="pd-tor-only" id="pd-tor-committee-box" style="margin-bottom:14px">
         <strong style="font-size:13.5px;display:block;margin-bottom:4px">คณะกรรมการกำหนดรายละเอียดคุณลักษณะเฉพาะ (TOR)</strong>
-        <div style="font-size:12px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
         <div class="form-grid">
           <div class="fg"><label>ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ</label><select class="fc" id="pd-tor-0"><option value="">— เลือก —</option></select></div>
           <div class="fg"><label>กรรมการ (คนที่ 2, ถ้ามี)</label><select class="fc" id="pd-tor-1"><option value="">— เลือก —</option></select></div>
@@ -1327,7 +1332,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         </div>
       </div>
       <strong style="font-size:13.5px;display:block;margin-bottom:4px">คณะกรรมการตรวจรับพัสดุ</strong>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:8px">เลือกได้ 1–3 คนตามวงเงิน/วิธีจัดซื้อ ไม่บังคับครบ 3</div>
       <div class="form-grid">
         <div class="fg"><label>ผู้ตรวจรับพัสดุ</label><select class="fc" id="pd-insp-0"><option value="">— เลือก —</option></select></div>
         <div class="fg"><label>กรรมการ (คนที่ 2, ถ้ามี)</label><select class="fc" id="pd-insp-1"><option value="">— เลือก —</option></select></div>
@@ -1401,7 +1406,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <!-- Section I: พิมพ์เอกสาร Word ฝั่งพัสดุครบชุด (.xlsb v.4.9-1) -->
     <div class="table-card" style="padding:16px 20px;margin-bottom:16px">
       <strong style="font-size:14px;display:block;margin-bottom:4px">📄 ดาวน์โหลดเอกสารพัสดุ (Word .docx ตรงมาตรฐาน .xlsb v.4.9-1)</strong>
-      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">กด "บันทึก" ให้เรียบร้อยก่อน — ดาวน์โหลดแยกใบหรือรวมเป็นไฟล์ Word เดียวตามโหมดที่เลือกได้ทันที</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">กด "บันทึก" ให้เรียบร้อยก่อน — ดาวน์โหลดแยกใบหรือรวมเป็นไฟล์ Word เดียวตามโหมดที่เลือกได้ทันที</div>
       <button class="btn-sm" id="pd-download-all-btn" style="width:100%;margin-bottom:10px" data-ui-click="downloadAllDocs">⬇️ ดาวน์โหลดรวมทั้งชุด (ครบชุด TOR + ร้านค้า + ตรวจรับ)</button>
 
       <div class="pd-doc-group">
@@ -1492,7 +1497,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <div class="fg">
           <label>ชื่อร้านค้า / ผู้ขาย</label>
           <input class="fc" type="text" id="rs-vendor-name">
-          <div id="rs-vendor-match" style="font-size:12px;margin-top:4px"></div>
+          <div id="rs-vendor-match" style="font-size:13px;margin-top:4px"></div>
         </div>
         <div class="fg">
           <label>วันที่ในใบเสร็จ</label>
@@ -1590,7 +1595,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
       <label class="bu-acad-chk"><input type="checkbox" id="carryDeductPending" checked> หักยอดรอเบิกด้วย (คงเหลือใช้ได้จริง)</label>
     </div>
     <div id="carryOverBody" style="max-height:54vh;overflow-y:auto;padding-right:2px;"></div>
-    <div id="carryOverMsg" role="status" aria-live="polite" style="font-size:12.5px;color:var(--up);margin-top:8px;min-height:18px;"></div>
+    <div id="carryOverMsg" role="status" aria-live="polite" style="font-size:13px;color:var(--up);margin-top:8px;min-height:18px;"></div>
     <div class="modal-foot">
       <button class="btn-cancel" type="button" id="btnCloseCarryOverFoot">ปิด</button>
       <button class="btn-sm" type="button" id="carryOverSubmitBtn" disabled>📥 นำเข้าโครงการที่เลือก (0)</button>

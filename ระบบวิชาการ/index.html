@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../shared/liquid-glass.css">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261220-2">
 <script src="../js/theme-sync.js"></script>
 <style>
 html[data-academic-backend="enabled"] #academic-workspace:not([data-auth-ready]) { display: none; }
@@ -129,7 +130,7 @@ html.dark-mode .btn-primary {
 .sched-pill-wrap { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; min-width: 150px; }
 .sched-pill {
   display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px;
-  font-size: 12px; font-weight: 600; background: var(--lg-glass-pill);
+  font-size: 13px; font-weight: 600; background: var(--lg-glass-pill);
   border: 1px solid var(--lg-hairline); color: var(--lg-ink);
 }
 .sched-pill-pri {
@@ -196,7 +197,7 @@ html.dark-mode .btn-primary {
 
 .row-flex { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 150px; flex: 1; }
-.field label { font-size: 12.5px; font-weight: 600; color: var(--lg-ink-muted); }
+.field label { font-size: 13px; font-weight: 600; color: var(--lg-ink-muted); }
 .inp, .sel {
   border: 1px solid var(--lg-hairline);
   background: var(--lg-glass-pill);
@@ -229,7 +230,7 @@ input[type="file"].inp { width: 100%; }
 .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .stat-box { border-radius: var(--lg-radius-md); padding: 12px 14px; background: var(--lg-glass-pill); border: 1px solid var(--lg-hairline); }
 .stat-val { font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat-lbl { font-size: 12.5px; color: var(--lg-ink-muted); }
+.stat-lbl { font-size: 13px; color: var(--lg-ink-muted); }
 
 .alert-box {
   margin: 10px 0;
@@ -245,10 +246,10 @@ input[type="file"].inp { width: 100%; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 12px; border-radius: var(--lg-radius-md); border: 1px solid var(--lg-hairline); }
 table { width: 100%; border-collapse: collapse; min-width: 620px; }
 th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--lg-hairline); font-size: 14px; }
-th { background: var(--lg-glass-pill); font-size: 12.5px; font-weight: 700; color: var(--lg-ink-secondary); }
+th { background: var(--lg-glass-pill); font-size: 13px; font-weight: 700; color: var(--lg-ink-secondary); }
 td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 
-.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--lg-radius-full); font-size: 12px; font-weight: 700; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--lg-radius-full); font-size: 13px; font-weight: 700; }
 .chip-kg { background: var(--lg-emerald-soft); color: var(--lg-emerald); }
 .chip-pr { background: rgba(0, 113, 227, 0.14); color: var(--lg-primary); }
 .chip-duty { background: var(--lg-amber-soft); color: var(--lg-amber); }
@@ -327,7 +328,7 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 .roster-preset-btn {
   padding: 7px 10px;
   min-height: 36px;
-  font-size: 12.5px;
+  font-size: 13px;
   text-align: left;
   border-radius: 10px;
 }
@@ -475,7 +476,7 @@ html.dark-mode .roster-preview-wrap {
 .roster-sig-name { margin-top: 2px; }
 .roster-sig-role { font-size: 11pt; }
 #roster-orient-hint {
-  font-size: 12px;
+  font-size: 13px;
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--lg-amber-soft);
@@ -493,7 +494,7 @@ html.dark-mode .roster-preview-wrap {
   .roster-layout { grid-template-columns: 1fr; overflow-y: auto; }
   .roster-controls { overflow-y: visible; padding-right: 0; }
   .roster-preview-wrap { overflow-x: auto; padding: 8px; }
-  .roster-sheet { padding: 14px; font-size: 12px; width: 100%; }
+  .roster-sheet { padding: 14px; font-size: 13px; width: 100%; }
 }
 
 @media print {
@@ -671,7 +672,7 @@ html.dark-mode .roster-preview-wrap {
   box-shadow: 0 6px 16px rgba(79, 70, 229, 0.28);
 }
 .rnd-win-decoy {
-  font-size: 12.5px;
+  font-size: 13px;
   color: #64748b;
   margin-bottom: 6px;
 }
@@ -756,7 +757,7 @@ html.dark-mode .roster-preview-wrap {
   border: 1px solid rgba(255, 255, 255, 0.28);
   background: rgba(255, 255, 255, 0.1);
   color: #f8fafc;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
@@ -778,7 +779,7 @@ html.dark-mode .roster-preview-wrap {
   border: 0;
   background: transparent;
   color: #cbd5e1;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 3px 8px;
   min-height: 26px;
@@ -851,11 +852,17 @@ html.dark-mode .roster-preview-wrap {
   <div class="lg-ambient-orb lg-orb-3"></div>
 </div>
 
-<section class="wrap" id="academic-access" hidden aria-labelledby="academic-access-title">
-  <div class="panel lg-glass">
-    <h1 id="academic-access-title">ระบบฝ่ายวิชาการ</h1>
-    <p id="academic-access-status" role="status">กำลังตรวจบัญชีโรงเรียน</p>
-    <button type="button" class="btn" id="academic-access-login" hidden>เข้าสู่ระบบด้วย Google</button>
+<section class="gate-screen" id="academic-access" hidden aria-labelledby="academic-access-title">
+  <div class="gate-center">
+    <div class="gate-card lg-glass-strong">
+      <img class="gate-logo" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียนบ้านท่าชะอม" width="76" height="76">
+      <h1 id="academic-access-title">ระบบฝ่ายวิชาการ</h1>
+      <p class="gate-sub" id="academic-access-status" role="status">กำลังตรวจบัญชีโรงเรียน…</p>
+      <div class="gate-actions">
+        <button type="button" class="gate-btn" id="academic-access-login" hidden>เข้าสู่ระบบด้วย Google</button>
+        <a class="gate-link" href="../">← กลับหน้าเว็บโรงเรียน</a>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -866,6 +873,7 @@ html.dark-mode .roster-preview-wrap {
       <p>ทะเบียนนักเรียนกลาง (นำเข้า Excel Q-Info) · จัดตารางสอนแทน 6 คาบ/อนุบาล + การ์ดรูปภาพ PNG ส่ง LINE</p>
     </div>
     <div class="row-flex">
+      <a class="btn" href="../" style="text-decoration:none;display:inline-flex;align-items:center;" aria-label="กลับหน้าหลักโรงเรียน">← หน้าหลัก</a>
       <span class="chip chip-pr" id="mode-badge">โหมดทดสอบในเครื่อง</span>
       <button type="button" class="btn" id="btn-load-demo">✨ โหลดข้อมูลตัวอย่าง</button>
     </div>
@@ -877,10 +885,10 @@ html.dark-mode .roster-preview-wrap {
   </div>
 
   <nav class="tabs lg-glass" role="tablist" aria-label="หมวดงานฝ่ายวิชาการ">
-    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry">📋 ทะเบียนนักเรียน</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="scheduler">🗓️ ตารางสอน &amp; เวรอาหาร</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute">🔄 จัดสอนแทนประจำวัน</button>
-    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="randomizer">🎲 สุ่มรายชื่อ</button>
+    <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="registry"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-users"/></svg><span class="tl-full">ทะเบียนนักเรียน</span><span class="tl-short">ทะเบียน</span></button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="scheduler"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-calendar"/></svg><span class="tl-full">ตารางสอน &amp; เวรอาหาร</span><span class="tl-short">ตารางสอน</span></button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="substitute"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-repeat"/></svg><span class="tl-full">จัดสอนแทนประจำวัน</span><span class="tl-short">สอนแทน</span></button>
+    <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="randomizer"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-dice"/></svg><span class="tl-full">สุ่มรายชื่อ</span><span class="tl-short">สุ่มชื่อ</span></button>
   </nav>
 
   <!-- TAB 1: STUDENT REGISTRY + Q-INFO EXCEL IMPORT -->
@@ -977,7 +985,7 @@ html.dark-mode .roster-preview-wrap {
             <option value="afternoon">ช่วงบ่าย (คาบ 4–6)</option>
           </select>
           <button type="button" class="btn btn-emerald" id="btn-sched-add-subj">+ เพิ่มวิชา</button>
-          <button type="button" class="btn" id="btn-sched-reset-subj" style="padding:5px 12px;min-height:38px;font-size:12.5px;">↺ ค่ามาตรฐาน</button>
+          <button type="button" class="btn" id="btn-sched-reset-subj" style="padding:5px 12px;min-height:38px;font-size:13px;">↺ ค่ามาตรฐาน</button>
         </div>
         <div class="table-scroll">
           <table>
@@ -994,7 +1002,7 @@ html.dark-mode .roster-preview-wrap {
       </summary>
       <div class="sched-fold-body">
         <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
-          <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:0;">กด <strong>ตั้งชั้น</strong> เพื่อจำกัดชั้นที่ครูสอน และกด <strong>🍲 ตั้งเวร</strong> เพื่อล็อกคาบทำอาหารกลางวันไม่ให้จัดสอนชน</p>
+          <p style="font-size:13px;color:var(--lg-ink-muted);margin:0;">กด <strong>ตั้งชั้น</strong> เพื่อจำกัดชั้นที่ครูสอน และกด <strong>🍲 ตั้งเวร</strong> เพื่อล็อกคาบทำอาหารกลางวันไม่ให้จัดสอนชน</p>
           <button type="button" class="btn btn-primary" id="btn-sched-import-staff">📥 ดึงรายชื่อครูจากทำเนียบบุคลากร</button>
         </div>
         <div class="row-flex" style="margin-bottom:8px;">
@@ -1022,10 +1030,10 @@ html.dark-mode .roster-preview-wrap {
       </summary>
       <div class="sched-fold-body">
         <div class="row-flex" style="justify-content:space-between;margin-bottom:8px;">
-          <p style="font-size:12.5px;color:var(--lg-ink-muted);margin:0;">เลือกชื่อครูในช่องที่ต้องการล็อกตายตัว ช่องอื่นปล่อยเป็น <strong>(อัตโนมัติ)</strong> ได้เลย</p>
+          <p style="font-size:13px;color:var(--lg-ink-muted);margin:0;">เลือกชื่อครูในช่องที่ต้องการล็อกตายตัว ช่องอื่นปล่อยเป็น <strong>(อัตโนมัติ)</strong> ได้เลย</p>
           <div class="row-flex">
-            <button type="button" class="btn btn-emerald" id="btn-sched-assign-auto" style="padding:5px 12px;min-height:34px;font-size:12.5px;">✨ เติมอัตโนมัติจากวิชาเอก</button>
-            <button type="button" class="btn" id="btn-sched-assign-clear" style="padding:5px 12px;min-height:34px;font-size:12.5px;">ล้างการล็อกทั้งหมด</button>
+            <button type="button" class="btn btn-emerald" id="btn-sched-assign-auto" style="padding:5px 12px;min-height:34px;font-size:13px;">✨ เติมอัตโนมัติจากวิชาเอก</button>
+            <button type="button" class="btn" id="btn-sched-assign-clear" style="padding:5px 12px;min-height:34px;font-size:13px;">ล้างการล็อกทั้งหมด</button>
           </div>
         </div>
         <div class="table-scroll">
@@ -1171,7 +1179,7 @@ html.dark-mode .roster-preview-wrap {
         <button type="button" class="btn" id="btn-dl-tt-template">📥 ดาวน์โหลดแม่แบบตารางสอน (CSV)</button>
         <input class="inp" id="tt-file-input" type="file" accept=".xlsx,.xls,.csv" style="flex:1;">
       </div>
-      <p id="tt-import-status" style="font-size:12.5px;color:var(--lg-ink-muted);margin-top:6px;"></p>
+      <p id="tt-import-status" style="font-size:13px;color:var(--lg-ink-muted);margin-top:6px;"></p>
     </div>
 
       <div class="table-scroll">
@@ -1271,8 +1279,8 @@ html.dark-mode .roster-preview-wrap {
           <textarea id="rnd-custom-text" class="inp" rows="4" style="width:100%;" placeholder="สมชาย&#10;สมหญิง&#10;มานี&#10;มานะ"></textarea>
         </div>
         <div class="row-flex" style="justify-content:space-between;">
-          <span style="font-size:12.5px;color:var(--lg-ink-muted);">แตะชื่อเพื่อสลับเข้า/ออกรอบสุ่ม (เช่น เด็กที่ขาดเรียนวันนี้)</span>
-          <button type="button" class="btn" id="rnd-btn-reset-picked" style="padding:5px 12px;min-height:34px;font-size:12.5px;">↺ รีเซ็ตที่สุ่มแล้ว</button>
+          <span style="font-size:13px;color:var(--lg-ink-muted);">แตะชื่อเพื่อสลับเข้า/ออกรอบสุ่ม (เช่น เด็กที่ขาดเรียนวันนี้)</span>
+          <button type="button" class="btn" id="rnd-btn-reset-picked" style="padding:5px 12px;min-height:34px;font-size:13px;">↺ รีเซ็ตที่สุ่มแล้ว</button>
         </div>
         <div class="rnd-roster-chips" id="rnd-roster-chips"></div>
 
@@ -1363,7 +1371,7 @@ html.dark-mode .roster-preview-wrap {
     <div class="panel-head" style="margin-bottom:0;">
       <div>
         <h3 id="reg-roster-title" style="font-size:17px;">🖨️ สร้างใบรายชื่อนักเรียนพร้อมพิมพ์ (A4)</h3>
-        <span id="roster-page-count" style="font-size:12.5px;color:var(--lg-ink-muted);">ดึงรายชื่อสดจากทะเบียนนักเรียนกลาง</span>
+        <span id="roster-page-count" style="font-size:13px;color:var(--lg-ink-muted);">ดึงรายชื่อสดจากทะเบียนนักเรียนกลาง</span>
       </div>
       <div class="row-flex">
         <button type="button" class="btn" id="roster-do-csv">📥 ส่งออก CSV (Excel)</button>
@@ -1445,9 +1453,9 @@ html.dark-mode .roster-preview-wrap {
           </div>
           <div id="roster-orient-hint" hidden>
             <span>ช่องติ๊กเกิน 12 ช่อง แนะนำแนวนอน</span>
-            <button type="button" class="btn" id="roster-switch-land-btn" style="padding:4px 10px;min-height:30px;font-size:12px;">สลับแนวนอน</button>
+            <button type="button" class="btn" id="roster-switch-land-btn" style="padding:4px 10px;min-height:30px;font-size:13px;">สลับแนวนอน</button>
           </div>
-          <div style="font-size:12.5px;font-weight:600;color:var(--lg-ink-muted);margin-top:4px;">ช่องสำหรับเขียนต่อท้าย (ตั้งชื่อเองได้)</div>
+          <div style="font-size:13px;font-weight:600;color:var(--lg-ink-muted);margin-top:4px;">ช่องสำหรับเขียนต่อท้าย (ตั้งชื่อเองได้)</div>
           <div id="roster-write-cols" style="display:flex;flex-direction:column;gap:6px;"></div>
           <button type="button" class="btn" id="roster-add-col-btn" style="width:100%;min-height:36px;font-size:13px;">+ เพิ่มคอลัมน์เขียนต่อท้าย</button>
         </div>
@@ -1462,7 +1470,7 @@ html.dark-mode .roster-preview-wrap {
             <label for="roster-teacher-inp">ชื่อครูประจำชั้นในวงเล็บ (เว้นว่างได้)</label>
             <input type="text" class="inp" id="roster-teacher-inp" placeholder="เช่น นางสาวสมใจ รักดี">
           </div>
-          <p style="font-size:11.5px;color:var(--lg-ink-muted);line-height:1.45;">
+          <p style="font-size:13px;color:var(--lg-ink-muted);line-height:1.45;">
             ทิป: ในหน้าต่างพิมพ์ ให้ปิดตัวเลือก <strong>Headers and footers</strong> เพื่อให้ขอบกระดาษสะอาด 100%
           </p>
         </div>
@@ -1483,7 +1491,7 @@ html.dark-mode .roster-preview-wrap {
       <h3 id="sched-staff-title" style="font-size:17px;">📥 เลือกรายชื่อครูจากทำเนียบบุคลากร</h3>
       <button type="button" class="btn" data-sched-staff-close="1" style="padding:4px 12px;min-height:34px;">ปิด</button>
     </div>
-    <p style="font-size:12.5px;color:var(--lg-ink-muted);margin-bottom:8px;">ระบบดึงชั้นประจำชั้นและจับคู่วิชาเอกจากกลุ่มสาระให้อัตโนมัติ (ติ๊กเฉพาะครูที่ลงสอนจริง)</p>
+    <p style="font-size:13px;color:var(--lg-ink-muted);margin-bottom:8px;">ระบบดึงชั้นประจำชั้นและจับคู่วิชาเอกจากกลุ่มสาระให้อัตโนมัติ (ติ๊กเฉพาะครูที่ลงสอนจริง)</p>
     <p id="sched-staff-err" style="color:var(--lg-danger);font-size:13px;min-height:16px;"></p>
     <div id="sched-staff-list" style="max-height:52vh;overflow-y:auto;border:1px solid var(--lg-hairline);border-radius:12px;"></div>
     <div class="row-flex" style="justify-content:flex-end;margin-top:12px;">
@@ -1500,7 +1508,7 @@ html.dark-mode .roster-preview-wrap {
       <h3 id="sched-picker-title" style="font-size:16.5px;">เลือกวิชา</h3>
       <button type="button" class="btn" data-sched-picker-close="1" style="padding:4px 12px;min-height:34px;">ปิด</button>
     </div>
-    <p style="font-size:12.5px;color:var(--lg-ink-muted);">แตะติ๊กวิชาที่ต้องการ (ดึงจากรายวิชาที่เปิดใช้อยู่ด้านบน)</p>
+    <p style="font-size:13px;color:var(--lg-ink-muted);">แตะติ๊กวิชาที่ต้องการ (ดึงจากรายวิชาที่เปิดใช้อยู่ด้านบน)</p>
     <div id="sched-picker-list" class="sched-choice-grid"></div>
     <div class="row-flex" style="justify-content:flex-end;margin-top:14px;">
       <button type="button" class="btn" data-sched-picker-close="1">ยกเลิก</button>
@@ -1515,11 +1523,11 @@ html.dark-mode .roster-preview-wrap {
       <h3 id="sched-rooms-title" style="font-size:16.5px;">ชั้นที่สอนได้</h3>
       <button type="button" class="btn" data-sched-rooms-close="1" style="padding:4px 12px;min-height:34px;">ปิด</button>
     </div>
-    <p style="font-size:12.5px;color:var(--lg-ink-muted);margin-bottom:8px;">ระบบจะจัดครูท่านนี้ลงเฉพาะชั้นที่ติ๊กไว้เท่านั้น (เช่น ป.1, ป.4, ป.5, ป.6)</p>
+    <p style="font-size:13px;color:var(--lg-ink-muted);margin-bottom:8px;">ระบบจะจัดครูท่านนี้ลงเฉพาะชั้นที่ติ๊กไว้เท่านั้น (เช่น ป.1, ป.4, ป.5, ป.6)</p>
     <div class="row-flex" style="margin-bottom:8px;">
-      <button type="button" class="btn" id="btn-rooms-all" style="padding:4px 10px;min-height:32px;font-size:12px;">ทุกชั้น (ป.1–ป.6)</button>
-      <button type="button" class="btn" id="btn-rooms-lower" style="padding:4px 10px;min-height:32px;font-size:12px;">เฉพาะ ป.ต้น (ป.1–ป.3)</button>
-      <button type="button" class="btn" id="btn-rooms-upper" style="padding:4px 10px;min-height:32px;font-size:12px;">เฉพาะ ป.ปลาย (ป.4–ป.6)</button>
+      <button type="button" class="btn" id="btn-rooms-all" style="padding:4px 10px;min-height:32px;font-size:13px;">ทุกชั้น (ป.1–ป.6)</button>
+      <button type="button" class="btn" id="btn-rooms-lower" style="padding:4px 10px;min-height:32px;font-size:13px;">เฉพาะ ป.ต้น (ป.1–ป.3)</button>
+      <button type="button" class="btn" id="btn-rooms-upper" style="padding:4px 10px;min-height:32px;font-size:13px;">เฉพาะ ป.ปลาย (ป.4–ป.6)</button>
     </div>
     <div id="sched-rooms-list" class="sched-choice-grid"></div>
     <div class="row-flex" style="justify-content:flex-end;margin-top:14px;">
@@ -1535,7 +1543,7 @@ html.dark-mode .roster-preview-wrap {
       <h3 id="sched-duty-title" style="font-size:16.5px;">🍲 เวรอาหารกลางวัน / ช่วงไม่ว่าง</h3>
       <button type="button" class="btn" data-sched-duty-close="1" style="padding:4px 12px;min-height:34px;">ปิด</button>
     </div>
-    <p style="font-size:12.5px;color:var(--lg-ink-muted);margin-bottom:10px;">แตะที่คาบเพื่อตั้งเป็น <strong>🍲 เวรอาหารกลางวัน</strong> — ระบบจะล็อกห้ามจัดคาบสอนชนช่วงเวลาเหล่านี้ 100%</p>
+    <p style="font-size:13px;color:var(--lg-ink-muted);margin-bottom:10px;">แตะที่คาบเพื่อตั้งเป็น <strong>🍲 เวรอาหารกลางวัน</strong> — ระบบจะล็อกห้ามจัดคาบสอนชนช่วงเวลาเหล่านี้ 100%</p>
     <div id="sched-duty-grid" class="table-scroll"></div>
     <div class="row-flex" style="justify-content:space-between;margin-top:12px;">
       <button type="button" class="btn" id="btn-sched-duty-clear">ล้างทั้งหมด</button>
