@@ -112,40 +112,32 @@ body { background: transparent !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261220-2">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
-<header>
-  <button id="back-btn" class="hidden" onclick="goList()">←</button>
-  <h1 id="page-title">ระบบดูแลช่วยเหลือนักเรียน</h1>
-  <span></span>
-</header>
-
-<div class="container">
-
-  <!-- LOGIN -->
-  <div id="pg-login" class="card">
-    <p>ใส่รหัสผ่านครู/staff เพื่อเข้าใช้งาน (พิมพ์คีย์บอร์ดหรือกดปุ่มด้านล่างก็ได้)</p>
-    <input type="password" id="pw-input" placeholder="รหัสผ่าน" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
-    <div id="login-msg"></div>
-    <!-- onmousedown="event.preventDefault()" กัน browser (Chrome/Firefox/Edge) ดึง focus ไปที่ปุ่มตอนคลิกเมาส์
-         ถ้าไม่กัน แล้วผู้ใช้คลิกเลขด้วยเมาส์แล้วกด Enter ตามความเคยชิน จะไปกดปุ่มตัวเลขซ้ำแทนที่จะ submit -->
-    <div class="pin-pad">
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('1')">1</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('2')">2</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('3')">3</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('4')">4</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('5')">5</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('6')">6</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('7')">7</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('8')">8</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('9')">9</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinBackspace()">⌫</button>
-      <button type="button" class="pin-key" onmousedown="event.preventDefault()" onclick="pinPress('0')">0</button>
-      <button type="button" class="pin-key pin-key-ok" onmousedown="event.preventDefault()" onclick="doLogin()">✓</button>
+<section class="gate-screen" id="care-access" hidden aria-labelledby="care-access-title">
+  <div class="gate-center">
+    <div class="gate-card lg-glass-strong">
+      <img class="gate-logo" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียนบ้านท่าชะอม" width="76" height="76">
+      <h1 id="care-access-title">ระบบดูแลช่วยเหลือนักเรียน</h1>
+      <p class="gate-sub" id="care-access-status" role="status">กำลังตรวจบัญชีโรงเรียน…</p>
+      <div class="gate-actions">
+        <button type="button" class="gate-btn" id="care-access-login" hidden>เข้าสู่ระบบด้วย Google</button>
+        <a class="gate-link" href="../">← กลับหน้าเว็บโรงเรียน</a>
+      </div>
     </div>
   </div>
+</section>
+
+<header id="care-header" class="hidden">
+  <button id="back-btn" class="hidden" onclick="goList()">←</button>
+  <h1 id="page-title">ระบบดูแลช่วยเหลือนักเรียน</h1>
+  <a href="../" style="color:#fff;text-decoration:none;font-size:.88rem;font-weight:600;padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.35);">← หน้าหลัก</a>
+</header>
+
+<div class="container" id="care-workspace" hidden>
 
   <!-- LIST / SEARCH -->
   <div id="pg-list" class="hidden">
@@ -252,58 +244,44 @@ body { background: transparent !important; }
 
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.min.js"></script>
+<script src="../js/school-auth.js"></script>
 <script>
-const SUPABASE_URL = 'https://cgwtgqyllalaogdgyxlo.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78';
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-
-let _pw = null;
+let sb = null;
 let allStudents = [];
 let currentId = null;
 let currentLoadedUpdatedAt = null; // ใช้เช็ค conflict ถ้ามีคนอื่นแก้ไปแล้วระหว่างที่เปิดฟอร์มอยู่
 
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function show(id){ document.getElementById(id).classList.remove('hidden'); }
-function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function show(id){ const el = document.getElementById(id); if (el) el.classList.remove('hidden'); }
+function hide(id){ const el = document.getElementById(id); if (el) el.classList.add('hidden'); }
 function showOnly(id){
-  ['pg-login','pg-list','pg-profile','pg-addtemp'].forEach(p=> p===id ? show(p) : hide(p));
-  document.getElementById('back-btn').classList.toggle('hidden', id==='pg-login' || id==='pg-list');
+  ['pg-list','pg-profile','pg-addtemp'].forEach(p=> p===id ? show(p) : hide(p));
+  document.getElementById('back-btn').classList.toggle('hidden', id==='pg-list');
   document.getElementById('page-title').textContent = id==='pg-profile' ? 'โปรไฟล์นักเรียน' : id==='pg-addtemp' ? 'เพิ่มนักเรียนใหม่' : 'ระบบดูแลช่วยเหลือนักเรียน';
 }
 
-// ปุ่มตัวเลขบนจอ (PIN pad) เขียนลง pw-input ตัวเดียวกับที่คีย์บอร์ดคอมพิมพ์ได้ปกติ — ไม่ได้แยก state ใหม่
-// เพื่อให้ทั้งพิมพ์จากคอมและกดจากมือถือ sync กันเสมอ ไม่มีทางเพี้ยนคนละค่า
-// ตั้งใจไม่เรียก .focus() หลังกด เพราะถ้า focus ช่อง input ที่ inputmode="numeric" มือถือจะเด้งคีย์บอร์ดจอเล็กซ้อนขึ้นมาทับปุ่มที่เพิ่งสร้างเอง
-function pinPress(digit){
-  document.getElementById('pw-input').value += digit;
-}
-function pinBackspace(){
-  const el = document.getElementById('pw-input');
-  el.value = el.value.slice(0, -1);
-}
-
-async function doLogin(){
-  const pw = document.getElementById('pw-input').value;
-  const msg = document.getElementById('login-msg');
-  msg.innerHTML = '';
-  const { data, error } = await sb.rpc('care_login', { p_password: pw });
-  // แยก error จริง (เน็ตหลุด/ระบบมีปัญหา) ออกจากรหัสผิด — ก่อนหน้านี้รวมเป็นข้อความเดียวกันหมด ทำให้วินิจฉัยไม่ได้ว่าจริงๆ ปัญหาคืออะไร
-  if (error) {
-    msg.innerHTML = '<div class="msg error">เชื่อมต่อระบบไม่สำเร็จ: ' + esc(error.message) + ' — ลองใหม่อีกครั้ง หรือเช็คอินเทอร์เน็ต</div>';
-    return;
+async function callCareRpc(fnName, params){
+  const session = await window.SchoolAuth.getSession();
+  if (!session || !session.access_token) throw new Error('กรุณาเข้าสู่ระบบด้วยบัญชี Google อีกครั้ง');
+  const res = await fetch('https://cgwtgqyllalaogdgyxlo.supabase.co/rest/v1/rpc/' + fnName, {
+    method: 'POST',
+    headers: {
+      'apikey': 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNnd3RncXlsbGFsYW9nZGd5eGxvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyMDc2MDYsImV4cCI6MjA5NTc4MzYwNn0.hDZPSLM8SVsTDwjpT3-yAhxgBc6b1sX3Tay_HRfyf78',
+      'Authorization': 'Bearer ' + session.access_token,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(params || {})
+  });
+  if (!res.ok) {
+    const errBody = await res.json().catch(()=>({}));
+    return { data: null, error: { message: errBody.message || errBody.hint || ('HTTP ' + res.status) } };
   }
-  if (data !== true) {
-    msg.innerHTML = '<div class="msg error">รหัสผ่านไม่ถูกต้อง (ถ้าใส่ผิดติดกัน 5 ครั้ง ระบบจะล็อกชั่วคราว 15 นาทีเพื่อกันการเดารหัส)</div>';
-    return;
-  }
-  _pw = pw; // เก็บใน memory เท่านั้น (ไม่ persist ข้าม reload) -- ข้อมูลอ่อนไหวกว่าระบบอื่น จึงเข้มกว่าระบบออมทรัพย์
-  await loadStudents();
-  goList();
+  const text = await res.text();
+  return { data: text ? JSON.parse(text) : null, error: null };
 }
 
 async function loadStudents(){
-  const { data, error } = await sb.rpc('care_get_students', { p_password: _pw });
+  const { data, error } = await callCareRpc('care_get_students_auth', {});
   if (error) { alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message); return; }
   allStudents = data || [];
   renderStatsBar();
@@ -396,7 +374,7 @@ function toggleGrade(g){
 }
 
 async function loadSyncStatus(){
-  const { data, error } = await sb.rpc('care_get_sync_status', { p_password: _pw });
+  const { data, error } = await callCareRpc('care_get_sync_status_auth', {});
   const statusEl = document.getElementById('sync-status');
   if (error || !data || !data.length) { statusEl.textContent = 'ไม่ทราบสถานะซิงค์'; return; }
   const s = data[0];
@@ -544,8 +522,8 @@ async function saveProfile(){
   if (!updatedBy) { document.getElementById('profile-msg').innerHTML = '<div class="msg error">กรุณากรอกชื่อครูผู้บันทึกก่อน</div>'; return; }
   sessionStorage.setItem('care_teacher_name', updatedBy);
 
-  const { error } = await sb.rpc('care_upsert_profile', {
-    p_password: _pw, p_student_id: currentId, p_data: payload, p_updated_by: updatedBy,
+  const { error } = await callCareRpc('care_upsert_profile_auth', {
+    p_student_id: currentId, p_data: payload, p_updated_by: updatedBy,
     p_expected_updated_at: currentLoadedUpdatedAt
   });
   const msg = document.getElementById('profile-msg');
@@ -579,7 +557,7 @@ async function deleteStudent(){
   const ok = confirm('ยืนยันลบข้อมูลนักเรียน "' + s.name + '" ทั้งหมด?\n\nการลบนี้ถาวร กู้คืนไม่ได้ (รวมเบอร์โทร ที่อยู่ ข้อมูลสุขภาพ พิกัด GPS ทั้งหมด)' + warn);
   if (!ok) return;
 
-  const { error } = await sb.rpc('care_delete_student', { p_password: _pw, p_student_id: currentId, p_deleted_by: deletedBy });
+  const { error } = await callCareRpc('care_delete_student_auth', { p_student_id: currentId, p_deleted_by: deletedBy });
   if (error) {
     document.getElementById('profile-msg').innerHTML = '<div class="msg error">ลบไม่สำเร็จ: ' + esc(error.message) + '</div>';
     return;
@@ -594,7 +572,7 @@ function capturePin(){
   disp.textContent = 'กำลังขอพิกัด...';
   navigator.geolocation.getCurrentPosition(async (pos) => {
     const lat = pos.coords.latitude, lng = pos.coords.longitude;
-    const { error } = await sb.rpc('care_capture_pin', { p_password: _pw, p_student_id: currentId, p_lat: lat, p_lng: lng });
+    const { error } = await callCareRpc('care_capture_pin_auth', { p_student_id: currentId, p_lat: lat, p_lng: lng });
     if (error) { disp.textContent = 'บันทึกพิกัดไม่สำเร็จ: ' + error.message; return; }
     disp.innerHTML = `พิกัดล่าสุด: ${lat}, ${lng}<br><a class="maps-link" target="_blank" href="https://www.google.com/maps?q=${lat},${lng}">📍 เปิดใน Google Maps</a>`;
     await loadStudents();
@@ -615,7 +593,7 @@ async function submitAddTemp(){
   const grade = document.getElementById('temp-grade').value.trim();
   const msg = document.getElementById('addtemp-msg');
   if (!name) { msg.innerHTML = '<div class="msg error">กรุณากรอกชื่อ</div>'; return; }
-  const { data, error } = await sb.rpc('care_add_temp_student', { p_password: _pw, p_name: name, p_grade: grade });
+  const { data, error } = await callCareRpc('care_add_temp_student_auth', { p_name: name, p_grade: grade });
   if (error) { msg.innerHTML = '<div class="msg error">เพิ่มไม่สำเร็จ: ' + esc(error.message) + '</div>'; return; }
   await loadStudents();
   openProfile(data);
@@ -634,7 +612,7 @@ async function doMergeTemp(){
   const confirmMsg = `ยืนยันย้ายข้อมูลจาก ${tempLabel}\nไปรวมกับ ${realLabel} ?\n\nตรวจชื่อ+ชั้นทั้ง 2 ฝั่งให้แน่ใจก่อนกด — ย้อนกลับยากถ้าเลือกผิดคน`;
   if (!confirm(confirmMsg)) return;
 
-  const { error } = await sb.rpc('care_merge_temp', { p_password: _pw, p_temp_id: currentId, p_real_id: realId });
+  const { error } = await callCareRpc('care_merge_temp_auth', { p_temp_id: currentId, p_real_id: realId });
   if (error) { alert('จับคู่ไม่สำเร็จ: ' + error.message); return; }
   await loadStudents();
   openProfile(realId);
@@ -642,12 +620,52 @@ async function doMergeTemp(){
 
 async function triggerSync(){
   document.getElementById('sync-status').textContent = 'กำลังส่งคำขอซิงค์...';
-  const { error } = await sb.rpc('care_trigger_sync', { p_password: _pw });
+  const { error } = await callCareRpc('care_trigger_sync_auth', {});
   if (error) { document.getElementById('sync-status').textContent = 'ซิงค์ไม่สำเร็จ: ' + error.message; return; }
   document.getElementById('sync-status').textContent = 'ส่งคำขอซิงค์แล้ว ระบบจะอัปเดตให้ภายในไม่กี่นาที (กดรีเฟรชหน้าอีกครั้งภายหลัง)';
 }
 
-showOnly('pg-login');
+(async function bootCareAuth() {
+  const access = document.getElementById('care-access');
+  const status = document.getElementById('care-access-status');
+  const loginBtn = document.getElementById('care-access-login');
+  const header = document.getElementById('care-header');
+  const workspace = document.getElementById('care-workspace');
+
+  access.hidden = false;
+  workspace.hidden = true;
+  header.classList.add('hidden');
+
+  loginBtn.addEventListener('click', function () {
+    window.SchoolAuth.signInWithGoogle().catch(function () {
+      status.textContent = 'เริ่มเข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่';
+    });
+  });
+
+  try {
+    const session = await window.SchoolAuth.getSession();
+    if (!session) {
+      status.textContent = 'กรุณาเข้าสู่ระบบด้วยบัญชีโรงเรียน';
+      loginBtn.hidden = false;
+      return;
+    }
+    const check = await callCareRpc('care_get_students_auth', {});
+    if (check.error) {
+      status.textContent = 'กำลังรอเปิดสิทธิ์บัญชี Google สำหรับระบบดูแลช่วยเหลือ (ให้ผู้ดูแลระบบรันไฟล์ SQL care_google_auth)';
+      return;
+    }
+    allStudents = check.data || [];
+    access.hidden = true;
+    workspace.hidden = false;
+    header.classList.remove('hidden');
+    renderStatsBar();
+    renderList();
+    await loadSyncStatus();
+    goList();
+  } catch (e) {
+    status.textContent = 'ตรวจสิทธิ์ไม่สำเร็จ กรุณาโหลดหน้าใหม่หรือติดต่อผู้ดูแลระบบ';
+  }
+})();
 </script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
