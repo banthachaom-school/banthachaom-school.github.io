@@ -11,12 +11,26 @@
   var STORAGE_KEY = 'banthachaom_acad_randomizer_v1';
 
   var MODES = [
-    { id: 'duck', icon: '🦆', label: 'แข่งเรือเป็ด', accent: '#0284c7', hint: 'เป็ดยางล่องคลองท่าชะอม ติดเทอร์โบแซงกันเข้าซุ้มเส้นชัย!' },
-    { id: 'ufo', icon: '🛸', label: 'จานบิน UFO', accent: '#10b981', hint: 'ยาน UFO กวาดลำแสงเหนือสนามโรงเรียน แล้วดูดผู้โชคดีลอยขึ้นยาน!' },
-    { id: 'claw', icon: '🕹️', label: 'ตู้คีบกาชาปอง', accent: '#dc2626', hint: 'แขนคีบหย่อนลงตู้คีบแคปซูล 3 มิติ แล้วยกเปิดเผยชื่อผู้โชคดี!' },
-    { id: 'siamsi', icon: '🎋', label: 'เขย่าเซียมซี', accent: '#b91c1c', hint: 'เขย่ากระบอกไม้ไผ่สีแดงทองจนไม้ติ้วเด้งออกพร้อมใบคำทำนาย!' },
-    { id: 'balloon', icon: '🎈', label: 'ลูกโป่งลุ้นแตก', accent: '#db2777', hint: 'สูบลมลูกโป่งหน้าตาตื่นเต้นจนพองสุดขีด แล้วปัง! กระดาษโปรยกระจาย' },
-    { id: 'cauldron', icon: '🧪', label: 'หม้อปรุงยาพ่อมด', accent: '#7c3aed', hint: 'ขวดน้ำยาหลอมรวมในหม้อเหล็กไฟลุก เดือดเปลี่ยนสีแล้วพ่นชื่อออกมา!' }
+    { id: 'duck', pack: 'classic', icon: '🦆', label: 'แข่งเรือเป็ด', accent: '#0284c7', hint: 'เป็ดยางล่องคลองท่าชะอม ติดเทอร์โบแซงกันเข้าซุ้มเส้นชัย!' },
+    { id: 'ufo', pack: 'classic', icon: '🛸', label: 'จานบิน UFO', accent: '#10b981', hint: 'ยาน UFO กวาดลำแสงเหนือสนามโรงเรียน แล้วดูดผู้โชคดีลอยขึ้นยาน!' },
+    { id: 'claw', pack: 'classic', icon: '🕹️', label: 'ตู้คีบกาชาปอง', accent: '#dc2626', hint: 'แขนคีบหย่อนลงตู้คีบแคปซูล 3 มิติ แล้วยกเปิดเผยชื่อผู้โชคดี!' },
+    { id: 'siamsi', pack: 'classic', icon: '🎋', label: 'เขย่าเซียมซี', accent: '#b91c1c', hint: 'เขย่ากระบอกไม้ไผ่สีแดงทองจนไม้ติ้วเด้งออกพร้อมใบคำทำนาย!' },
+    { id: 'balloon', pack: 'classic', icon: '🎈', label: 'ลูกโป่งลุ้นแตก', accent: '#db2777', hint: 'สูบลมลูกโป่งหน้าตาตื่นเต้นจนพองสุดขีด แล้วปัง! กระดาษโปรยกระจาย' },
+    { id: 'cauldron', pack: 'classic', icon: '🧪', label: 'หม้อปรุงยาพ่อมด', accent: '#7c3aed', hint: 'ขวดน้ำยาหลอมรวมในหม้อเหล็กไฟลุก เดือดเปลี่ยนสีแล้วพ่นชื่อออกมา!' },
+    // Wild & Unexpected Pack (6 modes)
+    { id: 'breaking', pack: 'wild', icon: '📺', label: 'ข่าวด่วนฉุกเฉิน', accent: '#b91c1c', hint: 'รายการข่าวทีวีบุกห้องเรียน! แถบวิ่งสีแดงจับตาผู้ต้องสงสัยความรู้เต็มหัว' },
+    { id: 'dog', pack: 'wild', icon: '🐕', label: 'หมาขโมยป้ายชื่อ', accent: '#d97706', hint: 'เริ่มเหมือนวงล้อธรรมดา… แต่อยู่ดีๆ เจ้าหมาตัวแสบวิ่งมางับป้ายชื่อหนีไป!' },
+    { id: 'bsod', pack: 'wild', icon: '💻', label: 'จอฟ้าปลอม', accent: '#0078d7', hint: 'ลิสต์วิ่งปกติก่อนภาพกระตุกจอฟ้า ERROR 404 แล้วรีบูตชี้ตัว!' },
+    { id: 'blackout', pack: 'wild', icon: '🔦', label: 'ไฟดับทั้งห้อง', accent: '#059669', hint: 'คลิก! จอดำมืดเห็นแต่ลูกตากะพริบ ไฟฉายอินฟราเรดส่องหาก่อนเปิดไฟ!' },
+    { id: 'meteor', pack: 'wild', icon: '☄️', label: 'อุกกาบาตเด้งหัว', accent: '#ea580c', hint: 'อุกกาบาตพุ่งลงมาใส่คนแรก… แล้วเด้งดึ๋งกระเด็นไปตกใส่ผู้โชคดีตัวจริง!' },
+    { id: 'ghost', pack: 'wild', icon: '👻', label: 'ผีผ้าห่มสลับร่าง', accent: '#4f46e5', hint: 'ผ้าขาวเจาะรูตาสลับที่กันไปมา ก่อนลมพัดปลิวทีละผืนเหลือตัวสุดท้าย!' }
+  ];
+
+  var NEWS_CHARGES = [
+    'ข้อหา: นั่งเงียบแต่สมองแล่นผิดปกติ!',
+    'ข้อหา: มีแนวโน้มตอบถูกสูงเกินไป!',
+    'ข้อหา: แอบจดจำเนื้อหาเมื่อวานได้แม่น!',
+    'ข้อหา: เพื่อนทั้งห้องกำลังลุ้นให้ตอบ!'
   ];
 
   var FORTUNES = [
@@ -60,6 +74,7 @@
 
   var state = {
     mode: 'duck',
+    modePack: 'classic',
     classroom: 'ALL',
     source: 'registry',
     customText: '',
@@ -81,6 +96,7 @@
     resolvedTwist: 'normal',
     twistNote: '',
     lastChallenge: '',
+    lastCharge: '',
     lastFortune: '',
     phase: 'idle', // 'idle' | 'running' | 'reveal' | 'done'
     animStart: 0,
@@ -107,7 +123,11 @@
       if (!raw) return;
       var saved = JSON.parse(raw);
       if (saved && typeof saved === 'object') {
-        if (MODES.some(function (m) { return m.id === saved.mode; })) state.mode = saved.mode;
+        if (MODES.some(function (m) { return m.id === saved.mode; })) {
+          state.mode = saved.mode;
+          var foundM = MODES.find(function (m) { return m.id === saved.mode; });
+          if (foundM && foundM.pack) state.modePack = foundM.pack;
+        }
         if (typeof saved.classroom === 'string') state.classroom = saved.classroom;
         if (saved.source === 'custom' || saved.source === 'registry') state.source = saved.source;
         if (typeof saved.customText === 'string') state.customText = saved.customText;
@@ -293,6 +313,12 @@
     else if (mode === 'siamsi') { playTone(560, 0.07, 'triangle', 0.09, 280); }
     else if (mode === 'balloon') { playTone(180, 0.14, 'sine', 0.07, 380); }
     else if (mode === 'cauldron') { playTone(180, 0.28, 'sine', 0.07, 460); }
+    else if (mode === 'breaking') { [523, 659, 784, 1046].forEach(function (f, i) { setTimeout(function () { playTone(f, 0.11, 'square', 0.04); }, i * 75); }); }
+    else if (mode === 'blackout') { playTone(160, 0.06, 'square', 0.08, 70); }
+    else if (mode === 'bsod') { playTone(440, 0.14, 'sawtooth', 0.04, 110); }
+    else if (mode === 'dog') { playTone(420, 0.08, 'triangle', 0.07, 580); }
+    else if (mode === 'meteor') { playTone(680, 0.3, 'sawtooth', 0.04, 240); }
+    else if (mode === 'ghost') { playTone(520, 0.28, 'sine', 0.06, 360); }
   }
 
   function playTickSfx(mode, t) {
@@ -307,6 +333,12 @@
     else if (mode === 'siamsi') playTone(760 + Math.random() * 380, 0.045, 'triangle', 0.075, 310);
     else if (mode === 'balloon') playTone(210 + t * 470, 0.1, 'sine', 0.065, 330 + t * 530);
     else if (mode === 'cauldron') playTone(170 + Math.random() * 300, 0.085, 'sine', 0.05, 520 + Math.random() * 220);
+    else if (mode === 'bsod' && t > 0.42 && t < 0.62) playNoiseBurst(0.08, 0.08);
+    else if (mode === 'breaking') playTone(t > 0.72 ? 880 : 587, 0.05, 'triangle', 0.035);
+    else if (mode === 'dog' && t > 0.58 && t < 0.85) playTone(380 + Math.random() * 140, 0.06, 'triangle', 0.06, 620);
+    else if (mode === 'blackout') playTone(220 + Math.random() * 90, 0.04, 'sine', 0.025);
+    else if (mode === 'meteor') playTone(620 - t * 320, 0.07, 'sine', 0.035);
+    else if (mode === 'ghost') playTone(440 + Math.sin(t * 16) * 120, 0.09, 'sine', 0.03);
   }
 
   function playWinSfx(mode) {
@@ -468,7 +500,13 @@
   }
 
   function buildScene(mode, w, h) {
-    var cast = sampleDisplayRoster(mode === 'duck' ? 10 : mode === 'balloon' ? 12 : mode === 'ufo' ? 10 : mode === 'claw' ? 18 : 16);
+    var cast = sampleDisplayRoster(
+      mode === 'duck' ? 10 :
+      mode === 'balloon' ? 12 :
+      mode === 'ufo' ? 10 :
+      mode === 'claw' ? 18 :
+      (mode === 'meteor' || mode === 'ghost' || mode === 'dog') ? 8 : 16
+    );
     var winnerMap = {};
     state.winners.forEach(function (ww) { winnerMap[ww.key] = true; });
 
@@ -572,6 +610,12 @@
     return {
       runes: Array.from({ length: 18 }, function () {
         return { x: Math.random() * w, y: Math.random() * h * 0.78, sp: 10 + Math.random() * 14, p: Math.random() * 6.28 };
+      }),
+      cast: cast,
+      decoy: cast.find(function (s) { return !winnerMap[s.key]; }) || cast[0],
+      winner: state.winners[0] || cast[0],
+      eyes: cast.slice(0, 12).map(function (s, i) {
+        return { s: s, x: w * (0.1 + (0.8 * (i % 6)) / 5), y: h * (i < 6 ? 0.36 : 0.66), ph: Math.random() * 6.28, isWin: !!winnerMap[s.key] };
       }),
       bottles: cast.map(function (s, idx) {
         return {
@@ -1473,6 +1517,314 @@
     }
   }
 
+  /* ======================== 7. BREAKING NEWS ======================== */
+  function renderBreakingNews(ctx, w, h, t, nowSec) {
+    var cast = (state.scene && state.scene.cast) || [];
+    var winS = (state.scene && state.scene.winner) || cast[0];
+    // Studio navy backdrop with angled graphic stripes
+    var bg = ctx.createLinearGradient(0, 0, w, h);
+    bg.addColorStop(0, '#0b1f3a'); bg.addColorStop(0.6, '#132d54'); bg.addColorStop(1, '#091527');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(239,68,68,0.12)';
+    for (var si = -h; si < w; si += 72) {
+      ctx.beginPath(); ctx.moveTo(si, h); ctx.lineTo(si + 32, h); ctx.lineTo(si + 140, 0); ctx.lineTo(si + 108, 0); ctx.closePath(); ctx.fill();
+    }
+    // Live red badge
+    var blink = Math.floor(nowSec * 3) % 2 === 0;
+    drawPill(ctx, (blink ? '● ' : '○ ') + 'LIVE  ข่าวด่วนห้องเรียน', w - 112, 26, '#dc2626', '#ffffff', 12, '#fca5a5');
+
+    if (!cast.length) { drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var showS = winS;
+    if (state.phase === 'running' && t < 0.78) {
+      var idx = Math.floor(nowSec * (11 - t * 6)) % cast.length;
+      showS = cast[idx];
+    } else if (state.phase === 'idle') {
+      showS = cast[Math.floor(nowSec * 0.7) % cast.length];
+    }
+
+    // Center suspect frame
+    var fx = w / 2 - 150, fy = h * 0.2, fw = 300, fh = h * 0.56;
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    roundRect(ctx, fx, fy, fw, fh, 16); ctx.fill();
+    ctx.strokeStyle = (state.phase === 'reveal' || state.phase === 'done') ? '#facc15' : '#60a5fa';
+    ctx.lineWidth = 3; ctx.stroke();
+
+    // Silhouette avatar + badge
+    ctx.fillStyle = showS.color || '#3b82f6';
+    ctx.beginPath(); ctx.arc(w / 2, fy + fh * 0.36, 36, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.arc(w / 2, fy + fh * 0.33, 20, 0, Math.PI * 2); ctx.fill();
+    drawPill(ctx, shortDisplayName(showS), w / 2, fy + fh * 0.74, '#f8fafc', '#0f172a', 17, '#dc2626');
+
+    if (state.phase === 'reveal' || state.phase === 'done' || (state.phase === 'running' && t >= 0.78)) {
+      ctx.save();
+      ctx.translate(w / 2 + 86, fy + 26); ctx.rotate(0.18);
+      drawPill(ctx, 'จับตา!', 0, 0, '#dc2626', '#fef08a', 18, '#fef08a');
+      ctx.restore();
+      drawPill(ctx, state.lastCharge || NEWS_CHARGES[0], w / 2, fy + fh - 16, 'rgba(15,23,42,0.85)', '#fde68a', 11.5);
+    }
+
+    // Bottom crimson scrolling ticker
+    ctx.fillStyle = '#b91c1c'; ctx.fillRect(0, h - 40, w, 40);
+    ctx.fillStyle = '#fef08a'; ctx.fillRect(0, h - 40, 108, 40);
+    ctx.fillStyle = '#7f1d1d'; ctx.font = '700 14px Sarabun, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('ด่วนที่สุด!', 54, h - 20);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(112, h - 40, w - 112, 40); ctx.clip();
+    var msg = 'พบผู้ต้องสงสัยความรู้เต็มหัวกำลังซ่อนตัวในห้องเรียน · ทีมข่าวกำลังซูมหาตัวผู้โชคดี · ห้ามกระพริบตา!   ';
+    ctx.fillStyle = '#ffffff'; ctx.font = '600 15px Sarabun, sans-serif'; ctx.textAlign = 'left';
+    var tx = w - ((nowSec * 90) % (w + 680));
+    ctx.fillText(msg + msg, tx, h - 20);
+    ctx.restore();
+  }
+
+  /* ======================== 8. DOG STEALS NAME ======================== */
+  function renderDogSteal(ctx, w, h, t, nowSec) {
+    var cast = (state.scene && state.scene.cast) || [];
+    var decoy = (state.scene && state.scene.decoy) || cast[0];
+    var winS = (state.scene && state.scene.winner) || cast[0];
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#fef3c7'); bg.addColorStop(1, '#fde68a');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    if (!cast.length) { drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var cx = w / 2, cy = h * 0.48, r = Math.min(w, h) * 0.34;
+    // Ultra-plain classic wheel (the setup!)
+    var angle = state.phase === 'running' ? Math.pow(Math.min(1, t / 0.56), 0.45) * 14 : (state.phase === 'idle' ? nowSec * 0.4 : 14);
+    var slices = Math.min(cast.length, 8);
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(angle);
+    for (var i = 0; i < slices; i++) {
+      var a0 = (i / slices) * Math.PI * 2, a1 = ((i + 1) / slices) * Math.PI * 2;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, a0, a1); ctx.closePath();
+      ctx.fillStyle = cast[i].color; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.rotate((a0 + a1) / 2);
+      ctx.fillStyle = '#ffffff'; ctx.font = '700 12px Sarabun, sans-serif'; ctx.textAlign = 'right';
+      ctx.fillText(shortDisplayName(cast[i]).slice(0, 9), r - 12, 4);
+      ctx.restore();
+    }
+    ctx.restore();
+    // Pointer
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath(); ctx.moveTo(cx, cy - r + 8); ctx.lineTo(cx - 12, cy - r - 14); ctx.lineTo(cx + 12, cy - r - 14); ctx.closePath(); ctx.fill();
+
+    // At t > 0.56: Goofy puppy sprints across and steals decoy card!
+    if (state.phase === 'running' && t >= 0.56) {
+      var dt = (t - 0.56) / 0.44;
+      var dogX = -80 + dt * (w + 180);
+      var dogY = cy + 28 + Math.abs(Math.sin(nowSec * 18)) * -18;
+      // Muddy pawprints trail
+      ctx.fillStyle = 'rgba(120,53,15,0.45)';
+      for (var px = 40; px < Math.min(dogX - 30, w); px += 52) {
+        ctx.beginPath(); ctx.arc(px, cy + 56, 7, 0, Math.PI * 2); ctx.fill();
+      }
+      // Decoy card in mouth!
+      drawPill(ctx, shortDisplayName(decoy), dogX + 46, dogY - 12, '#ffffff', '#b91c1c', 12, '#ef4444');
+      // Cartoon golden puppy
+      ctx.save(); ctx.translate(dogX, dogY);
+      ctx.fillStyle = '#d97706';
+      roundRect(ctx, -32, -16, 56, 28, 12); ctx.fill(); // body
+      ctx.beginPath(); ctx.arc(24, -18, 17, 0, Math.PI * 2); ctx.fill(); // head
+      ctx.fillStyle = '#92400e';
+      ctx.beginPath(); ctx.ellipse(14, -22, 6, 12, 0.3, 0, Math.PI * 2); ctx.fill(); // floppy ear
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath(); ctx.arc(30, -21, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(39, -15, 3.2, 0, Math.PI * 2); ctx.fill(); // nose
+      ctx.restore();
+      drawPill(ctx, '🐕 เฮ้ย! น้องหมาคาบป้ายหนีไป!', w / 2, 34, '#7c2d12', '#fef08a', 14, '#fbbf24');
+    }
+    if (state.phase === 'reveal' || state.phase === 'done') {
+      drawPill(ctx, '🐾 ป้ายที่เหลือตกอยู่: ' + shortDisplayName(winS), w / 2, cy, '#fef08a', '#7c2d12', 18, '#d97706');
+    }
+  }
+
+  /* ======================== 9. FAKE BSOD CRASH ======================== */
+  function renderBsodCrash(ctx, w, h, t, nowSec) {
+    var cast = (state.scene && state.scene.cast) || [];
+    var winS = (state.scene && state.scene.winner) || cast[0];
+    if (!cast.length) { ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, w, h); drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var isGlitch = state.phase === 'running' && t >= 0.42 && t < 0.56;
+    var isBlue = (state.phase === 'running' && t >= 0.56 && t < 0.9) || false;
+
+    if (isBlue) {
+      ctx.fillStyle = '#0078d7'; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+      ctx.font = '700 ' + Math.round(Math.min(72, h * 0.19)) + 'px Sarabun, sans-serif';
+      ctx.fillText(':(', 48, 42);
+      ctx.font = '700 21px Sarabun, sans-serif';
+      ctx.fillText('ระบบเกิดอาการลังเลอย่างรุนแรง — ERROR 404: เลือกไม่ถูก!', 48, h * 0.36);
+      ctx.font = '500 15px Sarabun, sans-serif';
+      var pct = Math.min(100, Math.round(((t - 0.56) / 0.34) * 100));
+      ctx.fillText('กำลังรีบูตสมองครูใหม่… ' + pct + '% เสร็จสมบูรณ์', 48, h * 0.50);
+      ctx.fillText('STOP_CODE: TOO_MANY_SMART_STUDENTS_IN_ROOM', 48, h * 0.62);
+      return;
+    }
+
+    // Normal boring white slot list
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, 0, w, h);
+    var baseIdx = state.phase === 'running' ? Math.floor(nowSec * 14) : 0;
+    for (var row = -2; row <= 2; row++) {
+      var s = (state.phase === 'reveal' || state.phase === 'done' || (state.phase === 'running' && t >= 0.9)) && row === 0
+        ? winS
+        : cast[(baseIdx + row + cast.length * 4) % cast.length];
+      var ry = h / 2 + row * 48;
+      var active = row === 0;
+      ctx.fillStyle = active ? (state.phase === 'reveal' || state.phase === 'done' ? '#dcfce7' : '#e0f2fe') : 'transparent';
+      roundRect(ctx, w * 0.2, ry - 20, w * 0.6, 40, 10); ctx.fill();
+      ctx.fillStyle = active ? '#0f172a' : 'rgba(15,23,42,0.35)';
+      ctx.font = (active ? '700 20px' : '500 16px') + ' Sarabun, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(shortDisplayName(s), w / 2, ry);
+    }
+    if (isGlitch) {
+      for (var gi = 0; gi < 14; gi++) {
+        ctx.fillStyle = gi % 2 === 0 ? 'rgba(239,68,68,0.45)' : 'rgba(6,182,212,0.45)';
+        ctx.fillRect(Math.random() * w * 0.2, Math.random() * h, w * (0.4 + Math.random() * 0.6), 8 + Math.random() * 20);
+      }
+      drawPill(ctx, '⚠️ ระบบกำลังแฮงก์!', w / 2, h * 0.2, '#dc2626', '#ffffff', 16);
+    }
+  }
+
+  /* ======================== 10. BLACKOUT NIGHT CAM ======================== */
+  function renderBlackoutCam(ctx, w, h, t, nowSec) {
+    var eyes = (state.scene && state.scene.eyes) || [];
+    var winEye = eyes.find(function (e) { return e.isWin; }) || eyes[0];
+    var lightsOn = state.phase === 'reveal' || state.phase === 'done' || state.phase === 'idle';
+
+    ctx.fillStyle = lightsOn ? '#fefce8' : '#050810';
+    ctx.fillRect(0, 0, w, h);
+
+    if (!eyes.length) { drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var beamX = w / 2 + Math.sin(nowSec * 3.1) * (w * 0.36);
+    var beamY = h * 0.5 + Math.cos(nowSec * 2.2) * (h * 0.18);
+    if (state.phase === 'running' && t > 0.78 && winEye) {
+      beamX = winEye.x; beamY = winEye.y;
+    }
+
+    if (!lightsOn) {
+      var fg = ctx.createRadialGradient(beamX, beamY, 10, beamX, beamY, 118);
+      fg.addColorStop(0, 'rgba(52,211,153,0.42)');
+      fg.addColorStop(0.6, 'rgba(16,185,129,0.14)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg; ctx.fillRect(0, 0, w, h);
+    }
+
+    eyes.forEach(function (e) {
+      var jx = state.phase === 'running' ? Math.sin(nowSec * 3 + e.ph) * 14 : 0;
+      var jy = state.phase === 'running' ? Math.cos(nowSec * 2.4 + e.ph) * 8 : 0;
+      var ex = e.x + jx, ey = e.y + jy;
+      var lit = lightsOn || Math.hypot(ex - beamX, ey - beamY) < 92;
+      // Cartoon blinking eyes in the dark
+      var blink = Math.sin(nowSec * 2 + e.ph * 3) > 0.92;
+      if (!blink) {
+        ctx.fillStyle = '#fef9c3';
+        ctx.strokeStyle = lightsOn ? '#334155' : 'rgba(255,255,255,0.25)';
+        ctx.lineWidth = lightsOn ? 1.8 : 1;
+        ctx.beginPath(); ctx.ellipse(ex - 11, ey - 8, 8, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(ex + 11, ey - 8, 8, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(ex - 10, ey - 7, 4, 0, Math.PI * 2); ctx.arc(ex + 12, ey - 7, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      if (lit) {
+        var winLit = e.isWin && (state.phase === 'reveal' || state.phase === 'done');
+        drawPill(ctx, shortDisplayName(e.s), ex, ey + 20, winLit ? '#fde047' : 'rgba(15,23,42,0.82)', winLit ? '#064e3b' : '#a7f3d0', winLit ? 14 : 11, winLit ? '#10b981' : null);
+      }
+    });
+    if (!lightsOn) drawPill(ctx, '🔦 โหมดไฟดับ — กำลังส่องหาตัว!', w / 2, 34, 'rgba(6,78,59,0.88)', '#6ee7b7', 12.5);
+  }
+
+  /* ======================== 11. METEOR BOUNCE ======================== */
+  function renderMeteorBounce(ctx, w, h, t, nowSec) {
+    var cast = (state.scene && state.scene.cast) || [];
+    var kids = cast.slice(0, 8);
+    var decoyIdx = Math.min(kids.length - 1, 1);
+    var winIdx = Math.max(0, kids.findIndex(function (s) { return state.scene.winner && s.key === state.scene.winner.key; }));
+
+    var sky = ctx.createLinearGradient(0, 0, 0, h);
+    sky.addColorStop(0, '#0ea5e9'); sky.addColorStop(0.7, '#bae6fd'); sky.addColorStop(1, '#fef3c7');
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#15803d'; ctx.fillRect(0, h * 0.78, w, h * 0.22);
+
+    if (!kids.length) { drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var pos = kids.map(function (_, i) { return w * (0.1 + (0.8 * i) / Math.max(1, kids.length - 1)); });
+    kids.forEach(function (s, i) {
+      var hop = state.phase === 'running' ? Math.abs(Math.sin(nowSec * 9 + i)) * -18 : 0;
+      var kx = pos[i], ky = h * 0.76 + hop;
+      ctx.fillStyle = s.color;
+      roundRect(ctx, kx - 12, ky - 22, 24, 24, 6); ctx.fill();
+      ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(kx, ky - 32, 11, 0, Math.PI * 2); ctx.fill();
+      var hit = i === winIdx && (state.phase === 'reveal' || state.phase === 'done');
+      drawPill(ctx, shortDisplayName(s), kx, ky + 18, hit ? '#fef08a' : 'rgba(15,23,42,0.78)', hit ? '#991b1b' : '#ffffff', 11);
+    });
+
+    // Meteor streaking down -> BOINGS off decoy -> slams winner!
+    var mx = w * 0.5, my = -40;
+    if (state.phase === 'running') {
+      if (t < 0.65) {
+        var mt = t / 0.65;
+        mx = w * 0.1 + (pos[decoyIdx] - w * 0.1) * mt;
+        my = -30 + (h * 0.68 + 30) * mt;
+      } else {
+        var bt = (t - 0.65) / 0.35;
+        mx = pos[decoyIdx] + (pos[winIdx] - pos[decoyIdx]) * bt;
+        my = h * 0.68 - Math.sin(bt * Math.PI) * 180;
+        drawPill(ctx, 'BOING! เด้ง!', pos[decoyIdx], h * 0.52, '#fef08a', '#b91c1c', 14);
+      }
+    } else if (state.phase === 'reveal' || state.phase === 'done') {
+      mx = pos[winIdx]; my = h * 0.64;
+      // Cartoon smoke puff
+      ctx.fillStyle = 'rgba(100,116,139,0.45)';
+      ctx.beginPath(); ctx.arc(mx - 22, h * 0.72, 26, 0, Math.PI * 2); ctx.arc(mx + 22, h * 0.72, 26, 0, Math.PI * 2); ctx.fill();
+    }
+    if (my > -35) {
+      ctx.save();
+      ctx.shadowColor = '#f97316'; ctx.shadowBlur = 24;
+      ctx.fillStyle = '#ea580c'; ctx.beginPath(); ctx.arc(mx, my, 24, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(mx - 5, my - 5, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  /* ======================== 12. GHOST BEDSHEETS ======================== */
+  function renderGhostSheets(ctx, w, h, t, nowSec) {
+    var cast = (state.scene && state.scene.cast) || [];
+    var ghosts = cast.slice(0, 8);
+    var bg = ctx.createLinearGradient(0, 0, 0, h);
+    bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(1, '#312e81');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+
+    if (!ghosts.length) { drawEmptyStageText(ctx, w, h, 'ยังไม่มีรายชื่อนักเรียน'); return; }
+
+    var winIdx = Math.max(0, ghosts.findIndex(function (s) { return state.scene.winner && s.key === state.scene.winner.key; }));
+    ghosts.forEach(function (s, i) {
+      var angle = (i / ghosts.length) * Math.PI * 2 + (state.phase === 'running' ? nowSec * 3.2 : nowSec * 0.5);
+      var radX = w * 0.34, radY = h * 0.24;
+      var gx = w / 2 + Math.cos(angle) * radX;
+      var gy = h * 0.52 + Math.sin(angle) * radY;
+      var isWin = i === winIdx;
+      var blownAway = !isWin && state.phase === 'running' && t > 0.52 + (i / ghosts.length) * 0.34;
+      if (blownAway) gy -= 220;
+      if (isWin && (state.phase === 'reveal' || state.phase === 'done')) {
+        gx = w / 2; gy = h * 0.48;
+        drawPill(ctx, '👻 ถอดผ้าแล้วคือ: ' + shortDisplayName(s), gx, gy, '#fef08a', '#312e81', 18, '#a78bfa');
+        return;
+      }
+      ctx.save();
+      ctx.translate(gx, gy);
+      if (isWin && state.phase === 'running' && t > 0.78) ctx.translate(Math.sin(nowSec * 40) * 6, 0);
+      ctx.fillStyle = blownAway ? 'rgba(255,255,255,0.28)' : '#f8fafc';
+      ctx.beginPath(); ctx.arc(0, -10, 22, Math.PI, 0); ctx.lineTo(22, 18); ctx.lineTo(10, 10); ctx.lineTo(0, 18); ctx.lineTo(-10, 10); ctx.lineTo(-22, 18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath(); ctx.arc(-7, -10, 3.2, 0, Math.PI * 2); ctx.arc(7, -10, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+  }
+
   function drawEmptyStageText(ctx, w, h, msg) {
     drawPill(ctx, msg, w / 2, h / 2, 'rgba(15,23,42,0.78)', '#f8fafc', 15);
   }
@@ -1523,7 +1875,13 @@
     else if (state.mode === 'claw') renderClaw(ctx, w, h, t, nowSec);
     else if (state.mode === 'siamsi') renderSiamsi(ctx, w, h, t, nowSec);
     else if (state.mode === 'balloon') renderBalloon(ctx, w, h, t, nowSec);
-    else renderCauldron(ctx, w, h, t, nowSec);
+    else if (state.mode === 'cauldron') renderCauldron(ctx, w, h, t, nowSec);
+    else if (state.mode === 'breaking') renderBreakingNews(ctx, w, h, t, nowSec);
+    else if (state.mode === 'dog') renderDogSteal(ctx, w, h, t, nowSec);
+    else if (state.mode === 'bsod') renderBsodCrash(ctx, w, h, t, nowSec);
+    else if (state.mode === 'blackout') renderBlackoutCam(ctx, w, h, t, nowSec);
+    else if (state.mode === 'meteor') renderMeteorBounce(ctx, w, h, t, nowSec);
+    else renderGhostSheets(ctx, w, h, t, nowSec);
 
     drawProgressStrip(ctx, w, h, t);
     if (state.phase === 'running' || state.phase === 'idle') drawTwistBanner(ctx, w);
@@ -1570,6 +1928,7 @@
       : state.twistMode;
     state.twistNote = '';
     state.lastChallenge = CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
+    state.lastCharge = NEWS_CHARGES[Math.floor(Math.random() * NEWS_CHARGES.length)];
     state.lastFortune = FORTUNES[Math.floor(Math.random() * FORTUNES.length)];
     state.phase = 'running';
     state.animStart = performance.now();
@@ -1779,9 +2138,16 @@
   }
 
   function renderModeTabs() {
+    var packWrap = document.getElementById('rnd-pack-switch');
+    if (packWrap) {
+      packWrap.querySelectorAll('[data-rnd-pack]').forEach(function (b) {
+        b.classList.toggle('active', b.dataset.rndPack === state.modePack);
+      });
+    }
     var wrap = document.getElementById('rnd-mode-bar');
     if (!wrap) return;
-    wrap.innerHTML = MODES.map(function (m) {
+    var visible = MODES.filter(function (m) { return m.pack === state.modePack; });
+    wrap.innerHTML = visible.map(function (m) {
       var active = m.id === state.mode;
       return '<button type="button" class="rnd-mode-btn' + (active ? ' active' : '') + '" data-rnd-mode="' + m.id + '"'
         + (active ? ' style="--mode-accent:' + m.accent + ';" aria-pressed="true"' : ' aria-pressed="false"') + '>'
@@ -1897,6 +2263,25 @@
   }
 
   function bindEvents() {
+    var packWrap = document.getElementById('rnd-pack-switch');
+    if (packWrap) {
+      packWrap.querySelectorAll('[data-rnd-pack]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (state.phase === 'running' || state.phase === 'reveal') return;
+          var nextPack = btn.dataset.rndPack === 'wild' ? 'wild' : 'classic';
+          if (nextPack === state.modePack) return;
+          state.modePack = nextPack;
+          var firstInPack = MODES.find(function (m) { return m.pack === nextPack; });
+          if (firstInPack) state.mode = firstInPack.id;
+          state.phase = 'idle'; state.confetti = []; hideWinnerOverlay(); savePrefs();
+          syncCanvasSize(); state.scene = buildScene(state.mode, Math.max(320, state.cw), Math.max(240, state.ch));
+          renderModeTabs();
+          var hint = document.getElementById('rnd-mode-hint');
+          if (hint && firstInPack) hint.textContent = firstInPack.hint;
+        });
+      });
+    }
+
     var btnSpin = document.getElementById('rnd-btn-spin');
     if (btnSpin) btnSpin.addEventListener('click', startSpin);
 
