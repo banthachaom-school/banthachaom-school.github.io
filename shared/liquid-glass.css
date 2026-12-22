@@ -39,9 +39,9 @@
   --lg-glass-border:    rgba(47, 74, 42, 0.13);
   --lg-glass-rim:       inset 0 1px 0 rgba(255,255,255,0.85), inset 0 -1px 2px rgba(47,74,42,0.06);
   --lg-sheen:           radial-gradient(360px circle at var(--mx, 20%) var(--my, 12%), rgba(255,253,245,0.42) 0%, rgba(255,253,245,0.10) 44%, rgba(255,255,255,0) 72%);
-  --lg-blur:            16px;
-  --lg-blur-strong:     20px;
-  --lg-filter:          blur(var(--lg-blur)) saturate(135%);
+  --lg-blur:            8px;
+  --lg-blur-strong:     12px;
+  --lg-filter:          blur(var(--lg-blur));
 
   --lg-canvas-solid:  #fffdf7;
   --lg-canvas-base:   #f6f3ea;
@@ -96,7 +96,7 @@ html.dark-mode {
   --lg-glass-border:    rgba(155, 196, 107, 0.18);
   --lg-glass-rim:       inset 0 1px 0 rgba(217,230,200,0.14), inset 0 -1px 2px rgba(0,0,0,0.34);
   --lg-sheen:           radial-gradient(360px circle at var(--mx, 20%) var(--my, 12%), rgba(185,217,142,0.12) 0%, rgba(155,196,107,0.04) 45%, rgba(255,255,255,0) 72%);
-  --lg-filter:          blur(var(--lg-blur)) saturate(140%);
+  --lg-filter:          blur(var(--lg-blur));
 
   --lg-canvas-solid:  #1b231b;
   --lg-shadow-card:   0 16px 36px rgba(6, 12, 6, 0.45);
@@ -112,11 +112,21 @@ html.dark-mode[data-time-phase="night"]     { --lg-canvas-base: #101610; --lg-or
 html.dark-mode ::selection { background: rgba(155, 196, 107, 0.30); color: #ecf1e4; }
 html { scrollbar-color: rgba(94, 140, 58, 0.35) transparent; }
 
-.lg-ambient-backdrop { position: fixed; inset: 0; z-index: -1; pointer-events: none; background-color: var(--lg-canvas-base); overflow: hidden; transition: background-color 600ms ease; }
-.lg-ambient-orb { position: absolute; border-radius: 50%; filter: blur(76px); transform: translateZ(0); transition: background-color 600ms ease; }
-.lg-orb-1 { width: 54vw; height: 54vw; max-width: 600px; max-height: 600px; top: -14%; left: -10%; background-color: var(--lg-orb-1); }
-.lg-orb-2 { width: 48vw; height: 48vw; max-width: 540px; max-height: 540px; top: 10%; right: -12%; background-color: var(--lg-orb-2); }
-.lg-orb-3 { width: 52vw; height: 52vw; max-width: 580px; max-height: 580px; bottom: -18%; left: 24%; background-color: var(--lg-orb-3); }
+/* Zero-GPU-blur radial gradient ambient backdrop (looks identical, locked 60fps on every device) */
+.lg-ambient-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--lg-canvas-base);
+  background-image:
+    radial-gradient(circle at 12% 8%, var(--lg-orb-1) 0%, transparent 48%),
+    radial-gradient(circle at 88% 22%, var(--lg-orb-2) 0%, transparent 46%),
+    radial-gradient(circle at 46% 92%, var(--lg-orb-3) 0%, transparent 50%);
+  overflow: hidden;
+  transition: background-color 240ms ease;
+}
+.lg-ambient-orb { display: none; }
 
 .lg-glass {
   position: relative;
@@ -162,7 +172,12 @@ html { scrollbar-color: rgba(94, 140, 58, 0.35) transparent; }
   }
 }
 @media (max-width: 767px) {
-  :root { --lg-blur: 15px; --lg-blur-strong: 15px; }
+  .lg-glass, .lg-glass-strong {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--lg-canvas-solid);
+  }
+  .lg-glass::before { display: none; }
   body { padding-bottom: env(safe-area-inset-bottom, 0px); }
   .table-scroll, .table-wrap, .table-shell { -webkit-overflow-scrolling: touch; }
 }

@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-<link rel="stylesheet" href="shared/liquid-glass.css?v=20261210">
-<link rel="stylesheet" href="shared/app-shell.css?v=20261222">
+<link rel="stylesheet" href="shared/liquid-glass.css?v=20261223-fast">
+<link rel="stylesheet" href="shared/app-shell.css?v=20261223-fast">
 <style>
 /* ─────────────────────────────────────────────
    DESIGN TOKENS — SUAN CHA-OM (สวนชะอม)
@@ -1924,27 +1924,11 @@ function applyTheme(isDark) {
   applyGreetingBadgeColors(getGreetingData(now.getHours()));
   updateSpecialDayBanner(now); // สลับสีแบนเนอร์วันสำคัญให้ตรงโหมดทันที
 }
-function toggleTheme(ev) {
+function toggleTheme() {
   const next = !document.documentElement.classList.contains('dark-mode');
   try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); }
   catch (e) { /* จำค่าไม่ได้ก็ยังสลับสีตอนนี้ได้ปกติ แค่รีเฟรชแล้วจะกลับไป auto */ }
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!document.startViewTransition || reduce) {
-    applyTheme(next);
-    return;
-  }
-  const btn = document.getElementById('theme-toggle-btn');
-  const rect = btn ? btn.getBoundingClientRect() : null;
-  const x = (ev && ev.clientX) || (rect ? rect.left + rect.width / 2 : window.innerWidth - 40);
-  const y = (ev && ev.clientY) || (rect ? rect.top + rect.height / 2 : 36);
-  const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
-  const vt = document.startViewTransition(() => applyTheme(next));
-  vt.ready.then(() => {
-    document.documentElement.animate(
-      { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`] },
-      { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
-    );
-  }).catch(() => {});
+  applyTheme(next);
 }
 // รองรับกรณีมีหลายแท็บ/หน้าต่างเปิด Portal พร้อมกัน — สลับที่หนึ่ง อีกที่ sync ตามทันที
 window.addEventListener('storage', e => {
