@@ -243,6 +243,13 @@ html.dark-mode .gate-btn {
 }
 
 /* ---------- 5) Smooth lightweight transitions ---------- */
+/* Hide duplicate "← หน้าหลัก" links when rendered inside Portal's #system-overlay iframe */
+html.in-portal .back-home-link,
+html.in-portal .btn-back,
+html.in-portal .back-link,
+html.in-portal .gate-link[href="../"] {
+  display: none !important;
+}
 
 /* ---------- 6) Basketball Hoop File Dropzone ---------- */
 .hoop-dz {

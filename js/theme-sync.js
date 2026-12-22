@@ -29,6 +29,12 @@
     document.documentElement.classList.toggle('dark-mode', currentThemeIsDark());
   }
 
+  try {
+    if (window.self !== window.top) document.documentElement.classList.add('in-portal');
+  } catch (e) {
+    document.documentElement.classList.add('in-portal');
+  }
+
   applyTheme();
 
   // สลับที่ Portal (หรือแท็บ/ระบบงานอื่นที่เปิดพร้อมกัน) → sync มาที่นี่ทันทีโดยไม่ต้อง reload
