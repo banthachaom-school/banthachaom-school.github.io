@@ -455,3 +455,38 @@ html.dark-mode #app-splash {
 @media (prefers-reduced-motion: reduce) {
   .splash-logo, .splash-bar span { animation: none; width: 100%; }
 }
+
+/* ---------- 9) Global Thai Mobile Wrapping & Containment Guard ---------- */
+h1, h2, h3, .page-title, .panel-head h2 {
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+.card, .panel, .alert-box, .stat-card, .proj-card, .sys-card, .department-card, .rnd-group-card {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+@media (max-width: 480px) {
+  .btn, .btn-sm, .btn-outline-sm, .btn-cancel, .gate-btn, .gate-link {
+    max-width: 100%;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
+  }
+  input.inp, select.sel, input.fc, select.fc, textarea.fc {
+    min-width: 0;
+    max-width: 100%;
+    font-size: 16px;
+  }
+  .nav-brand { min-width: 0; }
+  .nav-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .row-flex {
+    min-width: 0;
+  }
+  .row-flex > * {
+    max-width: 100%;
+  }
+}
