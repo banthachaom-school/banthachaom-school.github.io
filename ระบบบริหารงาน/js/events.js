@@ -66,8 +66,17 @@ const UI_CLICK_HANDLERS = {
   removeScanItemRow:        function(el){ ReceiptScanner.removeScanItemRow(Number(el.dataset.uiArg)); },
   syncScanBillTotal:        function(){ ReceiptScanner.syncScanBillTotal(); },
   applyScannedReceipt:      function(){ ReceiptScanner.applyScannedReceipt(); },
-  downloadAllDocs:          function(){ downloadAllDocs(); },
-  downloadDoc:              function(el){ downloadDoc(Number(el.dataset.uiArg)); },
+  downloadAllDocs:          function(){
+    if(window.LazyVendor && LazyVendor.ensureDocx){
+      LazyVendor.ensureDocx().then(function(){ downloadAllDocs(); }).catch(function(e){ alert('โหลดตัวสร้างเอกสาร Word ไม่สำเร็จ: ' + e.message); });
+    } else { downloadAllDocs(); }
+  },
+  downloadDoc:              function(el){
+    var docIndex = Number(el.dataset.uiArg);
+    if(window.LazyVendor && LazyVendor.ensureDocx){
+      LazyVendor.ensureDocx().then(function(){ downloadDoc(docIndex); }).catch(function(e){ alert('โหลดตัวสร้างเอกสาร Word ไม่สำเร็จ: ' + e.message); });
+    } else { downloadDoc(docIndex); }
+  },
   saveDetailForm:           function(){ saveDetailForm(); },
   closeConfirm:             function(){ closeConfirm(); },
   confirmDel:               function(){ confirmDel(); }

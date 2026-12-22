@@ -352,12 +352,22 @@ function renderExtCatBreakdown(list){
 
 // ---------- CHARTS ----------
 function renderExtCharts(list){
+  var elMsg = document.getElementById('ext-chart-msg');
   if(typeof Chart === 'undefined'){
-    var el = document.getElementById('ext-chart-msg');
-    if(el) el.textContent = 'กำลังโหลด Chart.js...';
+    if(elMsg) elMsg.textContent = 'กำลังโหลดกราฟ...';
+    if(window.LazyVendor && LazyVendor.ensureChart){
+      LazyVendor.ensureChart().then(function(){
+        if(elMsg) elMsg.textContent = '';
+        renderExtCharts(list);
+      }).catch(function(){
+        if(elMsg) elMsg.textContent = 'โหลดกราฟไม่สำเร็จ กรุณาลองใหม่';
+      });
+      return;
+    }
     setTimeout(function(){ if(typeof Chart !== 'undefined') renderExtCharts(list); }, 500);
     return;
   }
+  if(elMsg) elMsg.textContent = '';
 
   // สีชุดกราฟต้องอ่านจาก CSS custom property สดๆ ทุกครั้งที่ render (ไม่ hardcode hex ของโหมดสว่างค้างไว้
   // เหมือนเดิม) เพราะ canvas วาดสีตรงๆ ไม่รับ var() แบบ CSS — --up/--signal มีค่า dark mode ของตัวเองอยู่แล้ว

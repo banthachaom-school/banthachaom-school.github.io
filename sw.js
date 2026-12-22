@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v97-instant-cache'; // Expand PRE_CACHE for instant repeat loads, add font preconnects, defer 108KB randomizer
+const CACHE_NAME = 'banthacha-om-v98-lazy-vendor'; // Lazy-load 2.44MB heavy vendor/export libs in admin system (xlsx, chart, docx, pdf-engine, docx-templates)
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [

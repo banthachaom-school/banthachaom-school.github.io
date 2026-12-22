@@ -411,10 +411,27 @@ function _matchFund(excelName){
 
 // ---------- อ่านไฟล์ ----------
 function onExcelFileChange(input){
-  if(!window.XLSX){ alert('ยังโหลด SheetJS ไม่สำเร็จ กรุณารีเฟรชหน้า'); return; }
   var file = input.files[0];
   if(!file) return;
   var status = document.getElementById('importExcelStatus');
+  if(!window.XLSX){
+    status.textContent = 'กำลังเตรียมตัวอ่านไฟล์ Excel...';
+    if(window.LazyVendor && LazyVendor.ensureXlsx){
+      LazyVendor.ensureXlsx().then(function(){
+        _readExcelFile(file, status);
+      }).catch(function(){
+        status.textContent = '';
+        alert('โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่');
+      });
+      return;
+    }
+    alert('ยังโหลด SheetJS ไม่สำเร็จ กรุณารีเฟรชหน้า');
+    return;
+  }
+  _readExcelFile(file, status);
+}
+
+function _readExcelFile(file, status){
   status.textContent = 'กำลังอ่านไฟล์...';
 
   var reader = new FileReader();
