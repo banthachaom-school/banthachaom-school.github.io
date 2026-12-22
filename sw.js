@@ -2,21 +2,22 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v96-mobile-typography-guard'; // Add global Thai mobile wrapping/containment guard across all 9 pages
-// ⚠️ พบว่า sw.js ใช้ stale-while-revalidate ทุกไฟล์ same-origin (ยกเว้น NO_CACHE_PATHS/HOSTS) รวมถึง
-// js/pdf-templates.js ด้วย — คืน cache เก่าทันทีเสมอ ค่อย update cache ใน background ไว้ใช้รอบถัดไป
-// ทำให้ push โค้ดใหม่ขึ้น GitHub Pages ไม่พอ ต้อง hard refresh ก็ยังไม่เห็นของใหม่ในรอบเดียว (Pam เจอจริง
-// 2026-07-10 — กด "1. ขอดำเนิน" ยังโหลด jsPDF เก่าอยู่ทั้งที่ push โค้ด HTML+print ไปแล้ว) ต้อง bump
-// CACHE_NAME ทุกครั้งที่แก้ไฟล์ static (js/*, index.html ฯลฯ) ที่ต้องการให้ผู้ใช้เห็นทันที ไม่งั้น SW จะ
-// เสิร์ฟของเก่าเงียบๆ ต่อไปเรื่อยๆ จนกว่า cache จะถูกล้าง
+const CACHE_NAME = 'banthacha-om-v97-instant-cache'; // Expand PRE_CACHE for instant repeat loads, add font preconnects, defer 108KB randomizer
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
   './shared/liquid-glass.css',
+  './shared/app-shell.css',
+  './shared/icons.svg',
+  './shared/hoop-dropzone.js',
   './shared/time-phase.js',
   './shared/chaom-garden.js',
+  './js/theme-sync.js',
   './assets/school-logo.png',
   './assets/school-logo.jpg',
+  './assets/mascot/chaom-wave.webp',
+  './assets/mascot/chaom-book.webp',
+  './assets/mascot/chaom-cheer.webp',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
