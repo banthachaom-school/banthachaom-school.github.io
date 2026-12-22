@@ -378,3 +378,80 @@ html.dark-mode .sc-ico {
   background: rgba(155, 196, 107, 0.18);
   color: #9bc46b;
 }
+
+/* ---------- 8) Fast Session Splash Screen (Foodie-inspired) ---------- */
+html.splash-seen #app-splash { display: none !important; }
+#app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: var(--lg-canvas-base, #f6f3ea);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 280ms ease, visibility 280ms ease;
+}
+html.dark-mode #app-splash {
+  background: #141a14;
+}
+#app-splash.splash-hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.splash-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 24px;
+}
+.splash-logo {
+  width: 104px;
+  height: 104px;
+  object-fit: contain;
+  padding: 5px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid rgba(201, 168, 76, 0.55);
+  box-shadow: 0 12px 32px rgba(47, 74, 42, 0.18);
+  animation: splash-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.splash-title {
+  margin-top: 16px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--lg-ink, #24301f);
+}
+.splash-sub {
+  margin-top: 4px;
+  font-size: 13.5px;
+  color: var(--lg-ink-muted, #586651);
+}
+.splash-bar {
+  margin-top: 18px;
+  width: 132px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(61, 107, 43, 0.16);
+  overflow: hidden;
+}
+.splash-bar span {
+  display: block;
+  height: 100%;
+  width: 45%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #3d6b2b, #9bc46b);
+  animation: splash-load 800ms ease-in-out forwards;
+}
+@keyframes splash-pop {
+  from { opacity: 0; transform: scale(0.84); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes splash-load {
+  from { width: 12%; }
+  to { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo, .splash-bar span { animation: none; width: 100%; }
+}

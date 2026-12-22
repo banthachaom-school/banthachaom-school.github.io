@@ -16,7 +16,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="shared/liquid-glass.css?v=20261223-fast">
-<link rel="stylesheet" href="shared/app-shell.css?v=20261223-fast">
+<link rel="stylesheet" href="shared/app-shell.css?v=20261223-v95">
+<script>
+  try {
+    if (sessionStorage.getItem('btco_splash_done') === '1') {
+      document.documentElement.classList.add('splash-seen');
+    }
+  } catch (e) {}
+</script>
 <style>
 /* ─────────────────────────────────────────────
    DESIGN TOKENS — SUAN CHA-OM (สวนชะอม)
@@ -1345,6 +1352,15 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 </style>
 </head>
 <body>
+<!-- First-visit session splash screen (Foodie-inspired, 0.85s max, once per session) -->
+<div id="app-splash" aria-hidden="true">
+  <div class="splash-inner">
+    <img class="splash-logo" src="assets/school-logo.png?v=20261218-2" alt="" width="104" height="104">
+    <div class="splash-title">โรงเรียนบ้านท่าชะอม</div>
+    <div class="splash-sub">ระบบงานและข้อมูลออนไลน์โรงเรียน</div>
+    <div class="splash-bar"><span></span></div>
+  </div>
+</div>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
 <!-- Loading -->
@@ -1779,7 +1795,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
     <p class="footer-address">ต.เขากวางทอง อ.หนองฉาง จ.อุทัยธานี</p>
     <p class="footer-year">© พ.ศ. <span id="footer-year"></span></p>
     <p class="footer-credit">
-      พัฒนาโดย <span>Pamjyh_</span> &amp; <span>Claude by Anthropic</span>
+      พัฒนาโดย <span>Pamjyh_</span>
     </p>
   </div>
 </footer>
@@ -3218,5 +3234,23 @@ if ('serviceWorker' in navigator) {
 <script src="js/portal-homepage-features.js?v=81-parent-public-lookup"></script>
 <script src="shared/time-phase.js?v=20261210"></script>
 <script src="shared/chaom-garden.js?v=20261210" defer></script>
+<script>
+(function () {
+  var sp = document.getElementById('app-splash');
+  if (!sp || document.documentElement.classList.contains('splash-seen')) {
+    if (sp && sp.parentNode) sp.parentNode.removeChild(sp);
+    return;
+  }
+  function hideSplash() {
+    if (sp.dataset.done) return;
+    sp.dataset.done = '1';
+    try { sessionStorage.setItem('btco_splash_done', '1'); } catch (e) {}
+    sp.classList.add('splash-hide');
+    setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 320);
+  }
+  setTimeout(hideSplash, 850);
+  window.addEventListener('load', function () { setTimeout(hideSplash, 450); }, { once: true });
+})();
+</script>
 </body>
 </html>
