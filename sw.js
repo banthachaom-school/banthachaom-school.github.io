@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v103-ios-ipad'; // iPhone/iPad safe-area, 16px coarse inputs, tablet tap targets
+const CACHE_NAME = 'banthacha-om-v106-rnd3d-all12'; // All 12/12 3D Toybox modes + cinematic cutscene
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [

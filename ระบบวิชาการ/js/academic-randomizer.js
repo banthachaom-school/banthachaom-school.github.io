@@ -86,6 +86,11 @@
     speedUnit: 'sec',
     speedMs: 8000,
     soundOn: true,
+    enable3D: true,
+    engine3DState: 'idle', // idle | loading | ready | failed
+    scene3DDirty: true,
+    seed3D: 0,
+    cutscenePeakTimer: 0,
     groupCount: 3,
     groups: null,
     // runtime
@@ -134,6 +139,7 @@
         if (typeof saved.noRepeat === 'boolean') state.noRepeat = saved.noRepeat;
         if (saved.twistMode && TWIST_LABELS[saved.twistMode]) state.twistMode = saved.twistMode;
         if (typeof saved.soundOn === 'boolean') state.soundOn = saved.soundOn;
+        if (typeof saved.enable3D === 'boolean') state.enable3D = saved.enable3D;
         if (Number(saved.pickCount) >= 1 && Number(saved.pickCount) <= 10) state.pickCount = Number(saved.pickCount);
         if (saved.speedUnit === 'min' || saved.speedUnit === 'sec') state.speedUnit = saved.speedUnit;
         if (Number(saved.speedMs) >= 1000 && Number(saved.speedMs) <= 600000) state.speedMs = Number(saved.speedMs);
@@ -153,6 +159,7 @@
         noRepeat: state.noRepeat,
         twistMode: state.twistMode,
         soundOn: state.soundOn,
+        enable3D: state.enable3D,
         pickCount: state.pickCount,
         speedUnit: state.speedUnit,
         speedMs: state.speedMs,
@@ -1847,6 +1854,94 @@
     }
   }
 
+  /* ======================== 3D Engine Lazy Loader & Cutscene ======================== */
+  var MODES_3D = {
+    duck: true, ufo: true, claw: true, siamsi: true, balloon: true, cauldron: true,
+    breaking: true, dog: true, bsod: true, blackout: true, meteor: true, ghost: true
+  };
+
+  function modeHas3D(mode) {
+    return !!MODES_3D[mode];
+  }
+
+  function ensure3DEngine() {
+    if (!state.enable3D || !modeHas3D(state.mode)) return;
+    if (state.engine3DState === 'ready' || state.engine3DState === 'loading' || state.engine3DState === 'failed') return;
+    state.engine3DState = 'loading';
+    import('./academic-randomizer-3d.js?v=20261224-3d3').then(function () {
+      var eng = global.AcademicRandomizer3D;
+      if (eng && eng.isSupported()) {
+        state.engine3DState = 'ready';
+        state.scene3DDirty = true;
+      } else {
+        state.engine3DState = 'failed';
+      }
+      sync3DToggleUI();
+    }).catch(function () {
+      state.engine3DState = 'failed';
+      sync3DToggleUI();
+    });
+  }
+
+  function buildCastFor3D() {
+    var list = sampleDisplayRoster(state.mode === 'duck' ? 8 : (state.mode === 'ufo' ? 10 : 12));
+    var winnerMap = {};
+    state.winners.forEach(function (ww) { winnerMap[ww.key] = true; });
+    return list.map(function (s, idx) {
+      return {
+        label: shortDisplayName(s),
+        isWin: state.winners.length ? !!winnerMap[s.key] : (idx === 0)
+      };
+    });
+  }
+
+  function sync3DToggleUI() {
+    var btn = document.getElementById('rnd-btn-3d');
+    var c3d = document.getElementById('rnd-canvas-3d');
+    var shell = document.getElementById('rnd-stage-shell');
+    var supportedHere = modeHas3D(state.mode) && state.engine3DState !== 'failed';
+    if (btn) {
+      btn.disabled = !supportedHere;
+      btn.setAttribute('aria-pressed', (state.enable3D && supportedHere) ? 'true' : 'false');
+      btn.textContent = !modeHas3D(state.mode) ? '2D' : (state.enable3D && state.engine3DState !== 'failed' ? '🧊 3D' : '2D');
+      btn.title = modeHas3D(state.mode)
+        ? (state.engine3DState === 'failed' ? 'อุปกรณ์นี้ไม่รองรับ WebGL 3D (ใช้ 2D แทน)' : 'เปิด/ปิดเวที 3 มิติ')
+        : 'โหมดนี้แสดงแบบ 2D + คัทซีน (3D กำลังทยอยเพิ่มในเฟส 2)';
+    }
+    var active3D = state.enable3D && modeHas3D(state.mode) && state.engine3DState === 'ready';
+    if (c3d) c3d.hidden = !active3D;
+    if (shell) shell.classList.toggle('is-3d-active', active3D);
+  }
+
+  function clearCutscene() {
+    if (state.cutscenePeakTimer) {
+      clearTimeout(state.cutscenePeakTimer);
+      state.cutscenePeakTimer = 0;
+    }
+    var cs = document.getElementById('rnd-cutscene');
+    var shell = document.getElementById('rnd-stage-shell');
+    if (cs) {
+      cs.classList.remove('is-active', 'is-peak');
+      cs.hidden = true;
+    }
+    if (shell) {
+      shell.classList.remove('is-cutscene-anticipation', 'is-cutscene-peak');
+    }
+  }
+
+  function playCutsceneRiser() {
+    if (!state.soundOn) return;
+    [220, 261.63, 311.13, 369.99].forEach(function (f, i) {
+      setTimeout(function () { playTone(f, 0.14, 'triangle', 0.055, f * 1.08); }, i * 110);
+    });
+  }
+
+  function playCutsceneImpact() {
+    if (!state.soundOn) return;
+    playNoiseBurst(0.18, 0.09);
+    playTone(130, 0.36, 'sawtooth', 0.085, 58);
+  }
+
   function drawFrame() {
     var canvas = document.getElementById('rnd-canvas');
     if (!canvas) return;
@@ -1870,21 +1965,41 @@
       if (t >= 1) enterRevealPhase(w, h);
     }
 
-    if (state.mode === 'duck') renderDuck(ctx, w, h, t, nowSec);
-    else if (state.mode === 'ufo') renderUfo(ctx, w, h, t, nowSec);
-    else if (state.mode === 'claw') renderClaw(ctx, w, h, t, nowSec);
-    else if (state.mode === 'siamsi') renderSiamsi(ctx, w, h, t, nowSec);
-    else if (state.mode === 'balloon') renderBalloon(ctx, w, h, t, nowSec);
-    else if (state.mode === 'cauldron') renderCauldron(ctx, w, h, t, nowSec);
-    else if (state.mode === 'breaking') renderBreakingNews(ctx, w, h, t, nowSec);
-    else if (state.mode === 'dog') renderDogSteal(ctx, w, h, t, nowSec);
-    else if (state.mode === 'bsod') renderBsodCrash(ctx, w, h, t, nowSec);
-    else if (state.mode === 'blackout') renderBlackoutCam(ctx, w, h, t, nowSec);
-    else if (state.mode === 'meteor') renderMeteorBounce(ctx, w, h, t, nowSec);
-    else renderGhostSheets(ctx, w, h, t, nowSec);
+    ensure3DEngine();
+    var use3D = false;
+    var c3d = document.getElementById('rnd-canvas-3d');
+    if (c3d && state.enable3D && modeHas3D(state.mode) && state.engine3DState === 'ready' && global.AcademicRandomizer3D) {
+      if (c3d.hidden) sync3DToggleUI();
+      use3D = global.AcademicRandomizer3D.renderFrame(c3d, state.mode, {
+        t: t,
+        phase: state.phase,
+        cast: buildCastFor3D(),
+        sceneDirty: state.scene3DDirty,
+        seedOffset: state.seed3D
+      });
+      state.scene3DDirty = false;
+    }
+
+    if (use3D) {
+      ctx.clearRect(0, 0, w, h);
+    } else {
+      if (c3d && !c3d.hidden) sync3DToggleUI();
+      if (state.mode === 'duck') renderDuck(ctx, w, h, t, nowSec);
+      else if (state.mode === 'ufo') renderUfo(ctx, w, h, t, nowSec);
+      else if (state.mode === 'claw') renderClaw(ctx, w, h, t, nowSec);
+      else if (state.mode === 'siamsi') renderSiamsi(ctx, w, h, t, nowSec);
+      else if (state.mode === 'balloon') renderBalloon(ctx, w, h, t, nowSec);
+      else if (state.mode === 'cauldron') renderCauldron(ctx, w, h, t, nowSec);
+      else if (state.mode === 'breaking') renderBreakingNews(ctx, w, h, t, nowSec);
+      else if (state.mode === 'dog') renderDogSteal(ctx, w, h, t, nowSec);
+      else if (state.mode === 'bsod') renderBsodCrash(ctx, w, h, t, nowSec);
+      else if (state.mode === 'blackout') renderBlackoutCam(ctx, w, h, t, nowSec);
+      else if (state.mode === 'meteor') renderMeteorBounce(ctx, w, h, t, nowSec);
+      else renderGhostSheets(ctx, w, h, t, nowSec);
+    }
 
     drawProgressStrip(ctx, w, h, t);
-    if (state.phase === 'running' || state.phase === 'idle') drawTwistBanner(ctx, w);
+    if (!use3D && (state.phase === 'running' || state.phase === 'idle')) drawTwistBanner(ctx, w);
     drawConfetti(ctx, h);
   }
 
@@ -1904,6 +2019,7 @@
       clearTimeout(state.revealTimer);
       state.revealTimer = 0;
     }
+    clearCutscene();
   }
 
   function startSpin() {
@@ -1919,6 +2035,7 @@
     }
 
     cancelRevealTimer();
+    clearCutscene();
     state.groups = null;
     var n = Math.max(1, Math.min(state.pool.length, Number(state.pickCount) || 1));
     state.decoyWinners = shuffle(state.pool).slice(0, n);
@@ -1936,7 +2053,10 @@
     state.confetti = [];
 
     syncCanvasSize();
+    state.seed3D += 1;
+    state.scene3DDirty = true;
     state.scene = buildScene(state.mode, Math.max(320, state.cw), Math.max(240, state.ch));
+    sync3DToggleUI();
 
     hideWinnerOverlay();
     setStatus('กำลังลุ้น…');
@@ -1947,14 +2067,53 @@
   function enterRevealPhase(w, h) {
     state.phase = 'reveal';
     updateControlsDisabled();
-    spawnConfetti(w, h, 110);
-    playWinSfx(state.mode);
-    setStatus('🎉 ได้ผู้โชคดีแล้ว!');
-    // Hold climax on stage for 900ms so everyone sees the duck finish / UFO lift / pop!
+    setStatus('🎬 กำลังเฉลยผู้โชคดี…');
+
+    var cs = document.getElementById('rnd-cutscene');
+    var cap = document.getElementById('rnd-cs-caption');
+    var shell = document.getElementById('rnd-stage-shell');
+    var modeObj = MODES.find(function (m) { return m.id === state.mode; }) || MODES[0];
+    var isTwist = state.resolvedTwist && state.resolvedTwist !== 'normal';
+
+    if (cap) {
+      cap.textContent = isTwist
+        ? '⚡ มีอะไรแปลกๆ เกิดขึ้น… เตรียมดูผลหักมุม!'
+        : (modeObj.icon + ' ได้ผู้โชคดีแล้ว!');
+    }
+    if (cs) {
+      cs.hidden = false;
+      cs.classList.remove('is-peak');
+      void cs.offsetWidth;
+      cs.classList.add('is-active');
+    }
+    if (shell) {
+      shell.classList.remove('is-cutscene-peak');
+      shell.classList.add('is-cutscene-anticipation');
+    }
+
+    // Beat 1: Anticipation (0–520ms)
+    playCutsceneRiser();
+
+    // Beat 2: Impact Peak (520ms)
+    state.cutscenePeakTimer = setTimeout(function () {
+      state.cutscenePeakTimer = 0;
+      if (cs) cs.classList.add('is-peak');
+      if (shell) {
+        shell.classList.remove('is-cutscene-anticipation');
+        shell.classList.add('is-cutscene-peak');
+      }
+      playCutsceneImpact();
+      spawnConfetti(w, h, 140);
+      playWinSfx(state.mode);
+      setStatus('🎉 ได้ผู้โชคดีแล้ว!');
+    }, 520);
+
+    // Beat 3: Holographic 3D Card Reveal (1380ms)
     state.revealTimer = setTimeout(function () {
       state.revealTimer = 0;
+      clearCutscene();
       finishSpin();
-    }, 900);
+    }, 1380);
   }
 
   function findNeighbor(student, dir) {
@@ -2045,9 +2204,13 @@
     var modeObj = MODES.find(function (m) { return m.id === state.mode; }) || MODES[0];
     var titleEl = document.getElementById('rnd-win-mode-lbl');
     var twistEl = document.getElementById('rnd-win-twist');
+    var stampEl = document.getElementById('rnd-twist-stamp');
     var decoyEl = document.getElementById('rnd-win-decoy');
     var namesEl = document.getElementById('rnd-win-names');
     var fortuneEl = document.getElementById('rnd-win-fortune');
+    if (stampEl) {
+      stampEl.hidden = !(state.resolvedTwist && state.resolvedTwist !== 'normal');
+    }
     if (titleEl) {
       titleEl.textContent = state.resolvedTwist !== 'normal'
         ? (modeObj.icon + ' เฉลยกติกา: ' + (TWIST_LABELS[state.resolvedTwist] || ''))
@@ -2151,7 +2314,8 @@
       var active = m.id === state.mode;
       return '<button type="button" class="rnd-mode-btn' + (active ? ' active' : '') + '" data-rnd-mode="' + m.id + '"'
         + (active ? ' style="--mode-accent:' + m.accent + ';" aria-pressed="true"' : ' aria-pressed="false"') + '>'
-        + '<span aria-hidden="true">' + m.icon + '</span> ' + esc(m.label) + '</button>';
+        + '<span aria-hidden="true">' + m.icon + '</span> ' + esc(m.label)
+        + (modeHas3D(m.id) ? ' <span class="rnd-mode-3d-tag">3D</span>' : '') + '</button>';
     }).join('');
     wrap.querySelectorAll('[data-rnd-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2159,10 +2323,13 @@
         state.mode = btn.dataset.rndMode;
         state.phase = 'idle';
         state.confetti = [];
+        state.scene3DDirty = true;
+        clearCutscene();
         hideWinnerOverlay();
         savePrefs();
         syncCanvasSize();
         state.scene = buildScene(state.mode, Math.max(320, state.cw), Math.max(240, state.ch));
+        sync3DToggleUI();
         renderModeTabs();
         var hint = document.getElementById('rnd-mode-hint');
         var obj = MODES.find(function (x) { return x.id === state.mode; });
@@ -2251,6 +2418,7 @@
     var twistSel = document.getElementById('rnd-twist-sel');
     if (twistSel) twistSel.value = state.twistMode;
     syncSpeedUI();
+    sync3DToggleUI();
   }
 
   function toggleFullscreen() {
@@ -2300,6 +2468,7 @@
     var speedInp = document.getElementById('rnd-speed-inp');
     if (speedInp) {
       syncSpeedUI();
+    sync3DToggleUI();
       speedInp.addEventListener('change', function () {
         var isMin = state.speedUnit === 'min';
         var maxV = isMin ? 10 : 60;
@@ -2307,6 +2476,7 @@
         state.speedMs = isMin ? v * 60000 : v * 1000;
         speedInp.value = String(v);
         syncSpeedUI();
+    sync3DToggleUI();
         savePrefs();
       });
     }
@@ -2317,6 +2487,7 @@
         state.speedUnit = nextUnit;
         state.speedMs = nextUnit === 'min' ? 60000 : 8000;
         syncSpeedUI();
+    sync3DToggleUI();
         savePrefs();
       });
     });
@@ -2326,6 +2497,7 @@
         state.speedUnit = 'sec';
         state.speedMs = sec * 1000;
         syncSpeedUI();
+    sync3DToggleUI();
         savePrefs();
       });
     });
@@ -2399,6 +2571,29 @@
       if (state.soundOn) playTone(660, 0.08, 'triangle', 0.07);
     });
 
+    var btn3D = document.getElementById('rnd-btn-3d');
+    if (btn3D) btn3D.addEventListener('click', function () {
+      if (!modeHas3D(state.mode) || state.engine3DState === 'failed') return;
+      state.enable3D = !state.enable3D;
+      state.scene3DDirty = true;
+      savePrefs();
+      if (state.enable3D) ensure3DEngine();
+      sync3DToggleUI();
+    });
+
+    var winCard = document.getElementById('rnd-winner-card');
+    if (winCard) {
+      winCard.addEventListener('pointermove', function (ev) {
+        var r = winCard.getBoundingClientRect();
+        var nx = ((ev.clientX - r.left) / Math.max(1, r.width)) - 0.5;
+        var ny = ((ev.clientY - r.top) / Math.max(1, r.height)) - 0.5;
+        winCard.style.transform = 'rotateY(' + (nx * 14).toFixed(2) + 'deg) rotateX(' + (-ny * 12).toFixed(2) + 'deg)';
+      });
+      winCard.addEventListener('pointerleave', function () {
+        winCard.style.transform = '';
+      });
+    }
+
     var btnFs = document.getElementById('rnd-btn-fs');
     if (btnFs) btnFs.addEventListener('click', toggleFullscreen);
 
@@ -2426,8 +2621,20 @@
       startSpin();
     });
 
-    global.addEventListener('resize', syncCanvasSize);
-    document.addEventListener('fullscreenchange', function () { setTimeout(syncCanvasSize, 80); });
+    global.addEventListener('resize', function () {
+      syncCanvasSize();
+      if (global.AcademicRandomizer3D && state.engine3DState === 'ready') {
+        global.AcademicRandomizer3D.resize();
+      }
+    });
+    document.addEventListener('fullscreenchange', function () {
+      setTimeout(function () {
+        syncCanvasSize();
+        if (global.AcademicRandomizer3D && state.engine3DState === 'ready') {
+          global.AcademicRandomizer3D.resize();
+        }
+      }, 80);
+    });
 
     global.addEventListener('academic:statechange', function () {
       if (!state.initialized) return;
