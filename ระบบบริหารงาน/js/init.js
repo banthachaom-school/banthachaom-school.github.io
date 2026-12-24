@@ -40,7 +40,7 @@ async function init(){
 async function connectSupabase(){
   const url = document.getElementById('sbUrl').value.trim();
   const key = document.getElementById('sbKey').value.trim();
-  if(!url||!key){ alert('กรุณาใส่ URL และ Key'); return; }
+  if(!url||!key){ appNotify('กรุณาใส่ URL และ Key'); return; }
   setConfig(url,key);
   show('loadingOverlay','flex');
   hide('setupScreen');
@@ -97,6 +97,6 @@ async function loadAll(){
     if(typeof applyModulePermissionUI === 'function') applyModulePermissionUI();
   }catch(e){
     hide('loadingOverlay');
-    alert('โหลดข้อมูลไม่ได้: '+e.message);
+    appNotify('โหลดข้อมูลไม่ได้: '+e.message);
   }
 }

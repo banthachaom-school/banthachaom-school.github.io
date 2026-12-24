@@ -314,13 +314,13 @@ function buildDocxFile(children, filename){
     document.body.appendChild(a); a.click();
     document.body.removeChild(a);
     setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
-  }).catch(function(e){ alert('สร้างไฟล์ Word ไม่สำเร็จ: ' + e.message); });
+  }).catch(function(e){ appNotify('สร้างไฟล์ Word ไม่สำเร็จ: ' + e.message); });
 }
 
 // ปุ่มใน Section I เรียกทีละชุด (ดาวน์โหลด 1 ไฟล์ต่อ 1 เอกสาร)
 function downloadDoc(docIndex){
-  if(!CURRENT_PROC_ITEM){ alert('ไม่พบรายการที่กำลังเปิดอยู่'); return; }
-  generateDoc(docIndex,CURRENT_PROC_ITEM.id).catch(error=>alert(error.message));
+  if(!CURRENT_PROC_ITEM){ appNotify('ไม่พบรายการที่กำลังเปิดอยู่'); return; }
+  generateDoc(docIndex,CURRENT_PROC_ITEM.id).catch(error=>appNotify(error.message));
 }
 
 async function generateDoc(docIndex, procItemId){
@@ -376,19 +376,19 @@ async function buildDocResult(docIndex, procItemId, opts={}){
   if(docIndex === 18) return await buildDoc18(procItemId, opts);
   if(docIndex === 19) return await buildDoc19(procItemId, opts);
   if(docIndex === 20) return await buildDoc20(procItemId, opts);
-  alert('เอกสารชุดนี้ (#' + docIndex + ' ' + (PD_DOC_NAMES[docIndex] || '') + ') ยังไม่พร้อมใช้งาน — กำลังสร้างทีละชุดตามลำดับ');
+  appNotify('เอกสารชุดนี้ (#' + docIndex + ' ' + (PD_DOC_NAMES[docIndex] || '') + ') ยังไม่พร้อมใช้งาน — กำลังสร้างทีละชุดตามลำดับ');
   return null;
 }
 
 const DOCX_AVAILABLE_DOCS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 17, 18, 10, 11, 12, 13, 14, 19, 15, 20, 16];
 async function downloadAllDocs(){
-  if(!CURRENT_PROC_ITEM){ alert('ไม่พบรายการที่กำลังเปิดอยู่'); return; }
+  if(!CURRENT_PROC_ITEM){ appNotify('ไม่พบรายการที่กำลังเปิดอยู่'); return; }
   const procItemId = CURRENT_PROC_ITEM.id;
   let snapshot;
   try { snapshot=await loadDocumentExportSnapshot(procItemId); }
-  catch(error) { alert(error.message); return; }
+  catch(error) { appNotify(error.message); return; }
   const detail=snapshot?.detail??CURRENT_DETAIL;
-  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยดาวน์โหลด'); return; }
+  if(!detail || !detail.doc_number){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยดาวน์โหลด'); return; }
 
   const meta = getProcSmartMeta(detail);
   const mode = meta.docMode || (typeof CURRENT_PROC_DOC_MODE !== 'undefined' ? CURRENT_PROC_DOC_MODE : 'full');
@@ -401,7 +401,7 @@ async function downloadAllDocs(){
     const docIndex = docList[i];
     let r;
     try { r=await buildDocResult(docIndex,procItemId,{pageBreakBefore:i>0,documentSnapshot:snapshot}); }
-    catch(error) { alert(error.message); return; }
+    catch(error) { appNotify(error.message); return; }
     if(!r) return;
     allChildren = allChildren.concat(r.children);
   }
@@ -439,12 +439,12 @@ function findStaffByName(name){
 // เปลี่ยนแค่ตัว renderer เป็น docx paragraph/table objects
 async function buildDoc1(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_request){ alert('กรุณากรอก "วันที่ขอดำเนินการ" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_request){ appNotify('กรุณากรอก "วันที่ขอดำเนินการ" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const director = findDirector();
   const teacherName = (item.projects && item.projects.teacher_name) || '';
@@ -536,11 +536,11 @@ async function buildDoc1(procItemId, opts){
 // ---------- Doc 2: แนบขอดำเนิน (แบบประมาณการจัดซื้อ/จัดจ้าง แนบท้าย Doc 1) ----------
 async function buildDoc2(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
 
   const teacherName = (item.projects && item.projects.teacher_name) || '';
   const proposerStaff = findStaffByTeacherName(teacherName);
@@ -553,7 +553,7 @@ async function buildDoc2(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -574,12 +574,12 @@ async function buildDoc2(procItemId, opts){
 // ---------- Doc 3: ขออนุมัติแต่งตั้งผู้กำหนด TOR ----------
 async function buildDoc3(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_approve_tor){ alert('กรุณากรอก "วันที่ขออนุมัติแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_approve_tor){ appNotify('กรุณากรอก "วันที่ขออนุมัติแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
@@ -590,7 +590,7 @@ async function buildDoc3(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -612,7 +612,7 @@ async function buildDoc3(procItemId, opts){
       return { name: s ? (s.prefix + s.name) : '-', position: s ? (s.position || '-') : '-', role: c.role || 'กรรมการ' };
     });
   if(!torCommittee.length){
-    alert('กรุณาระบุ "คณะกรรมการกำหนด TOR" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการกำหนด TOR" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const torParas = torCommittee.map(function(c, i){
@@ -672,12 +672,12 @@ async function buildDoc3(procItemId, opts){
 // ---------- Doc 4: คำสั่งแต่งตั้งผู้กำหนด TOR ----------
 async function buildDoc4(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_order_tor){ alert('กรุณากรอก "วันที่คำสั่งแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_order_tor){ appNotify('กรุณากรอก "วันที่คำสั่งแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const bareDocNumber = (detail.doc_number || '').replace(/^[ก-๙]+\./, '');
@@ -685,7 +685,7 @@ async function buildDoc4(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -698,7 +698,7 @@ async function buildDoc4(procItemId, opts){
       return { name: s ? (s.prefix + s.name) : '-', position: s ? (s.position || '-') : '-' };
     });
   if(!torCommittee.length){
-    alert('กรุณาระบุ "คณะกรรมการกำหนด TOR" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการกำหนด TOR" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   let torParas = [];
@@ -745,13 +745,13 @@ async function buildDoc4(procItemId, opts){
 // ปรับให้ใช้ buyOrHireShort ตาม item.type แทน (ธรรมเนียมเดียวกับที่แก้ Doc4 "ครุภัณฑ์"→"พัสดุ")
 async function buildDoc5(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_order_tor){ alert('กรุณากรอก "วันที่คำสั่งแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้ (เอกสารนี้อ้างอิงคำสั่งดังกล่าว)'); return null; }
-  if(!detail.date_agree_tor){ alert('กรุณากรอก "วันที่เห็นชอบ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_order_tor){ appNotify('กรุณากรอก "วันที่คำสั่งแต่งตั้งกรรมการ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้ (เอกสารนี้อ้างอิงคำสั่งดังกล่าว)'); return null; }
+  if(!detail.date_agree_tor){ appNotify('กรุณากรอก "วันที่เห็นชอบ TOR" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
@@ -760,7 +760,7 @@ async function buildDoc5(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -771,7 +771,7 @@ async function buildDoc5(procItemId, opts){
   const designerEntry = committeeTor.find(function(c){ return c && c.staff_id && (c.role || '').indexOf('ผู้กำหนดรายละเอียด') >= 0; })
     || committeeTor.filter(function(c){ return c && c.staff_id; })[0];
   if(!designerEntry){
-    alert('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const designerStaff = (STAFF_LIST || []).find(function(x){ return String(x.id) === String(designerEntry.staff_id); });
@@ -828,11 +828,11 @@ async function buildDoc5(procItemId, opts){
 // ใช้ค่าจากตัวอย่างไปก่อน ต้องให้ Pam ยืนยัน — ๖ (ค่าปรับ) ใช้ detail.penalty_rate_percent ฟิลด์จริงที่มีอยู่แล้ว
 async function buildDoc6(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
@@ -843,7 +843,7 @@ async function buildDoc6(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -855,7 +855,7 @@ async function buildDoc6(procItemId, opts){
   const designerEntry = committeeTor.find(function(c){ return c && c.staff_id && (c.role || '').indexOf('ผู้กำหนดรายละเอียด') >= 0; })
     || committeeTor.filter(function(c){ return c && c.staff_id; })[0];
   if(!designerEntry){
-    alert('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const designerStaff = (STAFF_LIST || []).find(function(x){ return String(x.id) === String(designerEntry.staff_id); });
@@ -960,11 +960,11 @@ async function buildDoc6(procItemId, opts){
 // มูลค่าเพิ่ม+จำนวนเงินตัวอักษร (pattern เดียวกับ Doc3) + ลายเซ็น 3 คนแบบเดียวกับ Doc6 (sigRow3)
 async function buildDoc7(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
@@ -974,7 +974,7 @@ async function buildDoc7(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -986,7 +986,7 @@ async function buildDoc7(procItemId, opts){
   const designerEntry = committeeTor.find(function(c){ return c && c.staff_id && (c.role || '').indexOf('ผู้กำหนดรายละเอียด') >= 0; })
     || committeeTor.filter(function(c){ return c && c.staff_id; })[0];
   if(!designerEntry){
-    alert('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการกำหนด TOR" (ผู้กำหนดรายละเอียดคุณลักษณะเฉพาะ) ในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const designerStaff = (STAFF_LIST || []).find(function(x){ return String(x.id) === String(designerEntry.staff_id); });
@@ -1043,12 +1043,12 @@ async function buildDoc7(procItemId, opts){
 // เห็นชอบ/อนุมัติ + วันที่กำกับแบบ Doc5 (ผสมรูปแบบ Doc3+Doc5 ตามที่ไฟล์จริงแสดง)
 async function buildDoc8(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_request_buy){ alert('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_request_buy){ appNotify('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
@@ -1060,7 +1060,7 @@ async function buildDoc8(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1074,7 +1074,7 @@ async function buildDoc8(procItemId, opts){
       return { name: s ? (s.prefix + s.name) : '-', position: s ? (s.position || '-') : '-', role: c.role || 'กรรมการ' };
     });
   if(!inspectCommittee.length){
-    alert('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const inspectParas = inspectCommittee.map(function(c, i){
@@ -1165,12 +1165,12 @@ async function buildDoc8(procItemId, opts){
 // ที่มีประกาศทางการ) — ถ้า Pam มีรายการที่ใช้ราคามาตรฐานจริง ต้องแจ้งเพื่อเพิ่ม field แยกในฟอร์ม
 async function buildDoc9(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_request_buy){ alert('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_request_buy){ appNotify('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const bareDocNumber = (detail.doc_number || '').replace(/^[ก-๙]+\./, '');
@@ -1178,7 +1178,7 @@ async function buildDoc9(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1235,16 +1235,16 @@ async function buildDoc9(procItemId, opts){
 // ซ้ำเหมือน Doc8 ทั้งคู่ ถ้า Pam ต้องการแยกวันที่พิจารณาออกจากวันที่รายงานขอซื้อ/จ้าง ต้องเพิ่ม field ใหม่
 async function buildDoc10(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_request_buy){ alert('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_request_buy){ appNotify('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
   const vendorName = vendor.name || '-';
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
@@ -1257,7 +1257,7 @@ async function buildDoc10(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1325,12 +1325,12 @@ async function buildDoc10(procItemId, opts){
 // Doc8/9/10 เป๊ะ — ไม่มี field วันที่แยกสำหรับคำสั่งฉบับนี้ใน DB จึงใช้ doc_number/date_request_buy ซ้ำ
 async function buildDoc11(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_request_buy){ alert('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_request_buy){ appNotify('กรุณากรอก "วันที่ขอซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
   const bareDocNumber = (detail.doc_number || '').replace(/^[ก-๙]+\./, '');
@@ -1338,7 +1338,7 @@ async function buildDoc11(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const itemCount = subItems.length;
@@ -1350,7 +1350,7 @@ async function buildDoc11(procItemId, opts){
       return { name: s ? (s.prefix + s.name) : '-', position: s ? (s.position || '-') : '-', role: c.role || 'กรรมการ' };
     });
   if(!inspectCommittee.length){
-    alert('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   let inspectParas = [];
@@ -1393,15 +1393,15 @@ async function buildDoc11(procItemId, opts){
 // ต้องใช้ date_request_buy ทดแทน)
 async function buildDoc12(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.date_announce){ alert('กรุณากรอก "วันที่ประกาศผู้ชนะการเสนอราคา" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.date_announce){ appNotify('กรุณากรอก "วันที่ประกาศผู้ชนะการเสนอราคา" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
   const vendorName = vendor.name || '-';
 
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
@@ -1410,7 +1410,7 @@ async function buildDoc12(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1455,16 +1455,16 @@ async function buildDoc12(procItemId, opts){
 // เท่านั้น (ต้นฉบับจริงเป็นแบบจัดจ้าง ยังไม่มีตัวอย่างแบบจัดซื้อมายืนยันข้อความ)
 async function buildDoc13(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_order){ alert('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_order){ appNotify('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const vendorRole = buyOrHireShort === 'ซื้อ' ? 'ผู้ขาย' : 'ผู้รับจ้าง';
@@ -1472,7 +1472,7 @@ async function buildDoc13(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1605,16 +1605,16 @@ async function buildDoc13(procItemId, opts){
 // นอกจาก checkbox ที่มาราคา (สืบจากท้องตลาด) ซึ่งเป็นข้อสมมติฐานเดิมจาก Doc9 อยู่แล้ว
 async function buildDoc14(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_order){ alert('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_order){ appNotify('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
@@ -1623,7 +1623,7 @@ async function buildDoc14(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1686,17 +1686,17 @@ async function buildDoc14(procItemId, opts){
 // hardcode "-" เหมือนกัน (ไม่มี field เรื่องแก้ไขสัญญา)
 async function buildDoc15(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.doc_number){ alert('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
-  if(!detail.date_order){ alert('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้ (เอกสารนี้อ้างอิงใบสั่งซื้อ/จ้างดังกล่าว)'); return null; }
-  if(!detail.date_deliver){ alert('กรุณากรอก "วันที่ส่งมอบ/ตรวจรับจริง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.doc_number){ appNotify('ยังไม่มีเลขที่เอกสาร กรุณาบันทึกฟอร์มก่อน'); return null; }
+  if(!detail.date_order){ appNotify('กรุณากรอก "วันที่สั่งซื้อ/จ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้ (เอกสารนี้อ้างอิงใบสั่งซื้อ/จ้างดังกล่าว)'); return null; }
+  if(!detail.date_deliver){ appNotify('กรุณากรอก "วันที่ส่งมอบ/ตรวจรับจริง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้ กรุณาตรวจสอบในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const buyOrHire = item.type === 'จัดซื้อ' ? 'จัดซื้อ' : 'จัดจ้าง';
@@ -1704,7 +1704,7 @@ async function buildDoc15(procItemId, opts){
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1723,7 +1723,7 @@ async function buildDoc15(procItemId, opts){
       return { name: s ? (s.prefix + s.name) : '-', role: c.role || 'กรรมการ' };
     });
   if(!inspectCommittee.length){
-    alert('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
+    appNotify('กรุณาระบุ "คณะกรรมการตรวจรับพัสดุ" อย่างน้อย 1 คนในฟอร์มก่อนพิมพ์เอกสารนี้');
     return null;
   }
   const inspectSigParas = [];
@@ -1866,17 +1866,17 @@ function doc16ItemTable(subItems){
 
 async function buildDoc16(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
 
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
-  if(!detail.date_withdraw){ alert('กรุณากรอก "วันที่เบิกจ่าย" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน แล้วค่อยพิมพ์เอกสาร'); return null; }
+  if(!detail.date_withdraw){ appNotify('กรุณากรอก "วันที่เบิกจ่าย" ในฟอร์มก่อนพิมพ์เอกสารนี้'); return null; }
 
   const itemTitle = item.title || '-';
 
   const subItems=await getDocumentExportItems(procItemId,opts);
   if(!subItems || !subItems.length){
-    alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
+    appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการในฟอร์ม "กรอกเอกสารพัสดุ" แล้วบันทึกก่อนพิมพ์เอกสารนี้');
     return null;
   }
 
@@ -1933,15 +1933,15 @@ function formatVendorFullAddress(vendor){
 // ---------- Doc 17: ใบเสนอราคา (ตรงตามชีต "เสนอ" ของไฟล์ .xlsb v.4.9-1) ----------
 async function buildDoc17(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบเสนอราคา'); return null; }
+  if(!detail || !detail.doc_number){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบเสนอราคา'); return null; }
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
 
   const subItems = await getDocumentExportItems(procItemId, opts);
-  if(!subItems || !subItems.length){ alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
+  if(!subItems || !subItems.length){ appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const totalAmount = subItems.reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0);
@@ -1973,12 +1973,12 @@ async function buildDoc17(procItemId, opts){
 // ---------- Doc 18: บันทึกหลักฐานต่อรองราคา (ตรงตามชีต "ต่อรอง" ของไฟล์ .xlsb v.4.9-1) ----------
 async function buildDoc18(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์บันทึกต่อรองราคา'); return null; }
+  if(!detail || !detail.doc_number){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์บันทึกต่อรองราคา'); return null; }
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
 
   const subItems = await getDocumentExportItems(procItemId, opts);
   const totalAmount = (subItems || []).reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0) || Number(item.amount) || 0;
@@ -2015,14 +2015,14 @@ async function buildDoc18(procItemId, opts){
 // ---------- Doc 19: ใบส่งมอบงาน / ใบส่งของ (ตรงตามชีต "ส่ง" ของไฟล์ .xlsb v.4.9-1) ----------
 async function buildDoc19(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
-  if(!detail.vendor_id){ alert('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบส่งมอบ'); return null; }
+  if(!detail || !detail.doc_number){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.vendor_id){ appNotify('กรุณาเลือก "ร้านค้า/ผู้รับจ้าง" ในฟอร์มก่อนพิมพ์ใบส่งมอบ'); return null; }
   const vendor = opts?.documentVendor || (VENDORS_LIST || []).find(function(v){ return String(v.id) === String(detail.vendor_id); });
-  if(!vendor){ alert('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
+  if(!vendor){ appNotify('ไม่พบข้อมูลร้านค้า/ผู้รับจ้างที่เลือกไว้'); return null; }
   const subItems = await getDocumentExportItems(procItemId, opts);
-  if(!subItems || !subItems.length){ alert('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
+  if(!subItems || !subItems.length){ appNotify('ยังไม่มีรายการย่อย กรุณาเพิ่มรายการก่อนพิมพ์'); return null; }
 
   const buyOrHireShort = item.type === 'จัดซื้อ' ? 'ซื้อ' : 'จ้าง';
   const docHeading = item.type === 'จัดซื้อ' ? 'ใบส่งของ' : 'ใบส่งมอบงาน';
@@ -2068,10 +2068,10 @@ async function buildDoc19(procItemId, opts){
 // ---------- Doc 20: บันทึกทราบผลตรวจรับและอนุมัติเบิกจ่าย (ตรงตามชีต "ทราบผล" ของไฟล์ .xlsb v.4.9-1) ----------
 async function buildDoc20(procItemId, opts){
   const item=opts?.documentSnapshot?.procurement??PROC.find(x=>x.id===procItemId);
-  if(!item){ alert('ไม่พบรายการพัสดุนี้'); return null; }
+  if(!item){ appNotify('ไม่พบรายการพัสดุนี้'); return null; }
   const detail=opts?.documentSnapshot?.detail??CURRENT_DETAIL;
-  if(!detail || !detail.doc_number){ alert('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
-  if(!detail.date_deliver){ alert('กรุณากรอก "วันที่ส่งมอบ/ตรวจรับจริง" ก่อนพิมพ์เอกสารนี้'); return null; }
+  if(!detail || !detail.doc_number){ appNotify('กรุณาบันทึกข้อมูลในฟอร์ม "กรอกเอกสารพัสดุ" ก่อน'); return null; }
+  if(!detail.date_deliver){ appNotify('กรุณากรอก "วันที่ส่งมอบ/ตรวจรับจริง" ก่อนพิมพ์เอกสารนี้'); return null; }
 
   const subItems = await getDocumentExportItems(procItemId, opts);
   const totalAmount = (subItems || []).reduce(function(sum, r){ return sum + (Number(r.amount) || 0); }, 0) || Number(item.amount) || 0;

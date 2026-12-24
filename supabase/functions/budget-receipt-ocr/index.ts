@@ -72,7 +72,8 @@ Deno.serve(async (req: Request) => {
       return json({ ok: false, error: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบบัญชีโรงเรียนใหม่' }, 401);
     }
 
-    const geminiKey = Deno.env.get('GEMINI_API_KEY') || '';
+    // Trim secret in case CLI/paste added trailing whitespace or newline.
+    const geminiKey = (Deno.env.get('GEMINI_API_KEY') || '').trim();
     if (!geminiKey) {
       return json({
         ok: false,

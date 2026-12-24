@@ -579,7 +579,7 @@ function setExtType(val){
 // ---------- SAVE ----------
 async function saveExtTransaction(){
   if(!adminGuard()) return;
-  if(!canEditModule('finance')){ alert('คุณไม่มีสิทธิ์แก้ไขหน้าเงินนอก'); return; }
+  if(!canEditModule('finance')){ appNotify('คุณไม่มีสิทธิ์แก้ไขหน้าเงินนอก'); return; }
   var editId = document.getElementById('extEditId').value;
   var date   = document.getElementById('extDate').value;
   var type   = document.getElementById('extTypeHidden').value;
@@ -587,9 +587,9 @@ async function saveExtTransaction(){
   var amount = parseFloat(document.getElementById('extAmount').value);
   var note   = document.getElementById('extNote').value.trim();
 
-  if(!date)                      return alert('กรุณาเลือกวันที่');
-  if(!catId)                     return alert('กรุณาเลือกหมวด');
-  if(isNaN(amount)||amount <= 0) return alert('กรุณาระบุจำนวนเงินที่ถูกต้อง');
+  if(!date)                      return appNotify('กรุณาเลือกวันที่');
+  if(!catId)                     return appNotify('กรุณาเลือกหมวด');
+  if(isNaN(amount)||amount <= 0) return appNotify('กรุณาระบุจำนวนเงินที่ถูกต้อง');
 
   var payload = {
     transaction_date: date,
@@ -618,7 +618,7 @@ async function saveExtTransaction(){
     closeExtForm();
   }catch(e){
     hide('loadingOverlay');
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    appNotify('บันทึกไม่สำเร็จ: '+e.message);
   }
 }
 
@@ -635,7 +635,7 @@ function deleteExtTransaction(id){
 // ---------- EXPORT CSV ----------
 function exportExtCSV(){
   var list = getExtFiltered();
-  if(!list.length){ alert('ไม่มีข้อมูลให้ Export'); return; }
+  if(!list.length){ appNotify('ไม่มีข้อมูลให้ Export'); return; }
   var rows = [['วันที่','ประเภท','หมวด','หมายเหตุ','จำนวน (บาท)']];
   list.forEach(function(t){
     var cname = (t.external_categories && t.external_categories.name) ? t.external_categories.name : '';
@@ -696,10 +696,10 @@ function renderExtCatList(){
 
 async function saveExtCategory(){
   if(!adminGuard()) return;
-  if(!canEditModule('finance')){ alert('คุณไม่มีสิทธิ์จัดการหมวดเงินนอก'); return; }
+  if(!canEditModule('finance')){ appNotify('คุณไม่มีสิทธิ์จัดการหมวดเงินนอก'); return; }
   var name = document.getElementById('extCatName').value.trim();
   var type = document.getElementById('extCatType').value;
-  if(!name) return alert('กรุณาใส่ชื่อหมวด');
+  if(!name) return appNotify('กรุณาใส่ชื่อหมวด');
 
   show('loadingOverlay','flex');
   try{
@@ -712,13 +712,13 @@ async function saveExtCategory(){
     fillExtCatFilterSel();
   }catch(e){
     hide('loadingOverlay');
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    appNotify('บันทึกไม่สำเร็จ: '+e.message);
   }
 }
 
 async function deleteExtCategory(id){
   if(!adminGuard()) return;
-  if(!canEditModule('finance')){ alert('คุณไม่มีสิทธิ์จัดการหมวดเงินนอก'); return; }
+  if(!canEditModule('finance')){ appNotify('คุณไม่มีสิทธิ์จัดการหมวดเงินนอก'); return; }
   if(!confirm('ต้องการลบหมวดนี้?\n(รายการที่อยู่ในหมวดนี้จะยังคงอยู่ แต่ไม่มีหมวด)')) return;
   show('loadingOverlay','flex');
   try{
@@ -736,6 +736,6 @@ async function deleteExtCategory(id){
     fillExtCatFilterSel();
   }catch(e){
     hide('loadingOverlay');
-    alert('ลบไม่สำเร็จ: '+e.message);
+    appNotify('ลบไม่สำเร็จ: '+e.message);
   }
 }

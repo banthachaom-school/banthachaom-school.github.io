@@ -2,7 +2,7 @@
 <html lang="th" data-portal-admin-api="enabled" data-portal-announcements-api="enabled" data-parent-savings-api="enabled" data-parent-savings-endpoint="https://cgwtgqyllalaogdgyxlo.supabase.co/functions/v1/savings-parent">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ระบบงาน — โรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f4a2a">
@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="shared/liquid-glass.css?v=20261223-fast">
-<link rel="stylesheet" href="shared/app-shell.css?v=20261223-v95">
+<link rel="stylesheet" href="shared/app-shell.css?v=20261224-ios">
 <script>
   try {
     if (sessionStorage.getItem('btco_splash_done') === '1') {
@@ -3147,14 +3147,8 @@ document.addEventListener('DOMContentLoaded', () => {
   setInterval(updateClock, 1000);
   setInterval(updateGreeting, 60_000);
 });
-// ─── PWA Service Worker ───────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' })
-      .catch(() => {});
-  });
-}
 </script>
+<script src="./shared/register-sw.js?v=20261224"></script>
 <div class="hp-modal-backdrop" id="hp-savings-modal" role="dialog" aria-modal="true" aria-labelledby="hp-savings-title">
   <div class="hp-modal-sheet lg-glass-strong">
     <div class="hp-modal-head">

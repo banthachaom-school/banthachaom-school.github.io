@@ -38,7 +38,7 @@ function canManageStaffForm(){
   if(budgetModeEnabled()) return BudgetActions.canManageStaff();
   if(!adminGuard()) return false;
   if(isAdminIdentity()) return true;
-  alert('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้');
+  appNotify('เฉพาะผู้ดูแลระบบเท่านั้นที่จัดการข้อมูลบุคลากรได้');
   return false;
 }
 function showStaffFormPermissions(){
@@ -84,8 +84,8 @@ async function saveStaffItem(){
   const prefix   = document.getElementById('staffPrefix').value;
   const name     = document.getElementById('staffName').value.trim();
   const position = document.getElementById('staffPosition').value.trim();
-  if(!name)     return alert('กรุณาระบุชื่อ-สกุล');
-  if(!position) return alert('กรุณาระบุตำแหน่ง');
+  if(!name)     return appNotify('กรุณาระบุชื่อ-สกุล');
+  if(!position) return appNotify('กรุณาระบุตำแหน่ง');
   const canProc = document.getElementById('staffCanProc').checked;
   const canFin  = document.getElementById('staffCanFin').checked;
 
@@ -119,7 +119,7 @@ async function saveStaffItem(){
     showToast(editId ? 'แก้ไขข้อมูลสำเร็จ ✓' : 'เพิ่มบุคลากรสำเร็จ ✓');
   }catch(e){
     hide('loadingOverlay');
-    alert((saved?'บันทึกแล้ว แต่โหลดรายชื่อไม่ได้: ':'บันทึกไม่สำเร็จ: ')+e.message);
+    appNotify((saved?'บันทึกแล้ว แต่โหลดรายชื่อไม่ได้: ':'บันทึกไม่สำเร็จ: ')+e.message);
   }
 }
 
@@ -141,6 +141,6 @@ async function toggleStaffActive(id, currentlyActive){
     showToast(currentlyActive ? 'ปิดใช้งานแล้ว' : 'เปิดใช้งานแล้ว');
   }catch(e){
     hide('loadingOverlay');
-    alert('เปลี่ยนสถานะไม่สำเร็จ: '+e.message);
+    appNotify('เปลี่ยนสถานะไม่สำเร็จ: '+e.message);
   }
 }

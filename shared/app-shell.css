@@ -71,6 +71,22 @@
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
   margin-bottom: 12px;
 }
+.brand-logo-circle {
+  height: 52px;
+  width: 52px;
+  padding: 3px;
+  object-fit: contain;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid rgba(201, 168, 76, 0.48);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.10);
+}
+.brand-logo-circle--sm {
+  height: 38px;
+  width: 38px;
+  padding: 2px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
 .gate-card h1 {
   font-size: 24px;
   font-weight: 700;
@@ -329,13 +345,25 @@ html.dark-mode .hoop-net { stroke: rgba(236, 241, 228, 0.55); }
   display: flex;
   gap: 8px;
   overflow-x: auto;
-  padding: 2px 2px 10px;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 8px;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 16px 10px 2px;
   margin: 0 0 8px;
   scrollbar-width: none;
+}
+@media (max-width: 640px) {
+  .portal-shortcuts {
+    -webkit-mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 88%, transparent 100%);
+  }
 }
 .portal-shortcuts::-webkit-scrollbar { display: none; }
 .shortcut-pill {
   flex: 0 0 auto;
+  scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -488,5 +516,38 @@ h1, h2, h3, .page-title, .panel-head h2 {
   }
   .row-flex > * {
     max-width: 100%;
+  }
+}
+
+/* ---------- 10) iPhone & iPad Safe-Area, Touch & Scroll Ergonomics ---------- */
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  -webkit-overflow-scrolling: touch;
+}
+/* Prevent iOS Safari auto-zoom on focus for both iPhone (portrait/landscape) and iPad */
+@media (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  button,
+  a,
+  select,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+/* Comfortable tablet spacing on iPad portrait (768px) and landscape (1024px) */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .btn, .btn-sm, .btn-small, .nav-tab, .tab, .gate-btn, .gate-link {
+    min-height: 44px;
   }
 }

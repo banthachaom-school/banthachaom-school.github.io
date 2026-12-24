@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ระบบลงเวลาปฏิบัติงาน โรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f4a2a">
@@ -87,7 +87,7 @@
 
     /* SCAN FAB */
     .scan-fab {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      position: fixed; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%);
       z-index: 300;
       background:var(--primary); color: #fff;
       border: none; border-radius: 9999px;
@@ -311,6 +311,9 @@ body { background: transparent !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -341,7 +344,7 @@ function bkkDateStr(d){return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ba
 function bkkTimeHM(ts){return new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ts));}
 function bkkDayStartIso(dateStr){return new Date(dateStr+'T00:00:00+07:00').toISOString();}
 function gdist(la1,lo1,la2,lo2){const R=6371000,dL=(la2-la1)*Math.PI/180,dO=(lo2-lo1)*Math.PI/180;const a=Math.sin(dL/2)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin(dO/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
-function toast(msg,type='ok'){document.querySelectorAll('.toast').forEach(t=>t.remove());const t=document.createElement('div');t.className=`toast t-${type}`;t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3000);}
+function toast(msg,type='ok'){if(typeof window.schoolToast==='function')window.schoolToast(msg,type==='err'?'err':'ok',3000,{position:'top'});}
 function closeModal(){stopFaceScan();document.querySelectorAll('.overlay').forEach(m=>m.remove());}
 function esc(s){return String(s||'').replace(/[&<>"']/g,function(m){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m];});}
 const ADMIN_PW_KEY='thatime_admin_hash';
@@ -1027,7 +1030,7 @@ function printHtmlDocTime(html){
   iframe.onload=function(){
     setTimeout(function(){
       try{ iframe.contentWindow.focus(); iframe.contentWindow.print(); }
-      catch(e){ alert('เปิดหน้าต่างพิมพ์ไม่สำเร็จ: '+e.message); }
+      catch(e){ toast('เปิดหน้าต่างพิมพ์ไม่สำเร็จ: '+e.message, 'err'); }
       setTimeout(function(){ if(iframe.parentNode) iframe.parentNode.removeChild(iframe); }, 1000);
     }, 300);
   };
@@ -1320,7 +1323,7 @@ function renderHolidayList(arr, type){
   if(!arr||!arr.length)return`<div style="font-size:13px;color:var(--faint);padding:4px 0;">ยังไม่มีรายการ</div>`;
   return arr.slice().sort().map(d=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--hairline);">
     <span style="font-size:13px;">${new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</span>
-    <button onclick="removeDay('${d}','${type}')" style="background:none;border:none;color:var(--red-text);font-size:13px;cursor:pointer;padding:2px 6px;">✕</button>
+    <button onclick="removeDay('${d}','${type}')" aria-label="ลบวันที่ ${d}" style="background:none;border:none;color:var(--red-text);font-size:13px;cursor:pointer;padding:2px 6px;">✕</button>
   </div>`).join('');
 }
 
@@ -1806,15 +1809,8 @@ async function exportHistory(){
 
 
 boot();
-
-// ─── PWA Service Worker ───────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('../sw.js', { scope: '../' })
-      .catch(() => {});
-  });
-}
 </script>
+<script src="../shared/register-sw.js?v=20261224"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

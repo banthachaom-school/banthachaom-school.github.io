@@ -339,7 +339,7 @@ function openFinanceForm(id){
   if(editing && (!tx ||
      (tx.project_id&&!financeRowInYear(PROJECTS,tx.project_id,CY)) ||
      (tx.procurement_id&&!financeRowInYear(PROC,tx.procurement_id,CY)))){
-    alert('เปิดรายการไม่ได้ เพราะไม่พบข้อมูลอ้างอิงในปีงบที่เลือก กรุณาตรวจปีงบและโหลดข้อมูลใหม่');
+    appNotify('เปิดรายการไม่ได้ เพราะไม่พบข้อมูลอ้างอิงในปีงบที่เลือก กรุณาตรวจปีงบและโหลดข้อมูลใหม่');
     return;
   }
   financeFormYear=CY;
@@ -481,11 +481,11 @@ async function saveFinanceTransaction(keepOpen){
   if(!adminGuard()) return;
   const useBudgetApi=typeof BudgetActions!=='undefined'&&BudgetActions.enabled();
   if(!canEditModule(useBudgetApi&&procurementWithdrawal?'procurement':'finance')){
-    alert('คุณไม่มีสิทธิ์แก้ไขรายการนี้');
+    appNotify('คุณไม่มีสิทธิ์แก้ไขรายการนี้');
     return;
   }
   if(financeFormYear===null || financeFormYear!==CY){
-    alert('ปีงบเปลี่ยนแล้ว กรุณาปิดและเปิดฟอร์มใหม่ก่อนบันทึก');
+    appNotify('ปีงบเปลี่ยนแล้ว กรุณาปิดและเปิดฟอร์มใหม่ก่อนบันทึก');
     return;
   }
   var editId  = document.getElementById('finEditId').value;
@@ -500,35 +500,35 @@ async function saveFinanceTransaction(keepOpen){
   var remark  = document.getElementById('finRemark').value.trim();
   var procId  = (type === 'จ่าย') ? (document.getElementById('finProcItem').value || null) : null;
 
-  if(!date)                      return alert('กรุณาเลือกวันที่');
-  if(!fundId)                    return alert('กรุณาเลือกหมวดเงิน');
+  if(!date)                      return appNotify('กรุณาเลือกวันที่');
+  if(!fundId)                    return appNotify('กรุณาเลือกหมวดเงิน');
   if(!['เงินสด','เงินฝากธนาคาร','เงินฝากส่วนราชการผู้เบิก'].includes(holding)){
     document.getElementById('finHolding')?.focus();
-    return alert('กรุณาเลือกที่เก็บเงิน');
+    return appNotify('กรุณาเลือกที่เก็บเงิน');
   }
-  if(isNaN(amount)||amount<=0)   return alert('กรุณาระบุจำนวนเงินที่ถูกต้อง');
+  if(isNaN(amount)||amount<=0)   return appNotify('กรุณาระบุจำนวนเงินที่ถูกต้อง');
   if(Math.round(amount*100)/100 !== amount){
     document.getElementById('finAmount')?.focus();
-    return alert('จำนวนเงินต้องมีทศนิยมไม่เกิน 2 ตำแหน่ง');
+    return appNotify('จำนวนเงินต้องมีทศนิยมไม่เกิน 2 ตำแหน่ง');
   }
 
   const previous = editId ? financeRowInYear(FINANCE_TRANSACTIONS,editId,financeFormYear) : null;
-  if(editId&&!previous) return alert('รายการเดิมไม่อยู่ในปีงบที่เลือก กรุณาโหลดข้อมูลใหม่');
+  if(editId&&!previous) return appNotify('รายการเดิมไม่อยู่ในปีงบที่เลือก กรุณาโหลดข้อมูลใหม่');
   const willBeLinked = useBudgetApi && (procurementWithdrawal || procId || previous?.procurement_id);
   if(willBeLinked && !docNo){
     document.getElementById('finDocNo')?.focus();
-    return alert('กรุณาระบุเลขเอกสาร / เลขใบเบิก ก่อนบันทึกการเบิกจ่ายพัสดุ');
+    return appNotify('กรุณาระบุเลขเอกสาร / เลขใบเบิก ก่อนบันทึกการเบิกจ่ายพัสดุ');
   }
   if(procId){
     const item=financeRowInYear(PROC,procId,financeFormYear);
-    if(!item) return alert('รายการพัสดุไม่อยู่ในปีงบที่เลือก กรุณาเลือกใหม่');
+    if(!item) return appNotify('รายการพัสดุไม่อยู่ในปีงบที่เลือก กรุณาเลือกใหม่');
     if(item.project_id){
-      if(projId && projId!==item.project_id) return alert('โครงการไม่ตรงกับรายการพัสดุ กรุณาตรวจข้อมูลก่อนบันทึก');
+      if(projId && projId!==item.project_id) return appNotify('โครงการไม่ตรงกับรายการพัสดุ กรุณาตรวจข้อมูลก่อนบันทึก');
       if(!projId && (!previous || previous.procurement_id!==procId)) projId=item.project_id;
     }
   }
   if(projId&&!financeRowInYear(PROJECTS,projId,financeFormYear)){
-    return alert('โครงการไม่อยู่ในปีงบที่เลือก กรุณาเลือกใหม่');
+    return appNotify('โครงการไม่อยู่ในปีงบที่เลือก กรุณาเลือกใหม่');
   }
 
   var payload = {
@@ -616,7 +616,7 @@ async function saveFinanceTransaction(keepOpen){
       closeFinanceForm();
     }
   }catch(e){
-    alert('บันทึกไม่สำเร็จ: '+friendlyBudgetError(e));
+    appNotify('บันทึกไม่สำเร็จ: '+friendlyBudgetError(e));
   }finally{
     financeSaving = false;
     hide('loadingOverlay');

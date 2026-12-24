@@ -98,7 +98,7 @@
       })
       .then(function () {
         if (typeof window.downloadDoc === 'function' && typeof window.downloadAllDocs === 'function') return;
-        return loadScriptOnce('./js/docx-templates.js?v=20261217-smart-proc');
+        return loadScriptOnce('./js/docx-templates.js?v=20261224-toast');
       })
       .then(function () {
         hideStatus();

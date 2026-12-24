@@ -19,7 +19,7 @@ function switchMgmtTab(tab){
       BudgetActions.vendorDirectory().then(rows=>{
         vendorDirectoryRows=rows;
         renderVendorsTable();
-      }).catch(error=>alert('โหลดรายชื่อผู้ค้าไม่ได้: '+error.message));
+      }).catch(error=>appNotify('โหลดรายชื่อผู้ค้าไม่ได้: '+error.message));
     }
   }
   document.querySelectorAll('[data-mtab]').forEach(function(btn){
@@ -69,7 +69,7 @@ function filterVendors(){
 
 function openVendorForm(){
   if(!adminGuard()) return;
-  if(!canManageVendorForm()){ alert('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
+  if(!canManageVendorForm()){ appNotify('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
   vendorEditVersion=null;
   document.getElementById('vendorEditId').value = '';
   document.getElementById('vendorName').value = '';
@@ -107,7 +107,7 @@ async function editVendor(id){
       v=VENDORS_LIST.find(x=>x.id===id);
     }
   } catch(error) {
-    alert('เปิดข้อมูลผู้ค้าไม่ได้: '+error.message);
+    appNotify('เปิดข้อมูลผู้ค้าไม่ได้: '+error.message);
     return;
   }
   if(!v) return;
@@ -133,9 +133,9 @@ async function editVendor(id){
 
 async function saveVendorItem(){
   if(!adminGuard()) return;
-  if(!canManageVendorForm()){ alert('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
+  if(!canManageVendorForm()){ appNotify('ต้องใช้สิทธิ์ผู้ดูแลระบบเพื่อจัดการข้อมูลร้านค้า'); return; }
   const name = document.getElementById('vendorName').value.trim();
-  if(!name) return alert('กรุณาระบุชื่อร้านค้า/ผู้รับจ้าง');
+  if(!name) return appNotify('กรุณาระบุชื่อร้านค้า/ผู้รับจ้าง');
 
   const body = {
     name,
@@ -179,6 +179,6 @@ async function saveVendorItem(){
     showToast(editId ? 'แก้ไขข้อมูลสำเร็จ ✓' : 'เพิ่มร้านค้าสำเร็จ ✓');
   }catch(e){
     hide('loadingOverlay');
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    appNotify('บันทึกไม่สำเร็จ: '+e.message);
   }
 }

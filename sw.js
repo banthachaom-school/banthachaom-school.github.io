@@ -2,15 +2,20 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v98-lazy-vendor'; // Lazy-load 2.44MB heavy vendor/export libs in admin system (xlsx, chart, docx, pdf-engine, docx-templates)
+const CACHE_NAME = 'banthacha-om-v103-ios-ipad'; // iPhone/iPad safe-area, 16px coarse inputs, tablet tap targets
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
   './shared/liquid-glass.css',
-  './shared/app-shell.css',
+  './shared/app-shell.css?v=20261224-ios',
   './shared/icons.svg',
   './shared/hoop-dropzone.js',
   './shared/time-phase.js',
+  './shared/register-sw.js?v=20261224',
+  './shared/toast.css?v=20261224',
+  './shared/toast.js?v=20261224',
+  './shared/dialog.css?v=20261224',
+  './shared/dialog.js?v=20261224',
   './shared/chaom-garden.js',
   './js/theme-sync.js',
   './assets/school-logo.png',

@@ -78,7 +78,7 @@ function toggleProcVatMode(){
 }
 
 function autoFillProcDates(){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   if(typeof ProcurementSmart === 'undefined') return;
   const reqEl = document.getElementById('pd-date-request');
   const startIso = (reqEl && reqEl.value) || (CURRENT_PROC_ITEM && CURRENT_PROC_ITEM.report_date) || '';
@@ -95,7 +95,7 @@ function autoFillProcDates(){
 }
 
 function autoFillOwnerCommittee(){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   const teacherName = CURRENT_PROC_ITEM?.projects?.teacher_name || '';
   const norm = function(s){ return String(s || '').replace(/\s+/g, ''); };
   const target = norm(teacherName);
@@ -103,7 +103,7 @@ function autoFillOwnerCommittee(){
     ? (STAFF_LIST || []).find(function(s){ return s.is_active !== false && (norm((s.prefix||'')+(s.name||'')) === target || norm(s.name) === target); })
     : null;
   if(!match){
-    alert('ไม่พบชื่อครูเจ้าของโครงการ ('+(teacherName||'ไม่ระบุ')+') ในทะเบียนบุคลากร กรุณาเลือกจากรายการด้านล่างครับ');
+    appNotify('ไม่พบชื่อครูเจ้าของโครงการ ('+(teacherName||'ไม่ระบุ')+') ในทะเบียนบุคลากร กรุณาเลือกจากรายการด้านล่างครับ');
     return;
   }
   const insp0 = document.getElementById('pd-insp-0');
@@ -118,11 +118,11 @@ function autoFillOwnerCommittee(){
 }
 
 function applyLastCommittee(){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   if(typeof ProcurementSmart === 'undefined') return;
   try{
     const raw = localStorage.getItem(ProcurementSmart.LAST_COMMITTEE_KEY);
-    if(!raw){ alert('ยังไม่มีประวัติชุดกรรมการที่บันทึกไว้ในเครื่องนี้'); return; }
+    if(!raw){ appNotify('ยังไม่มีประวัติชุดกรรมการที่บันทึกไว้ในเครื่องนี้'); return; }
     const saved = JSON.parse(raw);
     ['pd-tor-0','pd-tor-1','pd-tor-2'].forEach(function(id, i){
       const el = document.getElementById(id);
@@ -134,12 +134,12 @@ function applyLastCommittee(){
     });
     showToast('🕒 ดึงชุดกรรมการล่าสุดเรียบร้อย');
   }catch(e){
-    alert('ไม่สามารถอ่านชุดกรรมการล่าสุดได้');
+    appNotify('ไม่สามารถอ่านชุดกรรมการล่าสุดได้');
   }
 }
 
 function applyTorObjectivePreset(phrase){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   const el = document.getElementById('pd-tor-objective');
   if(!el || !phrase) return;
   el.value = phrase;
@@ -400,11 +400,11 @@ function checkCommitteeWarning(){
 // CURRENT_SUB_ITEMS_ORIGINAL_IDS) — ไม่ใช่ delete-then-insert กัน data loss ถ้า insert พังกลางทาง
 async function saveDetailForm(){
   if(!CURRENT_PROC_ITEM) return;
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   // ต่อเนื่องจาก scrutinize finding MAJOR ของ Stage 15: ถ้าโหลดรายการย่อยเดิมไม่สำเร็จ ห้าม save ทับ
   // เด็ดขาด เพราะ CURRENT_SUB_ITEMS ตอนนี้อาจไม่ตรงกับของจริงใน DB (เสี่ยงเขียนทับ/ลบของจริงทิ้ง)
   if(SUBITEMS_LOAD_ERROR){
-    alert('โหลดรายการย่อยเดิมไม่สำเร็จ ('+SUBITEMS_LOAD_ERROR+')\nกรุณาปิดฟอร์มแล้วเปิดใหม่ก่อนบันทึก มิฉะนั้นข้อมูลเดิมอาจถูกเขียนทับ');
+    appNotify('โหลดรายการย่อยเดิมไม่สำเร็จ ('+SUBITEMS_LOAD_ERROR+')\nกรุณาปิดฟอร์มแล้วเปิดใหม่ก่อนบันทึก มิฉะนั้นข้อมูลเดิมอาจถูกเขียนทับ');
     return;
   }
 
@@ -474,7 +474,7 @@ async function saveDetailForm(){
   }
 
   if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
-    if(!budgetDocumentVersion){ alert('กรุณาโหลดข้อมูลเอกสารล่าสุดก่อนบันทึก'); return; }
+    if(!budgetDocumentVersion){ appNotify('กรุณาโหลดข้อมูลเอกสารล่าสุดก่อนบันทึก'); return; }
     const item=CURRENT_PROC_ITEM;
     const openRequest=detailOpenRequest;
     const {procurement_item_id,...details}=detailBody;
@@ -488,7 +488,7 @@ async function saveDetailForm(){
       showToast('บันทึกเอกสารพัสดุสำเร็จ');
       await openDetailForm(item.id);
     } catch(error) {
-      if(detailOpenRequest===openRequest)alert('บันทึกไม่สำเร็จ: '+error.message);
+      if(detailOpenRequest===openRequest)appNotify('บันทึกไม่สำเร็จ: '+error.message);
     } finally {
       hide('loadingOverlay');
     }
@@ -537,7 +537,7 @@ async function saveDetailForm(){
     await openDetailForm(CURRENT_PROC_ITEM.id); // reload จาก DB จริง — doc_number ล็อค, sub-items ได้ id ใหม่
   }catch(e){
     hide('loadingOverlay');
-    alert('บันทึกไม่สำเร็จ: '+e.message);
+    appNotify('บันทึกไม่สำเร็จ: '+e.message);
   }
 }
 
@@ -551,7 +551,7 @@ function getProcurementVendors(){
 }
 
 function applyScannedSubItems(cleanItems, replaceMode){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return false; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return false; }
   const baseArr = replaceMode ? [] : CURRENT_SUB_ITEMS.slice();
   (cleanItems || []).forEach(function(it){
     const qty = Number(it.quantity) || 1;
@@ -572,13 +572,13 @@ function applyScannedSubItems(cleanItems, replaceMode){
 }
 
 function addSubItemRow(){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   CURRENT_SUB_ITEMS.push({seq: CURRENT_SUB_ITEMS.length+1, description:'', unit:'', quantity:1, unit_price:0, amount:0});
   renderSubItemsTable();
 }
 
 function removeSubItemRow(idx){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   CURRENT_SUB_ITEMS.splice(idx,1);
   CURRENT_SUB_ITEMS.forEach(function(r,i){ r.seq = i+1; });
   renderSubItemsTable();
@@ -593,7 +593,7 @@ function removeSubItemRow(idx){
 // เก็บค่าดิบ (อาจติดลบชั่วคราว) ไว้ใน state ปกติ แต่คำนวณ amount/ยอดรวมด้วย max(0,...) เสมอ กันยอดติดลบ
 // ระหว่างพิมพ์ ส่วนการ clamp ค่าจริงถาวร (เขียนทับ input ที่ผู้ใช้เห็น) ทำตอน blur เท่านั้น (ดู clampSubItemField)
 function updateSubItemAmount(idx, field, value){
-  if(!canEditCurrentProcItem()){ alert('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
+  if(!canEditCurrentProcItem()){ appNotify('คุณไม่มีสิทธิ์แก้ไขเอกสารพัสดุนี้'); return; }
   const row = CURRENT_SUB_ITEMS[idx];
   if(!row) return;
   row[field] = parseFloat(value) || 0;

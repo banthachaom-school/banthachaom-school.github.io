@@ -703,19 +703,22 @@
       var subj = document.getElementById('tt-subject').value.trim();
       var tid = document.getElementById('tt-teacher').value;
       if (!room || !subj) {
-        alert('กรุณากรอกชั้นเรียนและชื่อวิชา/กิจกรรมให้ครบครับ');
+        if (typeof window.schoolToast === 'function') window.schoolToast('กรุณากรอกชั้นเรียนและชื่อวิชา/กิจกรรมให้ครบครับ', 'err');
+        else alert('กรุณากรอกชั้นเรียนและชื่อวิชา/กิจกรรมให้ครบครับ');
         return;
       }
       if ((lv === 'primary' && (slot === 'AM' || slot === 'PM')) ||
           (lv === 'kindergarten' && slot !== 'AM' && slot !== 'PM')) {
-        alert('ช่วงคาบไม่ตรงกับระดับชั้นที่เลือก (ประถมใช้ คาบ 1–6, อนุบาลใช้ เช้า/บ่าย)');
+        if (typeof window.schoolToast === 'function') window.schoolToast('ช่วงคาบไม่ตรงกับระดับชั้นที่เลือก (ประถมใช้ คาบ 1–6, อนุบาลใช้ เช้า/บ่าย)', 'err');
+        else alert('ช่วงคาบไม่ตรงกับระดับชั้นที่เลือก (ประถมใช้ คาบ 1–6, อนุบาลใช้ เช้า/บ่าย)');
         return;
       }
       var dupRoom = state.timetable.some(function(t) {
         return Number(t.day_of_week) === dow && t.slot_code === slot && t.classroom === room;
       });
       if (dupRoom) {
-        alert('ห้อง ' + room + ' มีคาบสอนในวันและคาบนี้อยู่แล้วครับ');
+        if (typeof window.schoolToast === 'function') window.schoolToast('ห้อง ' + room + ' มีคาบสอนในวันและคาบนี้อยู่แล้วครับ', 'err');
+        else alert('ห้อง ' + room + ' มีคาบสอนในวันและคาบนี้อยู่แล้วครับ');
         return;
       }
       var prevSnap = { timetable: state.timetable.slice(), dutyBlocks: state.dutyBlocks.slice() };

@@ -39,6 +39,22 @@ function renderTableMessage(tbody, colspan, message, className='no-data'){
 function show(id,type='flex'){ const el=document.getElementById(id); if(el)el.style.display=type; }
 function hide(id){ const el=document.getElementById(id); if(el)el.style.display='none'; }
 
+// แจ้งเตือนแบบไม่บล็อกหน้าจอ (ใช้ shared/toast.js เมื่อมี, fallback เป็น alert() เฉพาะสภาพแวดล้อมเทสต์/ไม่มี toast)
+function appNotify(msg, type){
+  var text = String(msg == null ? '' : msg);
+  if(typeof window !== 'undefined' && typeof window.schoolToast === 'function'){
+    var kind = type;
+    if(!kind){
+      if(/ไม่สำเร็จ|ไม่ได้|ไม่มีสิทธิ์|ไม่พบ|ผิดพลาด|ไม่ถูกต้อง|กรุณา|ห้าม|ต้องใช้สิทธิ์|เกิน|ว่าง|ไม่ครบ|ไม่มีข้อมูล|❌|⚠/.test(text)) kind = 'err';
+      else if(/สำเร็จ|เรียบร้อย|แล้ว|✅/.test(text)) kind = 'ok';
+      else kind = '';
+    }
+    window.schoolToast(text, kind, kind === 'err' ? 4000 : 2800);
+    return;
+  }
+  if(typeof alert === 'function') alert(text);
+}
+
 // แปลงจำนวนเงิน (บาท) เป็นคำอ่านภาษาไทย เช่น 1250.50 → "หนึ่งพันสองร้อยห้าสิบบาทห้าสิบสตางค์"
 // ใช้ในเอกสารราชการ (Stage 17) ที่ต้องมีวงเงินเป็นตัวอักษรกำกับตัวเลข — ยังไม่เคยมี utility นี้ในระบบมาก่อน
 const TH_DIGIT = ['ศูนย์','หนึ่ง','สอง','สาม','สี่','ห้า','หก','เจ็ด','แปด','เก้า'];

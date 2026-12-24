@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>ระบบสารบรรณ — โรงเรียนบ้านท่าชะอม</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#2f4a2a">
@@ -827,7 +827,9 @@
     body { background: transparent !important; }
   </style>
   <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-  <link rel="stylesheet" href="../shared/app-shell.css?v=20261222">
+  <link rel="stylesheet" href="../shared/toast.css?v=20261224">
+  <script src="../shared/toast.js?v=20261224"></script>
+  <link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
   <script>
     if (window.self !== window.top) {
       document.documentElement.classList.add('in-iframe');
@@ -1213,14 +1215,10 @@ function switchTab(tab) {
   if (!isUpload) renderRegistry();
 }
 
-var _toastTimer = null;
 function showToast(msg) {
-  var el = document.getElementById('toastBox');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(function() { el.classList.add('hidden'); }, 2400);
+  if (typeof window.schoolToast === 'function') {
+    window.schoolToast(msg, '', 2400);
+  }
 }
 
 // ============================================================
@@ -1499,7 +1497,7 @@ var MAX_SIZE = 20 * 1024 * 1024;
 
 function handleFile(f) {
   if (f.size > MAX_SIZE) {
-    alert('ไฟล์ใหญ่เกินไป (ขนาดสูงสุด 20 MB)\nไฟล์นี้มีขนาด ' + fmtSize(f.size));
+    window.schoolToast('ไฟล์ใหญ่เกินไป (ขนาดสูงสุด 20 MB) — ' + fmtSize(f.size), 'err', 4000);
     return;
   }
   _file = f;
@@ -1582,7 +1580,7 @@ function setupAttachDrop() {
 
 function addAttachment(f) {
   if (f.size > MAX_SIZE) {
-    alert('ไฟล์แนบใหญ่เกินไป (ขนาดสูงสุด 20 MB)\n"' + f.name + '" มีขนาด ' + fmtSize(f.size));
+    window.schoolToast('ไฟล์แนบใหญ่เกินไป (สูงสุด 20 MB) — "' + f.name + '" (' + fmtSize(f.size) + ')', 'err', 4000);
     return;
   }
   _attachments.push({ file: f, id: ++_attachIdSeq });
@@ -2250,7 +2248,7 @@ function closeManualModal() {
 
 function saveManualRecord() {
   var title = document.getElementById('mTitle').value.trim();
-  if (!title) { alert('กรุณาระบุชื่อเรื่องครับ'); return; }
+  if (!title) { window.schoolToast('กรุณาระบุชื่อเรื่องครับ', 'err'); return; }
   var yr = getYear();
   var teacherRaw = document.getElementById('mTeacher').value.trim();
   var isAll = teacherRaw === 'ทุกคน' || teacherRaw === 'ทุกคนในโรงเรียน';
@@ -2329,13 +2327,8 @@ function esc(s) {
     .replace(/'/g, '&#39;');
 }
 
-// ─── PWA Service Worker ───────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function() {});
-  });
-}
 </script>
+<script src="../shared/register-sw.js?v=20261224"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 <script src="../shared/hoop-dropzone.js?v=20261222" defer></script>
 </body>

@@ -57,24 +57,24 @@ async function deleteYear(id, yearBe){
       await BudgetActions.manageYear('delete',yearBe,id);
       await loadYears();
       renderYearList();
-    }catch(e){ alert(e.message); }
+    }catch(e){ appNotify(e.message); }
     return;
   }
   if(!adminGuard()) return;
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่ลบปีงบประมาณได้'); return; }
+  if(!isAdminIdentity()){ appNotify('เฉพาะผู้ดูแลระบบเท่านั้นที่ลบปีงบประมาณได้'); return; }
   if(!confirm(`ลบปีงบประมาณ ${yearBe}?\n⚠️ ข้อมูลโครงการ พัสดุ และการเงินในปีนี้จะถูกลบทั้งหมด`)) return;
   try{
     await RPC('fn_delete_year', { p_id: id, ...currentAuthParams() });
     await loadYears();
     await loadAll();
     renderYearList();
-  }catch(e){ alert('ลบไม่ได้: '+e.message); }
+  }catch(e){ appNotify('ลบไม่ได้: '+e.message); }
 }
 async function addYear(){
   if(budgetModeEnabled()){
     if(!BudgetActions.canManageYears()) return;
     const year=Number(document.getElementById('newYear').value);
-    if(!Number.isInteger(year)||year<2560||year>2599){ alert('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }
+    if(!Number.isInteger(year)||year<2560||year>2599){ appNotify('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }
     try{
       const saved=await BudgetActions.manageYear('add',year);
       CY=saved.id;
@@ -85,15 +85,15 @@ async function addYear(){
       await loadAll();
       if(document.getElementById('page-finance')?.classList.contains('active')) await loadFinanceData();
       closeYearModal();
-    }catch(e){ alert(e.message); }
+    }catch(e){ appNotify(e.message); }
     return;
   }
   if(!adminGuard()) return;
   const y = parseInt(document.getElementById('newYear').value);
-  if(!y||y<2560||y>2599){ alert('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }
+  if(!y||y<2560||y>2599){ appNotify('กรุณาระบุปีงบประมาณ พ.ศ. (2560–2599)'); return; }
   const exists = YEARS.find(r=>r.year_be===y);
   if(exists){ CY=exists.id; CYbe=exists.year_be; renderYearSel(); await loadAll(); closeYearModal(); return; }
-  if(!isAdminIdentity()){ alert('เฉพาะผู้ดูแลระบบเท่านั้นที่เพิ่มปีงบประมาณได้'); return; }
+  if(!isAdminIdentity()){ appNotify('เฉพาะผู้ดูแลระบบเท่านั้นที่เพิ่มปีงบประมาณได้'); return; }
   const r = await RPC('fn_save_year', { ...currentAuthParams(), p_year_be: y });
   if(r){ CY=r.id; CYbe=r.year_be; }
   await loadYears();

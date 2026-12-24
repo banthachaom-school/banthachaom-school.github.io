@@ -2,7 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>ระบบดูแลช่วยเหลือนักเรียน — บ้านท่าชะอม</title>
 <link rel="icon" type="image/png" href="../assets/school-logo.png?v=20261218-2">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png?v=20261218-2">
@@ -112,7 +114,9 @@ body { background: transparent !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261223-v95">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -287,7 +291,7 @@ async function callCareRpc(fnName, params){
 
 async function loadStudents(){
   const { data, error } = await callCareRpc('care_get_students_auth', {});
-  if (error) { alert('โหลดข้อมูลไม่สำเร็จ: ' + error.message); return; }
+  if (error) { window.schoolToast('โหลดข้อมูลไม่สำเร็จ: ' + error.message, 'err'); return; }
   allStudents = data || [];
   renderStatsBar();
   renderList();
@@ -567,7 +571,7 @@ async function deleteStudent(){
     document.getElementById('profile-msg').innerHTML = '<div class="msg error">ลบไม่สำเร็จ: ' + esc(error.message) + '</div>';
     return;
   }
-  alert('ลบข้อมูลนักเรียนแล้ว');
+  window.schoolToast('ลบข้อมูลนักเรียนแล้ว', 'ok');
   goList();
 }
 
@@ -606,7 +610,7 @@ async function submitAddTemp(){
 
 async function doMergeTemp(){
   const realId = document.getElementById('merge-target').value;
-  if (!realId) { alert('กรุณาเลือกรายชื่อที่จะจับคู่ก่อน'); return; }
+  if (!realId) { window.schoolToast('กรุณาเลือกรายชื่อที่จะจับคู่ก่อน', 'err'); return; }
 
   // MAJOR FIX (scrutinize): เดิม confirm() เป็นข้อความทั่วไป ไม่โชว์ชื่อทั้ง 2 ฝั่งให้เทียบ
   // เสี่ยงเลือกผิดคนจาก dropdown 237 คน แล้วข้อมูลอ่อนไหวของเด็ก 2 คนปนกันแบบย้อนกลับยาก
@@ -618,7 +622,7 @@ async function doMergeTemp(){
   if (!confirm(confirmMsg)) return;
 
   const { error } = await callCareRpc('care_merge_temp_auth', { p_temp_id: currentId, p_real_id: realId });
-  if (error) { alert('จับคู่ไม่สำเร็จ: ' + error.message); return; }
+  if (error) { window.schoolToast('จับคู่ไม่สำเร็จ: ' + error.message, 'err'); return; }
   await loadStudents();
   openProfile(realId);
 }

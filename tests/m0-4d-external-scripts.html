@@ -40,7 +40,7 @@
 
     test('โหลด register-sw หลัง app', function(){
       var app = scriptSources.indexOf('./js/app.js');
-      var registerSw = scriptSources.indexOf('./js/register-sw.js');
+      var registerSw = scriptSources.indexOf('../shared/register-sw.js?v=20261224');
       assert(app>=0 && registerSw>app, 'ลำดับโหลด register-sw ไม่ถูกต้อง');
     });
 

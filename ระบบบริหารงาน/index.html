@@ -2,7 +2,7 @@
 <html lang="th" data-budget-api="enabled">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <!-- M0.4e: ใช้สคริปต์ same-origin เท่านั้น; หน้ายังมี inline style จึงยังไม่บังคับ style-src -->
 <meta http-equiv="Content-Security-Policy" content="script-src 'self'; script-src-attr 'none'; worker-src 'self'; object-src 'none'; base-uri 'self'">
 <title>ระบบการเงินและพัสดุ</title>
@@ -33,7 +33,9 @@ body:not(.is-admin) .admin-only { display: none !important; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261223-v95">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -48,7 +50,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="gate-center">
     <div class="gate-card lg-glass-strong">
       <div class="gate-hero">
-        <img class="gate-logo" src="./assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียนบ้านท่าชะอม" width="68" height="68">
+        <img class="gate-logo" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียนบ้านท่าชะอม" width="68" height="68">
         <img class="gate-mascot" src="../assets/mascot/chaom-wave.webp" alt="" width="72" height="72" decoding="async">
       </div>
       <div class="gate-body">
@@ -67,7 +69,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <div class="setup-screen" id="setupScreen" style="display:none">
   <div class="setup-box">
     <div class="setup-logo">
-      <img src="./assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน" style="height:52px;width:52px;padding:3px;object-fit:contain;border-radius:50%;background:#ffffff;border:1.5px solid rgba(201,168,76,0.48);box-shadow:0 2px 8px rgba(15,23,42,.10)">
+      <img class="brand-logo-circle" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน">
       <span style="font-size:16px;font-weight:700;letter-spacing:-.02em">ระบบการเงินและพัสดุ</span>
     </div>
     <h1>เชื่อมต่อ<br>Supabase</h1>
@@ -97,7 +99,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
   <div class="nav-outer">
     <div class="nav-pill">
       <div class="nav-brand" data-ui-click="goPage" data-ui-arg="dashboard">
-        <img src="./assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน" style="height:38px;width:38px;padding:2px;object-fit:contain;border-radius:50%;background:#ffffff;border:1.5px solid rgba(201,168,76,0.48);box-shadow:0 2px 6px rgba(15,23,42,.10)">
+        <img class="brand-logo-circle brand-logo-circle--sm" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน">
         <span class="nav-title">ระบบการเงินและพัสดุ</span>
       </div>
       <div class="nav-tabs">
@@ -1628,7 +1630,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/config.js?v=20261205-budget"></script>
 <script src="./js/budget-actions.js?v=20261211-val"></script>
 <script src="./js/state.js"></script>
-<script src="./js/helpers.js"></script>
+<script src="./js/helpers.js?v=20261224-toast"></script>
 <script src="./js/years.js?v=20261205-budget"></script>
 <script src="./js/budget-upgrades.js?v=20261212-proj-toggle"></script>
 <script src="./js/dashboard.js?v=20261212-proj-toggle"></script>
@@ -1650,7 +1652,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/chart-theme.js?v=20261223-v98"></script>
 <!-- PIVOT 2026-12-23 (v98): lazy-load vendor หนัก (~2.44 MB: xlsx, chart, docx, pdf-engine, docx-templates)
      ผ่าน js/lazy-vendor.js เฉพาะตอนกดใช้งานจริง — ลดเวลาโหลด/parse หน้าแรกลงมหาศาลโดยไม่กระทบข้อมูล -->
-<script src="./js/lazy-vendor.js?v=20261223-v98"></script>
+<script src="./js/lazy-vendor.js?v=20261224-toast"></script>
 <dialog id="budget-mfa-dialog" aria-labelledby="budget-mfa-title">
   <h2 id="budget-mfa-title">ยืนยันตัวตนผู้ดูแล</h2>
   <button id="budget-mfa-enroll" type="button" hidden>ตั้งค่าแอป Authenticator</button>
@@ -1670,7 +1672,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/init.js?v=20261212-proj-toggle"></script>
 <script src="./js/events.js?v=20261223-v98"></script>
 <script src="./js/app.js?v=20261205-budget"></script>
-<script src="./js/register-sw.js"></script>
+<script src="../shared/register-sw.js?v=20261224"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

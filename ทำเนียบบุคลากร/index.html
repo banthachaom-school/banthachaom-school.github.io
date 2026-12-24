@@ -2,7 +2,9 @@
 <html lang="th" data-portal-admin-api="enabled">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>จัดการทำเนียบบุคลากร — โรงเรียนบ้านท่าชะอม</title>
 <link rel="icon" type="image/png" href="../assets/school-logo.png?v=20261218-2">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png?v=20261218-2">
@@ -11,6 +13,9 @@
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#2f4a2a">
 <link rel="stylesheet" href="../shared/liquid-glass.css">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
 <script src="../js/theme-sync.js"></script>
 
 <style>
@@ -274,7 +279,7 @@ button {
     <div class="card" style="margin-top:16px;">
       <h2 style="font-size:16px; font-weight:700; margin-bottom:4px;">รายชื่อบุคลากรทั้งหมด</h2>
       <p id="staff-list-status" style="font-size:13px; color:var(--ink-muted); margin-bottom:8px;">กำลังโหลด...</p>
-      <input type="text" id="staff-admin-search" placeholder="🔍 ค้นหาชื่อ ตำแหน่ง กลุ่มสาระ หรือชั้นประจำ..." style="margin-bottom:10px;">
+      <input type="search" id="staff-admin-search" aria-label="ค้นหาบุคลากร" placeholder="🔍 ค้นหาชื่อ ตำแหน่ง กลุ่มสาระ หรือชั้นประจำ..." style="margin-bottom:10px;">
       <p id="staff-order-status" role="status"></p>
       <div id="staff-list-container"></div>
     </div>
@@ -601,7 +606,7 @@ function handleDeleteStaff(id) {
 
   saveGoogleDirectory('delete',id,person?.updated_at,null).then(function(res) {
     if (!res.success) {
-      alert('❌ ' + res.error);
+      window.schoolToast('❌ ' + res.error, 'err');
       return;
     }
     if (_editingId === id) resetFormToAddMode();

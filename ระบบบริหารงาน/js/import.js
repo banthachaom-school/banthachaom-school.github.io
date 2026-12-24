@@ -249,13 +249,13 @@ function _hasWithdrawalRows(rows){
 // ---------- ยืนยัน import ----------
 async function confirmImport(){
   if(!adminGuard()) return;
-  if(!canEditModule('procurement')){ alert('คุณไม่มีสิทธิ์นำเข้าข้อมูลพัสดุ'); return; }
-  if(!IMPORT_ROWS.length){ alert('ไม่มีข้อมูลที่จะนำเข้า'); return; }
+  if(!canEditModule('procurement')){ appNotify('คุณไม่มีสิทธิ์นำเข้าข้อมูลพัสดุ'); return; }
+  if(!IMPORT_ROWS.length){ appNotify('ไม่มีข้อมูลที่จะนำเข้า'); return; }
   const importYear=CY;
   const rows=IMPORT_ROWS.slice();
   if(_hasWithdrawalRows(rows)){
     document.getElementById('importStatus').textContent = 'ยกเลิกการนำเข้า: ใช้ไฟล์รายการรอเบิกเท่านั้น';
-    alert('ยังนำเข้าไม่ได้: พบรายการเบิกแล้วหรือเลขใบเบิก');
+    appNotify('ยังนำเข้าไม่ได้: พบรายการเบิกแล้วหรือเลขใบเบิก');
     return;
   }
 
@@ -264,14 +264,14 @@ async function confirmImport(){
   var unmatchedProjects = _getUnmatchedProjectRows(rows);
   if(unmatchedProjects.length){
     document.getElementById('importStatus').textContent = '❌ ยกเลิกการนำเข้า: ต้องระบุโครงการให้ครบทุกแถว';
-    alert('ยังนำเข้าไม่ได้: กรุณาระบุโครงการให้ครบทุกแถว');
+    appNotify('ยังนำเข้าไม่ได้: กรุณาระบุโครงการให้ครบทุกแถว');
     return;
   }
   const allowedProjects=new Set(PROJECTS.filter(project=>String(project.year_id)===String(importYear))
     .map(project=>String(project.id)));
   if(rows.some(row=>!allowedProjects.has(String(row.project_id)))){
     document.getElementById('importStatus').textContent='ยกเลิกการนำเข้า: พบโครงการต่างปีหรือถูกแก้ไข';
-    alert('พบโครงการที่ไม่อยู่ในปีงบประมาณที่เลือก กรุณาเปิดไฟล์เพื่อตรวจใหม่');
+    appNotify('พบโครงการที่ไม่อยู่ในปีงบประมาณที่เลือก กรุณาเปิดไฟล์เพื่อตรวจใหม่');
     return;
   }
 
@@ -421,11 +421,11 @@ function onExcelFileChange(input){
         _readExcelFile(file, status);
       }).catch(function(){
         status.textContent = '';
-        alert('โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่');
+        appNotify('โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าแล้วลองใหม่');
       });
       return;
     }
-    alert('ยังโหลด SheetJS ไม่สำเร็จ กรุณารีเฟรชหน้า');
+    appNotify('ยังโหลด SheetJS ไม่สำเร็จ กรุณารีเฟรชหน้า');
     return;
   }
   _readExcelFile(file, status);
@@ -547,10 +547,10 @@ function _renderExcelPreview(rows, sheetName){
 async function confirmExcelImport(){
   if(!adminGuard()) return;
   var matched = IMPORT_EXCEL_ROWS.filter(function(r){ return r.fund_id; });
-  if(!matched.length){ alert('ไม่มีรายการที่จับคู่หมวดเงินได้'); return; }
+  if(!matched.length){ appNotify('ไม่มีรายการที่จับคู่หมวดเงินได้'); return; }
 
   var date    = document.getElementById('importExcelDate').value;
-  if(!date){ alert('กรุณาระบุวันที่ยอดยกมา'); return; }
+  if(!date){ appNotify('กรุณาระบุวันที่ยอดยกมา'); return; }
 
   var btn    = document.getElementById('importExcelConfirmBtn');
   var status = document.getElementById('importExcelStatus');

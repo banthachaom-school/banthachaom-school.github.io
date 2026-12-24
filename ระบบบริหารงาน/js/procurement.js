@@ -290,7 +290,7 @@ async function deleteWithdrawTransaction(procId){
 // status toggle
 async function toggleStatus(id, current){
   if(!adminGuard()) return;
-  if(!canEditModule('procurement')){ alert('คุณไม่มีสิทธิ์แก้ไขหน้าพัสดุ'); return; }
+  if(!canEditModule('procurement')){ appNotify('คุณไม่มีสิทธิ์แก้ไขหน้าพัสดุ'); return; }
   const newStatus = current==='เบิกแล้ว'?'ยังไม่เบิก':'เบิกแล้ว';
   try{
     if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
@@ -298,7 +298,7 @@ async function toggleStatus(id, current){
       if(!item||item.withdraw_status!==current) throw new Error('กรุณาโหลดรายการพัสดุล่าสุด');
       if(current!=='เบิกแล้ว'){
         if(!item.project_id){
-          alert('รายการนี้ยังไม่ได้ผูกโครงการ กรุณาเลือกโครงการในฟอร์มแก้ไข บันทึก แล้วกดเบิกอีกครั้ง');
+          appNotify('รายการนี้ยังไม่ได้ผูกโครงการ กรุณาเลือกโครงการในฟอร์มแก้ไข บันทึก แล้วกดเบิกอีกครั้ง');
           editProc(item.id);
           document.getElementById('pProject').focus();
           return;
@@ -326,7 +326,7 @@ async function toggleStatus(id, current){
       const detailItems = PROC.filter(i=>i.project_id===ACTIVE_PROJ_ID);
       renderProjDetailItems(detailItems);
     }
-  }catch(e){ alert('อัปเดตไม่ได้: '+e.message); }
+  }catch(e){ appNotify('อัปเดตไม่ได้: '+e.message); }
 }
 
 // proc form
@@ -392,40 +392,40 @@ function editProc(id){
 async function saveProcItem(){
   if(procurementSaving) return;
   if(!adminGuard()) return;
-  if(!canEditModule('procurement')){ alert('คุณไม่มีสิทธิ์แก้ไขหน้าพัสดุ'); return; }
+  if(!canEditModule('procurement')){ appNotify('คุณไม่มีสิทธิ์แก้ไขหน้าพัสดุ'); return; }
   if(procurementFormYear===null || procurementFormYear!==CY){
-    alert('ปีงบประมาณเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่ก่อนบันทึก');
+    appNotify('ปีงบประมาณเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่ก่อนบันทึก');
     return;
   }
   const title=document.getElementById('pTitle').value.trim();
-  if(!title){alert('กรุณาระบุชื่อรายการ');return}
+  if(!title){appNotify('กรุณาระบุชื่อรายการ');return}
   const eid=document.getElementById('procEditId').value;
   const original=eid?PROC.find(item=>String(item.id)===eid&&String(item.year_id)===String(CY)):null;
-  if(eid&&!original){ alert('ไม่พบรายการในปีงบที่เลือก กรุณาโหลดข้อมูลแล้วเปิดฟอร์มใหม่'); return; }
+  if(eid&&!original){ appNotify('ไม่พบรายการในปีงบที่เลือก กรุณาโหลดข้อมูลแล้วเปิดฟอร์มใหม่'); return; }
   const paid=original?.withdraw_status==='เบิกแล้ว';
   const seqInput=document.getElementById('pSeq');
   const seq=paid?original.seq:Number(seqInput.value);
   if(!paid&&(!/^\d+$/.test(seqInput.value)||seq<1||seq>2147483647)){
-    alert('กรุณาระบุลำดับที่เป็นจำนวนเต็มบวก');
+    appNotify('กรุณาระบุลำดับที่เป็นจำนวนเต็มบวก');
     seqInput.focus();
     return;
   }
   // A paid historical record may have an old project or funding label absent from today's options.
   const projVal=paid?original.project_id:document.getElementById('pProject').value;
   if(!projVal&&!paid){
-    alert('กรุณาเลือกโครงการ/งาน/กิจกรรมก่อนบันทึก');
+    appNotify('กรุณาเลือกโครงการ/งาน/กิจกรรมก่อนบันทึก');
     document.getElementById('pProject').focus();
     return;
   }
   if(!paid && !PROJECTS.some(project=>String(project.id)===String(projVal) &&
       String(project.year_id)===String(procurementFormYear))){
-    alert('โครงการไม่อยู่ในปีงบประมาณของฟอร์ม กรุณาเลือกใหม่');
+    appNotify('โครงการไม่อยู่ในปีงบประมาณของฟอร์ม กรุณาเลือกใหม่');
     document.getElementById('pProject').focus();
     return;
   }
   const newStatus=document.getElementById('pStatus').value;
   if(original&&newStatus!==original.withdraw_status){
-    alert('การเปลี่ยนสถานะเบิกจ่ายต้องตรวจรายการการเงินที่เชื่อมไว้ กรุณาใช้ขั้นตอนเบิกจ่าย');
+    appNotify('การเปลี่ยนสถานะเบิกจ่ายต้องตรวจรายการการเงินที่เชื่อมไว้ กรุณาใช้ขั้นตอนเบิกจ่าย');
     return;
   }
   const typeVal=paid?original.type:document.getElementById('pType').value;
@@ -433,13 +433,13 @@ async function saveProcItem(){
   const amountText=amountInput.value;
   if(!paid&&(amountInput.validity?.badInput||
       (amountText!==''&&(!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(amountText)||Number(amountText)>=1e12)))){
-    alert('กรุณาระบุวงเงินตั้งแต่ 0 บาท ทศนิยมไม่เกิน 2 ตำแหน่ง และไม่เกิน 999,999,999,999.99 บาท');
+    appNotify('กรุณาระบุวงเงินตั้งแต่ 0 บาท ทศนิยมไม่เกิน 2 ตำแหน่ง และไม่เกิน 999,999,999,999.99 บาท');
     amountInput.focus();
     return;
   }
   const dateInput=document.getElementById('pDate');
   if(dateInput.validity?.badInput){
-    alert('กรุณาตรวจวันที่รายงานขอซื้อ/จ้าง');
+    appNotify('กรุณาตรวจวันที่รายงานขอซื้อ/จ้าง');
     dateInput.focus();
     return;
   }
@@ -447,7 +447,7 @@ async function saveProcItem(){
   // ยืนยัน) — ถ้าซ้ำกันภายใน type+ปีเดียวกัน จะได้เอกสารราชการ 2 ชุดเลขที่เดียวกัน ต้องกันตั้งแต่ตรงนี้
   // ก่อนเขียน DB ไม่ใช่ปล่อยไปเจอตอนพิมพ์เอกสารทีหลัง
   const dupe = PROC.find(function(i){ return i.type===typeVal && i.seq===seq && String(i.id)!==String(eid); });
-  if(dupe){ alert('ลำดับที่ '+seq+' ('+typeVal+') ถูกใช้ไปแล้วกับรายการ "'+dupe.title+'" — เลขนี้จะกลายเป็นเลขที่เอกสารราชการ กรุณาระบุลำดับที่อื่น'); return; }
+  if(dupe){ appNotify('ลำดับที่ '+seq+' ('+typeVal+') ถูกใช้ไปแล้วกับรายการ "'+dupe.title+'" — เลขนี้จะกลายเป็นเลขที่เอกสารราชการ กรุณาระบุลำดับที่อื่น'); return; }
   const body={
     year_id:procurementFormYear, seq, type:typeVal, title,
     project_id:projVal,
@@ -520,15 +520,15 @@ async function saveProcItem(){
     // (เช็คจาก PROC ใน memory) พลาดเพราะ race condition — 2 คนกรอกพร้อมกันเห็น PROC คนละ snapshot
     // ผ่าน guard ได้ทั้งคู่ ต้องดัก error จาก DB ตรงนี้ด้วย ไม่ใช่โชว์ raw Postgres error ให้ผู้ใช้งง
     if(String(e.message||'').indexOf('procurement_items_year_type_seq_uniq') >= 0){
-      alert('ลำดับที่ '+seq+' ('+typeVal+') ถูกใช้ไปแล้ว (มีคนบันทึกลำดับที่นี้ไปพร้อมกัน) กรุณาเปิดฟอร์มใหม่แล้วระบุลำดับที่อื่น');
+      appNotify('ลำดับที่ '+seq+' ('+typeVal+') ถูกใช้ไปแล้ว (มีคนบันทึกลำดับที่นี้ไปพร้อมกัน) กรุณาเปิดฟอร์มใหม่แล้วระบุลำดับที่อื่น');
     } else if(String(e.message||'').includes('procurement_items_project_id_fkey')){
-      alert('โครงการไม่อยู่ในปีงบประมาณของรายการ กรุณาโหลดข้อมูลและเลือกใหม่');
+      appNotify('โครงการไม่อยู่ในปีงบประมาณของรายการ กรุณาโหลดข้อมูลและเลือกใหม่');
     } else if(String(e.message||'').includes('procurement_state_changed')){
-      alert('สถานะการเบิกหรือปีงบประมาณเปลี่ยนแล้ว กรุณาโหลดข้อมูลและเปิดรายการใหม่ก่อนแก้ไข');
+      appNotify('สถานะการเบิกหรือปีงบประมาณเปลี่ยนแล้ว กรุณาโหลดข้อมูลและเปิดรายการใหม่ก่อนแก้ไข');
     } else if(String(e.message||'').includes('procurement_item_not_found')){
-      alert('ไม่พบรายการพัสดุนี้แล้ว กรุณาโหลดข้อมูลใหม่');
+      appNotify('ไม่พบรายการพัสดุนี้แล้ว กรุณาโหลดข้อมูลใหม่');
     } else {
-      alert('บันทึกไม่ได้: '+(typeof friendlyBudgetError==='function'?friendlyBudgetError(e):e.message));
+      appNotify('บันทึกไม่ได้: '+(typeof friendlyBudgetError==='function'?friendlyBudgetError(e):e.message));
     }
   }finally{
     procurementSaving = false;

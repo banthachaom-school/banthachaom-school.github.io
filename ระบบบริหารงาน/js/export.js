@@ -40,7 +40,7 @@ function downloadCSV(filename, rows){
 // ---------- EXPORT พัสดุ ----------
 function exportProcCSV(){
   var rows = getFilteredProc(); // ส่งออกเฉพาะรายการที่กรองอยู่
-  if(!rows.length){ alert('ไม่มีข้อมูลพัสดุที่จะส่งออก'); return; }
+  if(!rows.length){ appNotify('ไม่มีข้อมูลพัสดุที่จะส่งออก'); return; }
 
   var header = ['ลำดับ','ประเภท','รายการ','โครงการ','ผู้รับผิดชอบ','วันที่รายงาน','วงเงิน (บาท)','สถานะ','เลขใบเบิก','หมายเหตุ'];
   var data = rows.map(function(i){
@@ -65,7 +65,7 @@ function exportProcCSV(){
 // ---------- EXPORT รายการรับ-จ่าย ----------
 function exportFinanceCSV(){
   var list = FINANCE_TRANSACTIONS;
-  if(!list.length){ alert('ไม่มีรายการรับ-จ่ายที่จะส่งออก'); return; }
+  if(!list.length){ appNotify('ไม่มีรายการรับ-จ่ายที่จะส่งออก'); return; }
 
   var header = ['วันที่','ประเภท','หมวดเงิน','รายละเอียด','เลขเอกสาร','ที่เก็บเงิน','จำนวนเงิน (บาท)','โครงการ','หมายเหตุ'];
   var data = list.map(function(i){
@@ -88,7 +88,7 @@ function exportFinanceCSV(){
 
 // ---------- EXPORT เงินคงเหลือ (pivot) ----------
 function exportBalanceCSV(){
-  if(!FINANCE_BALANCES.length){ alert('ไม่มีข้อมูลเงินคงเหลือที่จะส่งออก'); return; }
+  if(!FINANCE_BALANCES.length){ appNotify('ไม่มีข้อมูลเงินคงเหลือที่จะส่งออก'); return; }
 
   var COLS = ['เงินสด','เงินฝากธนาคาร','เงินฝากส่วนราชการผู้เบิก'];
 

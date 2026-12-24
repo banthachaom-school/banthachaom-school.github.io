@@ -321,29 +321,29 @@ function editProj(id){
 async function saveProjItem(){
   if(budgetModeEnabled()){
     const context=projectFormContext;
-    if(!context||context.year!==CY){ alert('ปีงบประมาณเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่'); return; }
+    if(!context||context.year!==CY){ appNotify('ปีงบประมาณเปลี่ยนแล้ว กรุณาเปิดฟอร์มใหม่'); return; }
     const name=document.getElementById('projName').value.trim();
     const amount=Number(document.getElementById('projBudget').value);
-    if(!name){ alert('กรุณาระบุชื่อโครงการ'); return; }
-    if(!Number.isFinite(amount)||amount<0){ alert('กรุณาระบุงบประมาณที่ถูกต้อง'); return; }
+    if(!name){ appNotify('กรุณาระบุชื่อโครงการ'); return; }
+    if(!Number.isFinite(amount)||amount<0){ appNotify('กรุณาระบุงบประมาณที่ถูกต้อง'); return; }
     try{
       await BudgetActions.manageProject(context.project?'edit':'create',context.year,context.project,name,amount);
-    }catch(e){ alert('บันทึกไม่ได้: '+e.message); return; }
+    }catch(e){ appNotify('บันทึกไม่ได้: '+e.message); return; }
     closeProjForm();
     try{
       await BudgetActions.loadCapabilities();
       checkAdminSession();
       await loadAll();
-    }catch(e){ alert('บันทึกโครงการแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้: '+e.message); }
+    }catch(e){ appNotify('บันทึกโครงการแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้: '+e.message); }
     return;
   }
   if(!adminGuard()) return;
   const name=document.getElementById('projName').value.trim();
-  if(!name){alert('กรุณาระบุชื่อโครงการ');return}
+  if(!name){appNotify('กรุณาระบุชื่อโครงการ');return}
   const eid=document.getElementById('projEditId').value;
   if(eid){
     const existing = PROJECTS.find(x=>x.id===eid);
-    if(existing && !canEdit(existing.teacher_name)){ alert('คุณไม่มีสิทธิ์แก้ไขโครงการนี้'); return; }
+    if(existing && !canEdit(existing.teacher_name)){ appNotify('คุณไม่มีสิทธิ์แก้ไขโครงการนี้'); return; }
   }
   const teacherName = document.getElementById('projTeacher').value.trim();
   const budgetAmount = parseFloat(document.getElementById('projBudget').value)||0;
@@ -354,7 +354,7 @@ async function saveProjItem(){
       p_year_id: CY, p_name: name, p_teacher_name: teacherName, p_budget_amount: budgetAmount
     });
     await loadAll(); closeProjForm();
-  }catch(e){ hide('loadingOverlay'); alert('บันทึกไม่ได้: '+e.message); }
+  }catch(e){ hide('loadingOverlay'); appNotify('บันทึกไม่ได้: '+e.message); }
 }
 
 const projectOwnersOpen=document.getElementById('project-owners-open');

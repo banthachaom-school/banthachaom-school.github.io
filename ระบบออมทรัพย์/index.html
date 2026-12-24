@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ระบบออมทรัพย์นักเรียนโรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f4a2a">
@@ -355,6 +355,9 @@ body { background: transparent !important; background-image: none !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -363,7 +366,7 @@ body { background: transparent !important; background-image: none !important; }
 
 <!-- MANUAL MODAL -->
 <div class="mo-manual" id="mo-manual">
-  <button class="mo-manual-close" onclick="closeManual()">✕ ปิด</button>
+  <button class="mo-manual-close" onclick="closeManual()" aria-label="ปิดคู่มือ">✕ ปิด</button>
   <div class="mo-manual-body">
 <!-- ====== COVER ====== -->
 <div class="cover">
@@ -998,7 +1001,7 @@ body { background: transparent !important; background-image: none !important; }
     </div>
     <!-- ช่องค้นหา -->
     <div style="position:relative;margin-bottom:10px">
-      <input id="stu-search" type="text" placeholder="🔍 ค้นหาชื่อ หรือเลขที่นักเรียน..."
+      <input id="stu-search" type="search" aria-label="ค้นหาชื่อหรือเลขที่นักเรียน" placeholder="🔍 ค้นหาชื่อ หรือเลขที่นักเรียน..."
         oninput="filterStus(this.value)"
         style="width:100%;padding:10px 14px;border-radius:var(--br);border:1.5px solid var(--gl);font-size:14px;font-family:'Sarabun',sans-serif;outline:none;background:var(--white);transition:border-color 0.2s;letter-spacing:-0.01em">
     </div>
@@ -1301,11 +1304,9 @@ function fmt(n) { return Number(n||0).toLocaleString('th-TH', {minimumFractionDi
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function hide(id) { var e=document.getElementById(id); if(e) e.style.display='none'; }
 function toast(msg,type) {
-  var t=document.createElement('div');
-  t.className='toast'+(type?' '+type:'');
-  t.textContent=msg;
-  document.getElementById('tw').appendChild(t);
-  setTimeout(function(){t.remove();},3500);
+  if (typeof window.schoolToast === 'function') {
+    window.schoolToast(msg, type === 'err' ? 'err' : (type === 'ok' ? 'ok' : ''), 3500);
+  }
 }
 
 // ===== API LOADING BAR =====
@@ -2214,7 +2215,7 @@ function renderBulk() {
         '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',10)">+10</button>'+
         '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',20)">+20</button>'+
         '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',50)">+50</button>'+
-        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',0)" title="ล้างช่อง">✕</button>'+
+        '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',0)" title="ล้างช่อง" aria-label="ล้างจำนวนเงิน">✕</button>'+
       '</div></td></tr>';
   }).join('');
 }
@@ -3406,15 +3407,8 @@ function showErr(id,msg) {var e=document.getElementById(id+'-err');e.textContent
   });
 })();
 
-// ─── PWA Service Worker ───────────────────────────────────────────
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('../sw.js', { scope: '../' })
-      .catch(function(){});
-  });
-}
-
 </script>
+<script src="../shared/register-sw.js?v=20261224"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

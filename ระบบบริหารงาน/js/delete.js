@@ -25,7 +25,7 @@ async function confirmDel(){
   show('loadingOverlay','flex');
   try{
     if(type==='proc'){
-      if(!canEditModule('procurement')){ hide('loadingOverlay'); alert('คุณไม่มีสิทธิ์ลบรายการพัสดุนี้'); closeConfirm(); return; }
+      if(!canEditModule('procurement')){ hide('loadingOverlay'); appNotify('คุณไม่มีสิทธิ์ลบรายการพัสดุนี้'); closeConfirm(); return; }
       if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
         const item=deletion.procurement;
         if(!item) throw new Error('ไม่พบพัสดุในปีงบที่เลือก กรุณาโหลดข้อมูลใหม่');
@@ -45,13 +45,13 @@ async function confirmDel(){
         checkAdminSession();
       }else{
         const proj = PROJECTS.find(function(x){ return x.id===id; });
-        if(proj && !canEdit(proj.teacher_name)){ hide('loadingOverlay'); alert('คุณไม่มีสิทธิ์ลบโครงการนี้'); closeConfirm(); return; }
+        if(proj && !canEdit(proj.teacher_name)){ hide('loadingOverlay'); appNotify('คุณไม่มีสิทธิ์ลบโครงการนี้'); closeConfirm(); return; }
         await RPC('fn_delete_project', { p_id: id, ...currentAuthParams() });
       }
       FINANCE_LOADED=false;
     }
     else if(type==='finance_transaction'){
-      if(!canEditModule('finance')){ hide('loadingOverlay'); alert('คุณไม่มีสิทธิ์ลบรายการการเงินนี้'); closeConfirm(); return; }
+      if(!canEditModule('finance')){ hide('loadingOverlay'); appNotify('คุณไม่มีสิทธิ์ลบรายการการเงินนี้'); closeConfirm(); return; }
       if(typeof BudgetActions!=='undefined'&&BudgetActions.enabled()){
         if(!deletion.expense) throw new Error('ไม่พบรายการจากหน้าที่เปิด กรุณาโหลดข้อมูลใหม่');
         if(deletion.expense.procurement_id){
@@ -77,7 +77,7 @@ async function confirmDel(){
       FINANCE_LOADED=false;
     }
     else if(type==='external_transaction'){
-      if(!canEditModule('finance')){ hide('loadingOverlay'); alert('คุณไม่มีสิทธิ์ลบรายการเงินนอกนี้'); closeConfirm(); return; }
+      if(!canEditModule('finance')){ hide('loadingOverlay'); appNotify('คุณไม่มีสิทธิ์ลบรายการเงินนอกนี้'); closeConfirm(); return; }
       if(budgetModeEnabled()){
         const item=deletion.external;
         if(!item)throw new Error('ไม่พบรายการจากหน้าที่เปิด กรุณาโหลดล่าสุด');
@@ -96,5 +96,5 @@ async function confirmDel(){
       await loadAll();
     }
     closeConfirm();
-  }catch(e){ hide('loadingOverlay'); alert((projectDeleted?'ลบโครงการแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้: ':'ลบไม่ได้: ')+e.message); }
+  }catch(e){ hide('loadingOverlay'); appNotify((projectDeleted?'ลบโครงการแล้ว แต่โหลดข้อมูลล่าสุดไม่ได้: ':'ลบไม่ได้: ')+e.message); }
 }

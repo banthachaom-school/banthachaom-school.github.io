@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>ระบบเก็บค่ารถ — โรงเรียนบ้านท่าชะอม</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#2f4a2a">
@@ -351,6 +351,11 @@ body { background: transparent !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/toast.css?v=20261224">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<script src="../shared/toast.js?v=20261224"></script>
+<script src="../shared/dialog.js?v=20261224"></script>
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -610,13 +615,10 @@ function api(action, params){
   return req.catch(function(error){ return { ok: false, error: (error && error.message) || 'ไม่สามารถเชื่อมต่อได้', authRequired: !!(error && error.code === 'AUTH_REQUIRED') }; });
 }
 
-var _toastTimer = null;
 function toast(msg, isErr){
-  var t = document.getElementById('toast');
-  t.textContent = msg;
-  t.className = 'toast show' + (isErr ? ' err' : '');
-  clearTimeout(_toastTimer);
-  _toastTimer = setTimeout(function(){ t.className = 'toast'; }, 2400);
+  if (typeof window.schoolToast === 'function') {
+    window.schoolToast(msg, isErr ? 'err' : '', 2400);
+  }
 }
 
 function ctx(){
@@ -708,16 +710,29 @@ function onYearChange(){
   var sy = document.getElementById('selYear');
   if(sy.value === '__add__'){
     var cur = Number((STATE.cfg && STATE.cfg.currentYear) || clientThaiYear());
-    var inp = prompt('ใส่ปีการศึกษา (พ.ศ.) เช่น ' + (cur + 1));
-    var y = parseInt(inp, 10);
-    if(y && y > 2500 && y < 3000){
-      var extra = []; try { extra = JSON.parse(localStorage.getItem('cf_years') || '[]'); } catch(e){}
-      if(extra.indexOf(y) < 0){ extra.push(y); try { localStorage.setItem('cf_years', JSON.stringify(extra)); } catch(e){} }
-      buildYears(y); sy.value = String(y);
-    } else {
-      sy.value = String(cur);
-      if(inp !== null) toast('ปีการศึกษาไม่ถูกต้อง', true);
-    }
+    var ask = (typeof window.schoolPrompt === 'function')
+      ? window.schoolPrompt({
+          title: 'เพิ่มปีการศึกษา (พ.ศ.)',
+          message: 'ระบุปีการศึกษาเป็นตัวเลข 4 หลัก เช่น ' + (cur + 1),
+          inputMode: 'numeric',
+          placeholder: String(cur + 1),
+          confirmText: 'เพิ่มปี',
+          inputLabel: 'ปีการศึกษา พ.ศ.'
+        })
+      : Promise.resolve(null);
+    ask.then(function(inp){
+      var y = parseInt(inp, 10);
+      if(y && y > 2500 && y < 3000){
+        var extra = []; try { extra = JSON.parse(localStorage.getItem('cf_years') || '[]'); } catch(e){}
+        if(extra.indexOf(y) < 0){ extra.push(y); try { localStorage.setItem('cf_years', JSON.stringify(extra)); } catch(e){} }
+        buildYears(y); sy.value = String(y);
+        reloadActive();
+      } else {
+        sy.value = String(cur);
+        if(inp !== null) toast('ปีการศึกษาไม่ถูกต้อง (ต้องเป็น พ.ศ. 2501–2999)', true);
+      }
+    });
+    return;
   }
   reloadActive();
 }
@@ -1854,13 +1869,9 @@ if(USE_GATEWAY){
   bootstrap();
 }
 
-if('serviceWorker' in navigator){
-  window.addEventListener('load', function(){
-    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(function(){});
-  });
-}
 })();
 </script>
+<script src="../shared/register-sw.js?v=20261224"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>
