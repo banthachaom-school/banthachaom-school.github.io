@@ -1023,7 +1023,19 @@
       return true;
     },
     promoteLocal: function (fromYear, toYear) {
-      var nextMap = { 'อ.1':'อ.2','อ.2':'อ.3','อ.3':'ป.1','ป.1':'ป.2','ป.2':'ป.3','ป.3':'ป.4','ป.4':'ป.5','ป.5':'ป.6','ป.6':'GRADUATED' };
+      // รองรับทั้งห้องปกติ (อ.1–อ.3, ป.1–ป.6) และห้องทับ (/1, /2) ในโหมด Local ให้ตรงกับพรีวิว
+      function computeNextRoom(room) {
+        var r = String(room || '').trim();
+        var m = r.match(/^(อ|ป)\.(\d+)(\/\d+)?$/);
+        if (!m) return null;
+        var lv = m[1], n = Number(m[2]), sec = m[3] || '';
+        if (lv === 'อ' && (n < 1 || n > 3)) return null;
+        if (lv === 'ป' && (n < 1 || n > 6)) return null;
+        if (lv === 'อ' && n === 3) return 'ป.1' + sec;
+        if (lv === 'อ') return 'อ.' + (n + 1) + sec;
+        if (lv === 'ป' && n === 6) return 'GRADUATED';
+        return 'ป.' + (n + 1) + sec;
+      }
       var promoted = 0, graduated = 0;
       var existingTo = {};
       (state.students || []).forEach(function (s) {
@@ -1032,7 +1044,7 @@
       var toAdd = [];
       (state.students || []).forEach(function (s) {
         if (String(s.academic_year || fromYear) !== String(fromYear) || s.status !== 'active') return;
-        var nx = nextMap[String(s.classroom || '').trim()];
+        var nx = computeNextRoom(s.classroom);
         if (nx === 'GRADUATED') {
           s.status = 'graduated';
           graduated++;

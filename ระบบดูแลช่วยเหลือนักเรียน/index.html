@@ -651,10 +651,14 @@ function csvSafeCell(val) {
 }
 
 function exportCareSummaryCsv() {
-  const list = allStudents.filter(matchesStatFilter).slice().sort((a, b) => {
-    const gc = gradeNaturalSort(a.grade || '', b.grade || '');
-    return gc !== 0 ? gc : rollNoSort(a, b);
-  });
+  const q = (document.getElementById('search-box')?.value || '').trim().toLowerCase();
+  const list = allStudents
+    .filter(s => matchesStatFilter(s) && (!q || (s.name || '').toLowerCase().includes(q)))
+    .slice()
+    .sort((a, b) => {
+      const gc = gradeNaturalSort(a.grade || '', b.grade || '');
+      return gc !== 0 ? gc : rollNoSort(a, b);
+    });
   if (!list.length) {
     if (typeof window.schoolToast === 'function') window.schoolToast('ไม่มีข้อมูลสำหรับส่งออก', 'err');
     return;
@@ -738,8 +742,8 @@ async function triggerSync(){
 })();
 </script>
 <script src="../shared/time-phase.js?v=20261209"></script>
-<script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/quick-switcher.js?v=20261228-fix1" defer></script>
 <script src="../shared/dialog.js?v=20261224" defer></script>
-<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>
 </html>

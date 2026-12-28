@@ -75,19 +75,18 @@
     if (el) el.hidden = true;
   }
 
-  function nextClassroomLabel(room) {
+  // ตรวจผลลัพธ์การเลื่อนชั้นให้ตรงกับ engine ที่ใช้งานจริง (RPC ออนไลน์รับเฉพาะ อ.1–อ.3, ป.1–ป.6 ไม่มีเลขทับ)
+  function classifyPromotionRoom(room, backendStrict) {
     var r = String(room || '').trim();
-    var m = r.match(/^(อ|ป)\.(\d+)(\/\d+)?$/);
-    if (!m) return r + ' (ตรวจสอบ)';
-    var lv = m[1], n = Number(m[2]), sec = m[3] || '';
-    if (lv === 'อ' && n >= 3) return 'ป.1' + sec;
-    if (lv === 'อ') return 'อ.' + (n + 1) + sec;
-    if (lv === 'ป' && n >= 6) return 'จบการศึกษา';
-    return 'ป.' + (n + 1) + sec;
-  }
-
-  function isGraduatingRoom(room) {
-    return /^ป\.6(\/|$)/.test(String(room || '').trim());
+    var m = backendStrict ? r.match(/^(อ|ป)\.(\d+)$/) : r.match(/^(อ|ป)\.(\d+)(\/\d+)?$/);
+    if (!m) return { kind: 'skip', label: 'ข้าม (ต้องเป็น อ.1–อ.3 หรือ ป.1–ป.6)' };
+    var lv = m[1], n = Number(m[2]), sec = (!backendStrict && m[3]) ? m[3] : '';
+    if ((lv === 'อ' && (n < 1 || n > 3)) || (lv === 'ป' && (n < 1 || n > 6))) {
+      return { kind: 'skip', label: 'ข้าม (ชั้นนอกเกณฑ์)' };
+    }
+    if (lv === 'ป' && n === 6) return { kind: 'graduate', label: 'จบการศึกษา' };
+    if (lv === 'อ' && n === 3) return { kind: 'promote', label: 'ป.1' + sec };
+    return { kind: 'promote', label: lv + '.' + (n + 1) + sec };
   }
 
   function openPromoteModal() {
@@ -95,6 +94,8 @@
     var yrSel = global.document.getElementById('reg-year');
     var snap = global.AcademicAppBridge ? global.AcademicAppBridge.getSnapshot() : null;
     if (!modal || !snap) return;
+    var ab = global.AcademicBackend;
+    var backendStrict = !!(ab && typeof ab.isBackendEnabled === 'function' && ab.isBackendEnabled());
     var fromYear = String((yrSel && yrSel.value) || snap.academicYear || '2569');
     var toYear = String(Number(fromYear) + 1);
     var allStu = snap.students || [];
@@ -104,27 +105,36 @@
     var existingTarget = allStu.filter(function (s) {
       return String(s.academic_year || '') === toYear;
     }).length;
-    var p6 = active.filter(function (s) { return isGraduatingRoom(s.classroom); }).length;
-    var moveUp = active.length - p6;
-
-    // สร้างสรุปจำนวนแยกตามชั้นเรียนก่อนยืนยัน
+    var moveUp = 0, p6 = 0, skipped = 0;
     var byRoom = Object.create(null);
     active.forEach(function (s) {
       var r = String(s.classroom || 'ไม่ระบุ').trim();
       byRoom[r] = (byRoom[r] || 0) + 1;
+      var info = classifyPromotionRoom(r, backendStrict);
+      if (info.kind === 'graduate') p6++;
+      else if (info.kind === 'promote') moveUp++;
+      else skipped++;
     });
+
     var roomLines = Object.keys(byRoom).sort(function (a, b) {
       return a.localeCompare(b, 'th', { numeric: true });
     }).map(function (r) {
-      return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;background:rgba(94,140,58,0.12);font-size:12.5px;">' +
-        esc(r) + ' → ' + esc(nextClassroomLabel(r)) + ' (' + byRoom[r] + ')</span>';
+      var info = classifyPromotionRoom(r, backendStrict);
+      var bg = info.kind === 'skip' ? 'rgba(200,100,59,0.16)' : 'rgba(94,140,58,0.12)';
+      return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;background:' + bg + ';font-size:12.5px;">' +
+        esc(r) + ' → ' + esc(info.label) + ' (' + byRoom[r] + ')</span>';
     }).join('');
 
     var warnHtml = '';
     if (!active.length) {
       warnHtml = '<div style="margin-top:8px;color:#b44123;font-weight:600;">⚠️ ไม่พบนักเรียนสถานะกำลังศึกษาในปีการศึกษา ' + esc(fromYear) + '</div>';
-    } else if (existingTarget > 0) {
-      warnHtml = '<div style="margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(227,178,60,0.2);color:#7c5206;font-weight:600;">⚠️ ปีการศึกษา ' + esc(toYear) + ' มีข้อมูลอยู่แล้ว ' + existingTarget + ' คน — ตรวจสอบก่อนเลื่อนชั้นเพื่อป้องกันข้อมูลซ้ำ</div>';
+    } else {
+      if (skipped > 0) {
+        warnHtml += '<div style="margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(200,100,59,0.15);color:#9c3519;font-weight:600;">⚠️ มีนักเรียน ' + skipped + ' คนที่ชื่อห้องไม่ตรงรูปแบบ (เช่น มี /ทับ) จะถูกข้าม — กรุณาแก้ชื่อห้องเป็น อ.1–อ.3 หรือ ป.1–ป.6 ก่อนเลื่อนชั้น</div>';
+      }
+      if (existingTarget > 0) {
+        warnHtml += '<div style="margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(227,178,60,0.2);color:#7c5206;font-weight:600;">⚠️ ปีการศึกษา ' + esc(toYear) + ' มีข้อมูลอยู่แล้ว ' + existingTarget + ' คน — ตรวจสอบก่อนเลื่อนชั้นเพื่อป้องกันข้อมูลซ้ำ</div>';
+      }
     }
 
     global.document.getElementById('promote-from-year').value = fromYear;
@@ -136,7 +146,7 @@
       (roomLines ? '<div style="margin-top:8px;">' + roomLines + '</div>' : '') +
       warnHtml;
     var confirmBtn = global.document.getElementById('btn-confirm-promote');
-    if (confirmBtn) confirmBtn.disabled = !active.length;
+    if (confirmBtn) confirmBtn.disabled = (moveUp + p6) === 0;
     var err = global.document.getElementById('promote-err');
     if (err) err.textContent = '';
     modal.hidden = false;

@@ -367,6 +367,17 @@
     } else if (ev.key === 'Escape' && backdrop && !backdrop.hidden) {
       ev.preventDefault();
       close();
+    } else if (ev.key === 'Tab' && backdrop && !backdrop.hidden) {
+      var focusables = dialog.querySelectorAll('input, button, a[href]');
+      if (!focusables.length) return;
+      var first = focusables[0], last = focusables[focusables.length - 1];
+      if (ev.shiftKey && document.activeElement === first) {
+        ev.preventDefault();
+        last.focus();
+      } else if (!ev.shiftKey && document.activeElement === last) {
+        ev.preventDefault();
+        first.focus();
+      }
     }
   });
 

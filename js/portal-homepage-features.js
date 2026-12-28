@@ -458,6 +458,11 @@
         chk.checked = true;
       }
     } catch (_) {}
+    chk.addEventListener('change', function() {
+      if (!chk.checked) {
+        try { localStorage.removeItem(SAVED_CODE_KEY); } catch (_) {}
+      }
+    });
   }
 
   async function handleParentSavingsSubmit(e) {
@@ -550,11 +555,14 @@
       var copyBtn = global.document.getElementById('hp-copy-savings-btn');
       if (copyBtn) {
         copyBtn.addEventListener('click', function() {
+          function markCopied(ok) {
+            copyBtn.textContent = ok ? '✅ คัดลอกแล้ว' : '⚠️ คัดลอกไม่สำเร็จ';
+            setTimeout(function() { copyBtn.textContent = '📋 คัดลอกยอด'; }, 1800);
+          }
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(copyMsg).then(function() {
-              copyBtn.textContent = '✅ คัดลอกแล้ว';
-              setTimeout(function() { copyBtn.textContent = '📋 คัดลอกยอด'; }, 1800);
-            }).catch(function() {});
+            navigator.clipboard.writeText(copyMsg).then(function() { markCopied(true); }).catch(function() { markCopied(false); });
+          } else {
+            markCopied(false);
           }
         });
       }

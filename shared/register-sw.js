@@ -26,40 +26,4 @@
   } else {
     window.addEventListener('load', register, { once: true });
   }
-
-  // Smart hover/touch prefetch สำหรับลิงก์ภายในเว็บ (เคารพ Data Saver และไม่ prefetch หน้า auth)
-  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
-  var prefetched = Object.create(null);
-
-  function shouldPrefetch(a) {
-    if (!a || !a.getAttribute) return null;
-    var raw = a.getAttribute('href') || '';
-    if (!raw || raw[0] === '#' || /^(javascript|mailto|tel):/i.test(raw)) return null;
-    if (a.target && a.target !== '_self') return null;
-    if (a.hasAttribute('download')) return null;
-    var url;
-    try { url = new URL(raw, location.href); } catch (e) { return null; }
-    if (url.origin !== location.origin) return null;
-    if (url.pathname === location.pathname && url.search === location.search) return null;
-    if (/auth-callback\.html$/i.test(url.pathname)) return null;
-    if (!/\/$|\.html$/i.test(url.pathname)) return null;
-    if (prefetched[url.href]) return null;
-    return url.href;
-  }
-
-  function warmLink(ev) {
-    var a = ev.target && ev.target.closest ? ev.target.closest('a[href]') : null;
-    var href = shouldPrefetch(a);
-    if (!href) return;
-    prefetched[href] = true;
-    var link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.as = 'document';
-    link.href = href;
-    document.head.appendChild(link);
-  }
-
-  document.addEventListener('pointerenter', warmLink, { capture: true, passive: true });
-  document.addEventListener('touchstart', warmLink, { capture: true, passive: true });
 })();

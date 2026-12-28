@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v114-smoke-9of9'; // Topic 5: 9-page smoke suite + dialog.js on portal home
+const CACHE_NAME = 'banthacha-om-v115-scrutinize-fixes'; // Topic 5: 9-page smoke suite + dialog.js on portal home
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
@@ -11,17 +11,17 @@ const PRE_CACHE = [
   './shared/icons.svg',
   './shared/hoop-dropzone.js',
   './shared/time-phase.js',
-  './shared/register-sw.js?v=20261228-p1',
+  './shared/register-sw.js?v=20261228-fix1',
   './shared/toast.css?v=20261224',
   './shared/toast.js?v=20261224',
   './shared/dialog.css?v=20261224',
   './shared/dialog.js?v=20261224',
   './shared/quick-switcher.css?v=20261228-p2',
-  './shared/quick-switcher.js?v=20261228-p2',
+  './shared/quick-switcher.js?v=20261228-fix1',
   './shared/ux-guard.css?v=20261228-p3',
-  './shared/ux-guard.js?v=20261228-p3',
+  './shared/ux-guard.js?v=20261228-fix1',
   './shared/morning-briefing.css?v=20261228-t1',
-  './shared/morning-briefing.js?v=20261228-t1',
+  './shared/morning-briefing.js?v=20261228-fix1',
   './shared/chaom-garden.js',
   './js/theme-sync.js',
   './assets/school-logo.png',
@@ -109,9 +109,9 @@ self.addEventListener('fetch', e => {
     e.respondWith(
       caches.open(FONT_CACHE_NAME).then(cache =>
         cache.match(e.request).then(cached => cached || fetch(e.request).then(res => {
-          if (res && (res.status === 200 || res.type === 'opaque')) cache.put(e.request, res.clone());
+          if (res && res.status === 200) cache.put(e.request, res.clone());
           return res;
-        }))
+        }).catch(() => Response.error()))
       )
     );
     return;

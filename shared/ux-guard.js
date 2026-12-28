@@ -70,11 +70,16 @@
         else localStorage.removeItem(DRAFT_KEY);
       } catch (e) {}
     }
-    function clearDraft() {
-      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
-    }
-
     var saveTimer = null;
+    function clearDraft() {
+      clearTimeout(saveTimer);
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      var activeBar = document.querySelector('.btc-draft-bar');
+      if (activeBar) activeBar.hidden = true;
+    }
+    // เปิดให้หน้าสารบัญเรียกตรงเมื่ออัปโหลดสำเร็จหรือกดล้างไฟล์ (หน้าสารบัญไม่ได้ใช้ <form>)
+    window.btcClearSarabunDraft = clearDraft;
+
     els.forEach(function (el) {
       el.addEventListener('input', function () {
         clearTimeout(saveTimer);
@@ -82,9 +87,14 @@
       });
     });
 
-    // ล้างร่างเมื่อกดบันทึก/รีเซ็ตฟอร์มสำเร็จ
     document.addEventListener('submit', function () { clearDraft(); }, true);
     document.addEventListener('reset', function () { clearDraft(); }, true);
+    var resArea = document.getElementById('resultArea');
+    if (resArea && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () {
+        if (resArea.querySelector('.result.success')) clearDraft();
+      }).observe(resArea, { childList: true, subtree: true });
+    }
 
     var saved = readDraft();
     var allEmpty = els.every(function (el) { return !(el.value || '').trim(); });

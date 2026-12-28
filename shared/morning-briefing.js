@@ -32,8 +32,9 @@
     var reg = readJson(SARABUN_KEY, []);
     var todayCount = 0;
     if (Array.isArray(reg)) {
+      // ฟิลด์วันที่ลงรับจริงของระบบสารบัญคือ recvDate (YYYY-MM-DD)
       todayCount = reg.filter(function (r) {
-        var dt = String((r && (r.createdAt || r.docDate || r.date)) || '');
+        var dt = String((r && (r.recvDate || r.createdAt || r.date)) || '');
         return dt.indexOf(today) === 0;
       }).length;
     }
