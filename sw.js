@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v112-parent-ux'; // Topic 3: parent savings opt-in remember, sanitize dashes, copy balance
+const CACHE_NAME = 'banthacha-om-v113-care-report'; // Topic 4: 1-click PDPA-safe CSV summary export in Student Care
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [

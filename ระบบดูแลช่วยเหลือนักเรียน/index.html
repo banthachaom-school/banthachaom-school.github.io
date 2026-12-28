@@ -163,7 +163,10 @@ body { background: transparent !important; }
       <input id="search-box" placeholder="🔍 ค้นชื่อนักเรียน (ค้นได้ทุกชั้นทันที)..." oninput="renderList()">
       <div id="stu-list"></div>
     </div>
-    <button class="secondary" onclick="openAddTemp()">➕ เพิ่มนักเรียนใหม่ (ยังไม่ sync)</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+      <button class="secondary" type="button" onclick="openAddTemp()">➕ เพิ่มนักเรียนใหม่ (ยังไม่ sync)</button>
+      <button class="secondary" type="button" id="btn-care-export-csv" onclick="exportCareSummaryCsv()">📊 ส่งออกสรุป CSV</button>
+    </div>
   </div>
 
   <!-- CALL PICKER MODAL -->
@@ -639,6 +642,50 @@ async function doMergeTemp(){
   if (error) { window.schoolToast('จับคู่ไม่สำเร็จ: ' + error.message, 'err'); return; }
   await loadStudents();
   openProfile(realId);
+}
+
+function csvSafeCell(val) {
+  let s = String(val == null ? '' : val);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function exportCareSummaryCsv() {
+  const list = allStudents.filter(matchesStatFilter).slice().sort((a, b) => {
+    const gc = gradeNaturalSort(a.grade || '', b.grade || '');
+    return gc !== 0 ? gc : rollNoSort(a, b);
+  });
+  if (!list.length) {
+    if (typeof window.schoolToast === 'function') window.schoolToast('ไม่มีข้อมูลสำหรับส่งออก', 'err');
+    return;
+  }
+  const header = ['ชั้น', 'เลขที่', 'ชื่อ-สกุล', 'สถานะ', 'ข้อมูลสุขภาพ/แพ้', 'เบอร์ผู้ปกครอง', 'พิกัดบ้าน GPS', 'สถานะ Sync'];
+  const rows = list.map(s => {
+    const hasHealth = [s.drug_allergy, s.food_allergy, s.chronic_disease].some(v => v && String(v).trim());
+    const hasPhone = hasAnyParentPhone(s);
+    const hasGps = hasPin(s);
+    return [
+      s.grade || '',
+      s.roll_no != null ? s.roll_no : '',
+      s.name || '',
+      s.status || '',
+      hasHealth ? 'มีข้อควรระวัง' : 'ปกติ/ยังไม่ระบุ',
+      hasPhone ? 'มีเบอร์' : 'ยังไม่มี',
+      hasGps ? 'ปักหมุดแล้ว' : 'ยังไม่มี',
+      s.is_temp ? 'ยังไม่ sync' : 'sync แล้ว'
+    ].map(csvSafeCell).join(',');
+  });
+  const csv = '\uFEFF' + [header.map(csvSafeCell).join(',')].concat(rows).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'สรุปดูแลช่วยเหลือนักเรียน_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  if (typeof window.schoolToast === 'function') window.schoolToast('ส่งออกสรุป ' + list.length + ' คนแล้ว', 'ok');
 }
 
 async function triggerSync(){
