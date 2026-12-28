@@ -1350,6 +1350,7 @@ html.dark-mode .card-icon-band {
 html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 #open-admin-news-btn[hidden] { display: none !important; }
 </style>
+<link rel="stylesheet" href="./shared/quick-switcher.css?v=20261228-p2">
 </head>
 <body>
 <!-- First-visit session splash screen (Foodie-inspired, 0.85s max, once per session) -->
@@ -3246,5 +3247,6 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('load', function () { setTimeout(hideSplash, 450); }, { once: true });
 })();
 </script>
+<script src="./shared/quick-switcher.js?v=20261228-p2" defer></script>
 </body>
 </html>
