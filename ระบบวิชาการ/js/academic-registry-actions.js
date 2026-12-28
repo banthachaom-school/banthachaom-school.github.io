@@ -75,6 +75,21 @@
     if (el) el.hidden = true;
   }
 
+  function nextClassroomLabel(room) {
+    var r = String(room || '').trim();
+    var m = r.match(/^(อ|ป)\.(\d+)(\/\d+)?$/);
+    if (!m) return r + ' (ตรวจสอบ)';
+    var lv = m[1], n = Number(m[2]), sec = m[3] || '';
+    if (lv === 'อ' && n >= 3) return 'ป.1' + sec;
+    if (lv === 'อ') return 'อ.' + (n + 1) + sec;
+    if (lv === 'ป' && n >= 6) return 'จบการศึกษา';
+    return 'ป.' + (n + 1) + sec;
+  }
+
+  function isGraduatingRoom(room) {
+    return /^ป\.6(\/|$)/.test(String(room || '').trim());
+  }
+
   function openPromoteModal() {
     var modal = global.document.getElementById('reg-promote-modal');
     var yrSel = global.document.getElementById('reg-year');
@@ -82,17 +97,46 @@
     if (!modal || !snap) return;
     var fromYear = String((yrSel && yrSel.value) || snap.academicYear || '2569');
     var toYear = String(Number(fromYear) + 1);
-    var active = (snap.students || []).filter(function (s) {
+    var allStu = snap.students || [];
+    var active = allStu.filter(function (s) {
       return String(s.academic_year || fromYear) === fromYear && s.status === 'active';
     });
-    var p6 = active.filter(function (s) { return String(s.classroom || '').trim() === 'ป.6'; }).length;
+    var existingTarget = allStu.filter(function (s) {
+      return String(s.academic_year || '') === toYear;
+    }).length;
+    var p6 = active.filter(function (s) { return isGraduatingRoom(s.classroom); }).length;
     var moveUp = active.length - p6;
+
+    // สร้างสรุปจำนวนแยกตามชั้นเรียนก่อนยืนยัน
+    var byRoom = Object.create(null);
+    active.forEach(function (s) {
+      var r = String(s.classroom || 'ไม่ระบุ').trim();
+      byRoom[r] = (byRoom[r] || 0) + 1;
+    });
+    var roomLines = Object.keys(byRoom).sort(function (a, b) {
+      return a.localeCompare(b, 'th', { numeric: true });
+    }).map(function (r) {
+      return '<span style="display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:999px;background:rgba(94,140,58,0.12);font-size:12.5px;">' +
+        esc(r) + ' → ' + esc(nextClassroomLabel(r)) + ' (' + byRoom[r] + ')</span>';
+    }).join('');
+
+    var warnHtml = '';
+    if (!active.length) {
+      warnHtml = '<div style="margin-top:8px;color:#b44123;font-weight:600;">⚠️ ไม่พบนักเรียนสถานะกำลังศึกษาในปีการศึกษา ' + esc(fromYear) + '</div>';
+    } else if (existingTarget > 0) {
+      warnHtml = '<div style="margin-top:8px;padding:6px 10px;border-radius:10px;background:rgba(227,178,60,0.2);color:#7c5206;font-weight:600;">⚠️ ปีการศึกษา ' + esc(toYear) + ' มีข้อมูลอยู่แล้ว ' + existingTarget + ' คน — ตรวจสอบก่อนเลื่อนชั้นเพื่อป้องกันข้อมูลซ้ำ</div>';
+    }
+
     global.document.getElementById('promote-from-year').value = fromYear;
     global.document.getElementById('promote-to-year').value = toYear;
     global.document.getElementById('promote-summary').innerHTML =
       'เลื่อนชั้นจากปีการศึกษา <strong>' + esc(fromYear) + '</strong> → <strong>' + esc(toYear) + '</strong><br>' +
       '• นักเรียนเลื่อนชั้นขึ้นปีใหม่: <strong>' + moveUp + '</strong> คน (คงรหัสนักเรียนเดิมและเก็บประวัติปี ' + esc(fromYear) + ' ไว้)<br>' +
-      '• นักเรียน ป.6 เปลี่ยนสถานะเป็น "จบการศึกษา": <strong>' + p6 + '</strong> คน (ปิดลิงก์ออมทรัพย์ผู้ปกครองอัตโนมัติ)';
+      '• นักเรียน ป.6 เปลี่ยนสถานะเป็น "จบการศึกษา": <strong>' + p6 + '</strong> คน (ปิดลิงก์ออมทรัพย์ผู้ปกครองอัตโนมัติ)' +
+      (roomLines ? '<div style="margin-top:8px;">' + roomLines + '</div>' : '') +
+      warnHtml;
+    var confirmBtn = global.document.getElementById('btn-confirm-promote');
+    if (confirmBtn) confirmBtn.disabled = !active.length;
     var err = global.document.getElementById('promote-err');
     if (err) err.textContent = '';
     modal.hidden = false;
@@ -185,9 +229,9 @@
           }
           closeModal('reg-promote-modal');
           var msg = global.document.getElementById('acad-chaom-msg');
-          if (msg && res) {
-            msg.textContent = 'เลื่อนชั้นปี ' + fromYear + ' → ' + toYear + ' เรียบร้อย! (เลื่อนชั้น ' + (res.promoted_count || 0) + ' คน, ป.6 จบ ' + (res.graduated_count || 0) + ' คน)';
-          }
+          var summaryText = res ? ('เลื่อนชั้นปี ' + fromYear + ' → ' + toYear + ' เรียบร้อย! (เลื่อนชั้น ' + (res.promoted_count || 0) + ' คน, ป.6 จบ ' + (res.graduated_count || 0) + ' คน)') : '';
+          if (msg && summaryText) msg.textContent = summaryText;
+          if (summaryText && typeof global.schoolToast === 'function') global.schoolToast(summaryText, 'ok');
         } catch (ex) {
           if (err) err.textContent = 'เลื่อนชั้นไม่สำเร็จ: ' + (ex && ex.message ? ex.message : 'กรุณาตรวจสอบสิทธิ์ผู้ดูแล (AAL2)');
         } finally {
