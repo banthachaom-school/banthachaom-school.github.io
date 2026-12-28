@@ -149,12 +149,34 @@
     }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--lg-ink-muted);padding:24px;">ยังไม่มีรายชื่อนักเรียนในปีการศึกษา ' + core.esc(yr) + ' — อัปโหลดไฟล์ Excel จาก Q-Info หรือกด "✨ โหลดข้อมูลตัวอย่าง"</td></tr>';
   }
 
+  var _xlsxPromise = null;
+  function ensureXlsx() {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (_xlsxPromise) return _xlsxPromise;
+    _xlsxPromise = new Promise(function(resolve, reject) {
+      var s = document.createElement('script');
+      s.src = '../ระบบบริหารงาน/vendor/xlsx-0.18.5.min.js';
+      s.async = true;
+      s.onload = function() {
+        if (window.XLSX) resolve(window.XLSX);
+        else { _xlsxPromise = null; reject(new Error('โหลดไลบรารีอ่านไฟล์ Excel ไม่สำเร็จ')); }
+      };
+      s.onerror = function() { _xlsxPromise = null; reject(new Error('ไม่สามารถโหลดไลบรารีอ่านไฟล์ Excel ได้')); };
+      document.head.appendChild(s);
+    });
+    return _xlsxPromise;
+  }
+
   function handleExcelUpload(e) {
     var files = Array.prototype.slice.call((e.target && e.target.files) || []);
     var box = document.getElementById('import-preview-area');
-    if (!files.length || !window.XLSX) { box.innerHTML = ''; return; }
+    if (!files.length) { box.innerHTML = ''; return; }
+    if (!window.XLSX) {
+      box.innerHTML = '<div class="reg-warn-box" style="margin-top:8px;">⏳ กำลังเตรียมตัวอ่านไฟล์ Excel...</div>';
+    }
 
-    Promise.all(files.map(function(file) {
+    ensureXlsx().then(function() {
+      return Promise.all(files.map(function(file) {
       return new Promise(function(resolve) {
         var reader = new FileReader();
         reader.onload = function(ev) {
@@ -319,6 +341,9 @@
         e.target.value = '';
         renderRegistry();
       });
+    });
+    }).catch(function(err) {
+      box.innerHTML = '<div class="reg-err-box" style="margin-top:8px;">❌ ' + core.esc(err && err.message || 'โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ') + '</div>';
     });
   }
 
@@ -650,7 +675,9 @@
     ttFileInput.addEventListener('change', function(e) {
       var file = e.target && e.target.files && e.target.files[0];
       var msgEl = document.getElementById('tt-import-status');
-      if (!file || !window.XLSX || !core.parseTimetableRows) return;
+      if (!file || !core.parseTimetableRows) return;
+      if (msgEl && !window.XLSX) msgEl.textContent = '⏳ กำลังเตรียมตัวอ่านไฟล์ Excel...';
+      ensureXlsx().then(function() {
       var reader = new FileReader();
       reader.onload = function(ev) {
         try {
@@ -690,6 +717,9 @@
         }
       };
       reader.readAsArrayBuffer(file);
+      }).catch(function(err) {
+        if (msgEl) msgEl.textContent = '❌ ' + (err && err.message || 'โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ');
+      });
     });
   }
 

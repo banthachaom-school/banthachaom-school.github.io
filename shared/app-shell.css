@@ -551,3 +551,42 @@ body {
     min-height: 44px;
   }
 }
+
+/* ---------- 11) Smooth Cross-Document View Transitions & Offscreen Perf ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root) {
+    animation: 180ms ease-out both app-vt-out;
+  }
+  ::view-transition-new(root) {
+    animation: 220ms ease-out both app-vt-in;
+  }
+}
+@keyframes app-vt-out {
+  to { opacity: 0; transform: translateY(-4px); }
+}
+@keyframes app-vt-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+/* Defer layout/paint for offscreen rows/cards safely */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 72px;
+}
+/* Disable nested backdrop-filter blur inside glass containers to prevent GPU stalls */
+.lg-glass .lg-glass,
+.lg-glass-strong .lg-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* Tablet/touch coarse pointers: keep top bars glossy, lighten heavy card blurs for 60fps scroll */
+@media (pointer: coarse) and (max-width: 1024px) {
+  .lg-glass {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    background: var(--lg-canvas-solid);
+  }
+  .lg-glass::before { display: none; }
+}

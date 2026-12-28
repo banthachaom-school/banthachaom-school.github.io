@@ -14,8 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="../js/theme-sync.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.108.2/dist/umd/supabase.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- face-api.js โหลดแบบ lazy เฉพาะตอนเปิดสแกนใบหน้า หรือจัดการใบหน้า (ลบ xlsx ที่ไม่ใช้งานออก) -->
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -311,7 +310,7 @@ body { background: transparent !important; }
 }
 </style>
 <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 </head>
@@ -1626,12 +1625,32 @@ async function exportLeaves(){
 
 
 // ===== FACE RECOGNITION HELPERS =====
+const FACE_API_JS_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js';
 const FACE_MODEL_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model';
+let _faceApiScriptPromise=null;
+
+function ensureFaceApiScript(){
+  if(typeof window.faceapi!=='undefined') return Promise.resolve();
+  if(_faceApiScriptPromise) return _faceApiScriptPromise;
+  _faceApiScriptPromise=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src=FACE_API_JS_URL;
+    s.async=true;
+    s.onload=()=>typeof window.faceapi!=='undefined'?resolve():reject(new Error('face-api unavailable'));
+    s.onerror=()=>{_faceApiScriptPromise=null;reject(new Error('โหลดสคริปต์ AI ไม่สำเร็จ'));};
+    document.head.appendChild(s);
+  });
+  return _faceApiScriptPromise;
+}
 
 // onProgress(msg) — optional callback แสดงสถานะระหว่างโหลด (~30MB)
 async function loadFaceModels(onProgress){
   if(window._faceApiReady) return;
   const upd = onProgress || function(){};
+  if(typeof window.faceapi==='undefined'){
+    upd('⏳ กำลังเตรียมระบบ AI สแกนใบหน้า…');
+    await ensureFaceApiScript();
+  }
   upd('⏳ โหลด AI (1/3) — ตรวจจับใบหน้า…');
   await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL);
   upd('⏳ โหลด AI (2/3) — จุดสังเกตใบหน้า…');
@@ -1810,7 +1829,7 @@ async function exportHistory(){
 
 boot();
 </script>
-<script src="../shared/register-sw.js?v=20261224"></script>
+<script src="../shared/register-sw.js?v=20261228-p1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 </body>
 </html>

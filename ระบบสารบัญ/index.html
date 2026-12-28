@@ -16,8 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="../js/theme-sync.js"></script>
   <!-- Non-blocking deferred extraction libraries + fast local official doc parser -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- mammoth และ pdf.js โหลดแบบ lazy เฉพาะตอนอัปโหลดไฟล์ PDF/Word -->
   <script src="js/sarabun-utils.js?v=20261216"></script>
 
   <style>
@@ -829,7 +828,7 @@
   <link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
   <link rel="stylesheet" href="../shared/toast.css?v=20261224">
   <script src="../shared/toast.js?v=20261224"></script>
-  <link rel="stylesheet" href="../shared/app-shell.css?v=20261224-ios">
+  <link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
   <script>
     if (window.self !== window.top) {
       document.documentElement.classList.add('in-iframe');
@@ -1632,14 +1631,31 @@ async function waitForLib(name, maxMs) {
   return typeof window[name] !== 'undefined';
 }
 
+var _lazyLibPromises = Object.create(null);
+function loadExternalLib(url, globalName) {
+  if (typeof window[globalName] !== 'undefined') return Promise.resolve(true);
+  if (_lazyLibPromises[globalName]) return _lazyLibPromises[globalName];
+  _lazyLibPromises[globalName] = new Promise(function(resolve) {
+    var s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = function() { resolve(typeof window[globalName] !== 'undefined'); };
+    s.onerror = function() { delete _lazyLibPromises[globalName]; resolve(false); };
+    document.head.appendChild(s);
+  });
+  return _lazyLibPromises[globalName];
+}
+
 async function extractDocumentMeta(f, ext) {
   try {
     var text = '';
     if (ext === 'pdf') {
-      await waitForLib('pdfjsLib', 4000);
+      setNote('warn', '⏳ กำลังเตรียมตัวอ่านไฟล์ PDF...');
+      await loadExternalLib('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', 'pdfjsLib');
       text = await readPdf(f);
     } else if (ext === 'docx' || ext === 'doc') {
-      await waitForLib('mammoth', 4000);
+      setNote('warn', '⏳ กำลังเตรียมตัวอ่านไฟล์ Word...');
+      await loadExternalLib('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js', 'mammoth');
       text = await readDocx(f);
     }
 
@@ -2328,7 +2344,7 @@ function esc(s) {
 }
 
 </script>
-<script src="../shared/register-sw.js?v=20261224"></script>
+<script src="../shared/register-sw.js?v=20261228-p1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 <script src="../shared/hoop-dropzone.js?v=20261222" defer></script>
 </body>

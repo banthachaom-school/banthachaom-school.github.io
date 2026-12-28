@@ -2,16 +2,16 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v106-rnd3d-all12'; // All 12/12 3D Toybox modes + cinematic cutscene
+const CACHE_NAME = 'banthacha-om-v107-phase1-perf'; // Phase 1: lazy-load vendors, font cache, view transitions, prefetch, GPU polish
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
   './shared/liquid-glass.css',
-  './shared/app-shell.css?v=20261224-ios',
+  './shared/app-shell.css?v=20261228-p1',
   './shared/icons.svg',
   './shared/hoop-dropzone.js',
   './shared/time-phase.js',
-  './shared/register-sw.js?v=20261224',
+  './shared/register-sw.js?v=20261228-p1',
   './shared/toast.css?v=20261224',
   './shared/toast.js?v=20261224',
   './shared/dialog.css?v=20261224',
@@ -33,10 +33,10 @@ const PRE_CACHE = [
 const NO_CACHE_HOSTS = [
   'script.google.com',
   'supabase.co',
-  'fonts.googleapis.com',  // โหลดสดเสมอ
-  'fonts.gstatic.com',
   'cdn.jsdelivr.net',
 ];
+
+const FONT_CACHE_NAME = 'banthacha-om-fonts-v1';
 
 // ไฟล์ในโดเมนตัวเองที่ต้องโหลดสดเสมอ ห้าม cache แม้จะ same-origin
 // (system-status.js: ต้องเห็นผลทันทีตอน admin เปลี่ยนสถานะเปิด/ปิดระบบ)
@@ -76,7 +76,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k !== CACHE_NAME && k !== FONT_CACHE_NAME).map(k => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -95,6 +95,33 @@ self.addEventListener('fetch', e => {
 
   if (url.origin === self.location.origin && BUDGET_BOOTSTRAP_PATHS.some(path => url.pathname.endsWith(path))) {
     e.respondWith(fetch(e.request, { cache: 'no-store' }));
+    return;
+  }
+
+  // Google Fonts: แยก cache เพื่อลดการกระพริบฟอนต์ไทยและไม่หายตอนสลับเวอร์ชันแอป
+  if (url.hostname === 'fonts.gstatic.com' && e.request.method === 'GET') {
+    e.respondWith(
+      caches.open(FONT_CACHE_NAME).then(cache =>
+        cache.match(e.request).then(cached => cached || fetch(e.request).then(res => {
+          if (res && (res.status === 200 || res.type === 'opaque')) cache.put(e.request, res.clone());
+          return res;
+        }))
+      )
+    );
+    return;
+  }
+  if (url.hostname === 'fonts.googleapis.com' && e.request.method === 'GET') {
+    e.respondWith(
+      caches.open(FONT_CACHE_NAME).then(cache =>
+        cache.match(e.request).then(cached => {
+          const fresh = fetch(e.request).then(res => {
+            if (res && res.status === 200) cache.put(e.request, res.clone());
+            return res;
+          }).catch(() => cached);
+          return cached || fresh;
+        })
+      )
+    );
     return;
   }
 
