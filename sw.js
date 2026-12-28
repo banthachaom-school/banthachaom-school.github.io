@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v115-scrutinize-fixes'; // Topic 5: 9-page smoke suite + dialog.js on portal home
+const CACHE_NAME = 'banthacha-om-v116-clean-home'; // Topic 5: 9-page smoke suite + dialog.js on portal home
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
@@ -17,11 +17,11 @@ const PRE_CACHE = [
   './shared/dialog.css?v=20261224',
   './shared/dialog.js?v=20261224',
   './shared/quick-switcher.css?v=20261228-p2',
-  './shared/quick-switcher.js?v=20261228-fix1',
+  './shared/quick-switcher.js?v=20261228-clean',
   './shared/ux-guard.css?v=20261228-p3',
   './shared/ux-guard.js?v=20261228-fix1',
-  './shared/morning-briefing.css?v=20261228-t1',
-  './shared/morning-briefing.js?v=20261228-fix1',
+  './shared/morning-briefing.css?v=20261228-clean',
+  './shared/morning-briefing.js?v=20261228-clean',
   './shared/chaom-garden.js',
   './js/theme-sync.js',
   './assets/school-logo.png',

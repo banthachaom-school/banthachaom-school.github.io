@@ -204,7 +204,10 @@
     dialog.appendChild(foot);
     backdrop.appendChild(dialog);
 
-    document.body.appendChild(fab);
+    var isHome = currentPageId() === 'home';
+    if (!isHome) {
+      document.body.appendChild(fab);
+    }
     document.body.appendChild(backdrop);
 
     fab.addEventListener('click', open);

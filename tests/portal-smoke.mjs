@@ -117,14 +117,17 @@ try {
 
     const check = await page.evaluate(() => ({
       overflowX: document.documentElement.scrollWidth - window.innerWidth,
-      hasQS: !!document.querySelector('.qs-fab'),
+      hasFab: !!document.querySelector('.qs-fab'),
+      hasQSLoaded: !!window.__btcQuickSwitcherLoaded,
       hasDlg: typeof window.schoolConfirm === 'function',
       hasUX: !!window.__btcUxGuardLoaded,
     }));
 
-    const ok = errs.length === 0 && check.overflowX <= 2 && check.hasQS && check.hasDlg && check.hasUX;
+    // หน้าแรก (portal) ซ่อนปุ่มลอย .qs-fab เพื่อไม่ให้ซ้ำซ้อนกับเมนูหลัก แต่ยังโหลด Ctrl+K ไว้; หน้าย่อยทั้ง 8 ต้องมี .qs-fab
+    const qsOk = p.name === 'portal' ? (check.hasQSLoaded && !check.hasFab) : (check.hasQSLoaded && check.hasFab);
+    const ok = errs.length === 0 && check.overflowX <= 2 && qsOk && check.hasDlg && check.hasUX;
     if (!ok) fail(`${p.name}: ${JSON.stringify({ errs, ...check })}`);
-    else console.log(`  OK ${p.name} (overflowX=${check.overflowX}, QS+Dlg+UX)`);
+    else console.log(`  OK ${p.name} (overflowX=${check.overflowX}, QS=${p.name === 'portal' ? 'Ctrl+K-only' : 'FAB+Ctrl+K'}, Dlg+UX)`);
     await ctx.close();
   }
 } finally {

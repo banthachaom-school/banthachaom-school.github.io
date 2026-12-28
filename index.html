@@ -1352,7 +1352,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
 </style>
 <link rel="stylesheet" href="./shared/quick-switcher.css?v=20261228-p2">
 <link rel="stylesheet" href="./shared/ux-guard.css?v=20261228-p3">
-<link rel="stylesheet" href="./shared/morning-briefing.css?v=20261228-t1">
+<link rel="stylesheet" href="./shared/morning-briefing.css?v=20261228-clean">
 <link rel="stylesheet" href="./shared/dialog.css?v=20261224">
 </head>
 <body>
@@ -1526,28 +1526,7 @@ html:not([data-portal-announcements-api="enabled"]) #portal-news-section,
     </section>
 
     <div id="staff-workspace">
-    <nav class="portal-shortcuts" aria-label="ทางลัดงานที่ใช้บ่อย">
-      <a class="shortcut-pill" href="ระบบวิชาการ/index.html">
-        <span class="sc-ico" aria-hidden="true"><svg class="ic"><use href="shared/icons.svg#ic-dice"/></svg></span>
-        <span>สุ่มรายชื่อ</span>
-      </a>
-      <a class="shortcut-pill" href="ระบบวิชาการ/index.html">
-        <span class="sc-ico" aria-hidden="true"><svg class="ic"><use href="shared/icons.svg#ic-calendar"/></svg></span>
-        <span>ตารางสอน</span>
-      </a>
-      <a class="shortcut-pill" href="ระบบสารบัญ/index.html">
-        <span class="sc-ico" aria-hidden="true"><svg class="ic"><use href="shared/icons.svg#ic-file-up"/></svg></span>
-        <span>ลงรับสารบรรณ</span>
-      </a>
-      <a class="shortcut-pill" href="ระบบบริหารงาน/index.html">
-        <span class="sc-ico" aria-hidden="true"><svg class="ic"><use href="shared/icons.svg#ic-wallet"/></svg></span>
-        <span>การเงินพัสดุ</span>
-      </a>
-      <a class="shortcut-pill" href="ระบบดูแลช่วยเหลือนักเรียน/index.html">
-        <span class="sc-ico" aria-hidden="true"><svg class="ic"><use href="shared/icons.svg#ic-users"/></svg></span>
-        <span>ดูแลช่วยเหลือ</span>
-      </a>
-    </nav>
+    <section id="my-pins-bar" class="mp-bar" aria-label="ทางลัดงานประจำของฉัน"></section>
     <h2 id="department-picker-title" class="section-label" hidden>เลือกฝ่ายงาน</h2>
     <div id="department-grid" role="group" aria-labelledby="department-picker-title" hidden>
       <button type="button" class="department-card" data-department-choice="academic" aria-controls="department-systems">
@@ -3254,9 +3233,9 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('load', function () { setTimeout(hideSplash, 450); }, { once: true });
 })();
 </script>
-<script src="./shared/quick-switcher.js?v=20261228-fix1" defer></script>
+<script src="./shared/quick-switcher.js?v=20261228-clean" defer></script>
 <script src="./shared/ux-guard.js?v=20261228-fix1" defer></script>
-<script src="./shared/morning-briefing.js?v=20261228-fix1" defer></script>
+<script src="./shared/morning-briefing.js?v=20261228-clean" defer></script>
 <script src="./shared/dialog.js?v=20261224" defer></script>
 </body>
 </html>
