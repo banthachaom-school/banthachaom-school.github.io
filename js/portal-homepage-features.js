@@ -445,20 +445,41 @@
     }
   }
 
+  var SAVED_CODE_KEY = 'btc_parent_saved_code_v1';
+
+  function loadRememberedCode() {
+    var input = global.document.getElementById('hp-student-code');
+    var chk = global.document.getElementById('hp-remember-code');
+    if (!input || !chk) return;
+    try {
+      var saved = localStorage.getItem(SAVED_CODE_KEY) || '';
+      if (saved && isValidStudentCode(saved)) {
+        input.value = saved;
+        chk.checked = true;
+      }
+    } catch (_) {}
+  }
+
   async function handleParentSavingsSubmit(e) {
     e.preventDefault();
     var input = global.document.getElementById('hp-student-code');
+    var chk = global.document.getElementById('hp-remember-code');
     var out = global.document.getElementById('hp-savings-result');
     var btn = e.target && e.target.querySelector('button[type="submit"]');
     if (!input || !out) return;
     if (btn && btn.disabled) return;
 
-    var code = String(input.value || '').trim();
+    var code = String(input.value || '').replace(/[\s\-]+/g, '').trim();
+    input.value = code;
     if (!isValidStudentCode(code)) {
       out.innerHTML = '<div class="hp-hint-box">กรุณากรอกเลขประจำตัวนักเรียนเป็นตัวเลข 1–24 หลัก (รองรับเลขศูนย์นำหน้า เช่น 00142)</div>';
       input.focus();
       return;
     }
+    try {
+      if (chk && chk.checked) localStorage.setItem(SAVED_CODE_KEY, code);
+      else localStorage.removeItem(SAVED_CODE_KEY);
+    } catch (_) {}
     var cfg = getConfig();
     var endpoint = cfg.parentSavingsEndpoint || '/api/savings-parent';
     if (!cfg.parentSavingsEnabled) {
@@ -510,17 +531,33 @@
       var result = await res.json().catch(function() { return null; });
       if (!result || !Number.isFinite(result.balance)) throw new Error('invalid_balance');
       var formatted = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 2 }).format(result.balance);
+      var checkedAt = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+      var copyMsg = 'ยอดออมทรัพย์นักเรียน (รหัส ' + code + '): ' + formatted + ' บาท (ตรวจเมื่อ ' + checkedAt + ' น.)';
       out.innerHTML =
         '<div class="hp-savings-hero">' +
           '<div style="display:flex;align-items:center;gap:12px;">' +
             '<img src="assets/mascot/chaom-savings.webp" alt="" width="56" height="56" style="width:56px;height:56px;object-fit:contain;flex-shrink:0;">' +
-            '<div style="min-width:0;">' +
+            '<div style="min-width:0;flex:1;">' +
               '<div style="font-size:13.5px;color:var(--ink-secondary);">ยอดเงินออมคงเหลือ (รหัส ' + esc(code) + ')</div>' +
               '<div class="hp-savings-amount" id="hp-savings-amount-val">' + esc(formatted) + ' บาท</div>' +
             '</div>' +
           '</div>' +
-          '<div style="font-size:13px;color:var(--ink-muted);margin-top:6px;">แสดงเฉพาะยอดคงเหลือเพื่อคุ้มครองข้อมูลส่วนบุคคลของนักเรียน</div>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px;">' +
+            '<span style="font-size:12.5px;color:var(--ink-muted);">ตรวจเมื่อ ' + esc(checkedAt) + ' น. · แสดงเฉพาะยอดคงเหลือ</span>' +
+            '<button type="button" class="hp-retry-btn" id="hp-copy-savings-btn" style="padding:4px 10px;font-size:12.5px;">📋 คัดลอกยอด</button>' +
+          '</div>' +
         '</div>';
+      var copyBtn = global.document.getElementById('hp-copy-savings-btn');
+      if (copyBtn) {
+        copyBtn.addEventListener('click', function() {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(copyMsg).then(function() {
+              copyBtn.textContent = '✅ คัดลอกแล้ว';
+              setTimeout(function() { copyBtn.textContent = '📋 คัดลอกยอด'; }, 1800);
+            }).catch(function() {});
+          }
+        });
+      }
       if (global.ChaomMascot) {
         var amtEl = global.document.getElementById('hp-savings-amount-val');
         global.ChaomMascot.animateAmount(amtEl, result.balance, ' บาท');
@@ -1023,6 +1060,7 @@
 
     var savingsForm = global.document.getElementById('hp-savings-form');
     if (savingsForm) savingsForm.addEventListener('submit', handleParentSavingsSubmit);
+    loadRememberedCode();
 
     function openAdminNewsFlow(fromAdminModal) {
       var adminModal = global.document.getElementById('admin-modal');

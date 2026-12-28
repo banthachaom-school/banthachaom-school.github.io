@@ -3160,7 +3160,11 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>
     <form id="hp-savings-form">
       <label class="hp-field-label" for="hp-student-code">เลขประจำตัวนักเรียน (รองรับเลขศูนย์นำหน้า เช่น 00142)</label>
-      <input class="hp-input" id="hp-student-code" type="text" inputmode="numeric" pattern="[0-9]{1,24}" maxlength="24" autocomplete="off" required placeholder="กรอกเลขประจำตัวนักเรียน 1–24 หลัก">
+      <input class="hp-input" id="hp-student-code" type="text" inputmode="numeric" maxlength="32" autocomplete="off" required placeholder="กรอกเลขประจำตัวนักเรียน 1–24 หลัก">
+      <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:13px;color:var(--ink-secondary);cursor:pointer;">
+        <input type="checkbox" id="hp-remember-code" style="width:16px;height:16px;accent-color:#3d6b2b;">
+        <span>จำเลขประจำตัวไว้ในเครื่องนี้ (สำหรับมือถือส่วนตัว)</span>
+      </label>
       <button type="submit" class="visitor-action-btn visitor-action-btn--savings" style="width:100%;margin-top:12px;text-align:center;">ตรวจสอบยอดเงินออม</button>
     </form>
     <div id="hp-savings-result" role="status" aria-live="polite"></div>
