@@ -835,6 +835,8 @@
     }
   </script>
 <link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -2148,10 +2150,19 @@ function copyRegLine(id) {
   copyText(window.SarabunUtils.buildLineShareMessage(rec), 'คัดลอกข้อความแจ้ง LINE แล้ว');
 }
 
-function deleteRegItem(id) {
+async function deleteRegItem(id) {
   var rec = findRegById(id);
   if (!rec) return;
-  if (!window.confirm('ต้องการลบรายการ "' + rec.title + '" ออกจากทะเบียนในเครื่องใช่ไหมครับ?\n(ไฟล์บน Google Drive จะไม่ถูกลบ)')) return;
+  var ok = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({
+        title: 'ลบรายการทะเบียน?',
+        message: 'ต้องการลบรายการ "' + rec.title + '" ออกจากทะเบียนในเครื่องใช่ไหมครับ?\n(ไฟล์บน Google Drive จะไม่ถูกลบ)',
+        confirmText: 'ลบออกจากทะเบียน',
+        cancelText: 'ยกเลิก',
+        danger: true
+      })
+    : window.confirm('ต้องการลบรายการ "' + rec.title + '" ออกจากทะเบียนในเครื่องใช่ไหมครับ?\n(ไฟล์บน Google Drive จะไม่ถูกลบ)');
+  if (!ok) return;
   _registry = _registry.filter(function(r) { return String(r.id) !== String(id); });
   persistRegistry();
   renderRegistry();
@@ -2349,5 +2360,7 @@ function esc(s) {
 <script src="../shared/time-phase.js?v=20261209"></script>
 <script src="../shared/hoop-dropzone.js?v=20261222" defer></script>
 <script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/dialog.js?v=20261224" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
 </body>
 </html>

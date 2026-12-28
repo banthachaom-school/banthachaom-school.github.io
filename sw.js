@@ -2,7 +2,7 @@
 // Service Worker — โรงเรียนบ้านท่าชะอม
 // v1.0 — cache-first static, network-only API
 // =====================================================================
-const CACHE_NAME = 'banthacha-om-v108-phase2-qs'; // Phase 1: lazy-load vendors, font cache, view transitions, prefetch, GPU polish
+const CACHE_NAME = 'banthacha-om-v109-phase3-ux'; // Phase 1: lazy-load vendors, font cache, view transitions, prefetch, GPU polish
 
 // ไฟล์ที่ pre-cache ตอน install
 const PRE_CACHE = [
@@ -18,6 +18,8 @@ const PRE_CACHE = [
   './shared/dialog.js?v=20261224',
   './shared/quick-switcher.css?v=20261228-p2',
   './shared/quick-switcher.js?v=20261228-p2',
+  './shared/ux-guard.css?v=20261228-p3',
+  './shared/ux-guard.js?v=20261228-p3',
   './shared/chaom-garden.js',
   './js/theme-sync.js',
   './assets/school-logo.png',

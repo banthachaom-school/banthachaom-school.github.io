@@ -1,0 +1,88 @@
+/* ============================================================================
+   ux-guard.css — Offline/Online status banner & Auto-Draft recovery bar
+   Suan Cha-om (สวนชะอม) palette · Zero layout shift · Print-safe
+   ============================================================================ */
+
+.btc-net-banner {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%) translateY(-14px);
+  z-index: 2200;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: 'Sarabun', system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #fffdf7;
+  background: #8c3720;
+  box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.42);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.btc-net-banner.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+.btc-net-banner.is-online {
+  background: #2f5a2c;
+}
+
+.btc-draft-bar {
+  position: fixed;
+  left: 50%;
+  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: calc(100vw - 24px);
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--lg-canvas-solid, #fffdf7);
+  color: var(--lg-ink, #24301f);
+  border: 1px solid rgba(47, 74, 42, 0.22);
+  box-shadow: 0 14px 32px -12px rgba(24, 42, 20, 0.32);
+  font-family: 'Sarabun', system-ui, sans-serif;
+  font-size: 13.5px;
+}
+html.dark-mode .btc-draft-bar {
+  background: #1b231b;
+  color: #ecf1e4;
+  border-color: rgba(155, 196, 107, 0.28);
+}
+.btc-draft-bar[hidden] { display: none !important; }
+.btc-draft-btn {
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(47, 74, 42, 0.22);
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btc-draft-btn.is-primary {
+  background: #2f4a2a;
+  color: #fffdf7;
+  border-color: #2f4a2a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btc-net-banner { transition: none !important; }
+}
+@media print {
+  .btc-net-banner, .btc-draft-bar { display: none !important; }
+}

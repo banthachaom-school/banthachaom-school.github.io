@@ -84,10 +84,18 @@
     return (el && el.value) || state.academicYear || '2569';
   }
 
-  function loadDemoData() {
-    if ((state.students.length || state.timetable.length) &&
-        !window.confirm('การโหลดข้อมูลตัวอย่างจะแทนที่ข้อมูลนักเรียนและตารางสอนที่เก็บไว้ในเครื่อง ยืนยันไหมครับ?')) {
-      return;
+  async function loadDemoData() {
+    if (state.students.length || state.timetable.length) {
+      var ok = typeof window.schoolConfirm === 'function'
+        ? await window.schoolConfirm({
+            title: 'โหลดข้อมูลตัวอย่าง?',
+            message: 'การโหลดข้อมูลตัวอย่างจะแทนที่ข้อมูลนักเรียนและตารางสอนที่เก็บไว้ในเครื่อง ยืนยันไหมครับ?',
+            confirmText: 'แทนที่ด้วยตัวอย่าง',
+            cancelText: 'ยกเลิก',
+            danger: true
+          })
+        : window.confirm('การโหลดข้อมูลตัวอย่างจะแทนที่ข้อมูลนักเรียนและตารางสอนที่เก็บไว้ในเครื่อง ยืนยันไหมครับ?');
+      if (!ok) return;
     }
     var yr = currentYear();
     state.students = [
@@ -734,13 +742,11 @@
       var tid = document.getElementById('tt-teacher').value;
       if (!room || !subj) {
         if (typeof window.schoolToast === 'function') window.schoolToast('กรุณากรอกชั้นเรียนและชื่อวิชา/กิจกรรมให้ครบครับ', 'err');
-        else alert('กรุณากรอกชั้นเรียนและชื่อวิชา/กิจกรรมให้ครบครับ');
         return;
       }
       if ((lv === 'primary' && (slot === 'AM' || slot === 'PM')) ||
           (lv === 'kindergarten' && slot !== 'AM' && slot !== 'PM')) {
         if (typeof window.schoolToast === 'function') window.schoolToast('ช่วงคาบไม่ตรงกับระดับชั้นที่เลือก (ประถมใช้ คาบ 1–6, อนุบาลใช้ เช้า/บ่าย)', 'err');
-        else alert('ช่วงคาบไม่ตรงกับระดับชั้นที่เลือก (ประถมใช้ คาบ 1–6, อนุบาลใช้ เช้า/บ่าย)');
         return;
       }
       var dupRoom = state.timetable.some(function(t) {
@@ -748,7 +754,6 @@
       });
       if (dupRoom) {
         if (typeof window.schoolToast === 'function') window.schoolToast('ห้อง ' + room + ' มีคาบสอนในวันและคาบนี้อยู่แล้วครับ', 'err');
-        else alert('ห้อง ' + room + ' มีคาบสอนในวันและคาบนี้อยู่แล้วครับ');
         return;
       }
       var prevSnap = { timetable: state.timetable.slice(), dutyBlocks: state.dutyBlocks.slice() };

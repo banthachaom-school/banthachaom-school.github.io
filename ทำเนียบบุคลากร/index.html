@@ -179,6 +179,8 @@ button {
 }
 </style>
 <link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -600,10 +602,19 @@ function reorderStaff(sourceId, targetId) {
     .finally(()=>Promise.resolve(renderStaffList()).finally(()=>{reorderInProgress=false;}));
 }
 
-function handleDeleteStaff(id) {
+async function handleDeleteStaff(id) {
   var person = _staffCache.find(function(p) { return p.id === id; });
   var name = person ? person.full_name : 'คนนี้';
-  if (!confirm('ยืนยันลบ "' + name + '" ออกจากทำเนียบบุคลากร?')) return;
+  var ok = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({
+        title: 'ลบบุคลากร?',
+        message: 'ยืนยันลบ "' + name + '" ออกจากทำเนียบบุคลากร?',
+        confirmText: 'ลบข้อมูล',
+        cancelText: 'ยกเลิก',
+        danger: true
+      })
+    : confirm('ยืนยันลบ "' + name + '" ออกจากทำเนียบบุคลากร?');
+  if (!ok) return;
 
   saveGoogleDirectory('delete',id,person?.updated_at,null).then(function(res) {
     if (!res.success) {
@@ -636,5 +647,7 @@ function escapeHtml(str) {
 </script>
 <script src="../shared/time-phase.js"></script>
 <script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/dialog.js?v=20261224" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
 </body>
 </html>

@@ -314,6 +314,8 @@ body { background: transparent !important; }
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -1098,8 +1100,7 @@ function exportMonthlyPDF(){
       </div>
     </div>
     <div class="footer-note">พิมพ์เอกสารเมื่อวันที่ ${genDate}</div>
-  <script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
-</body></html>`;
+  </body></html>`;
   printHtmlDocTime(html);
 }
 
@@ -1244,7 +1245,10 @@ async function addEmp(){
 }
 
 async function delEmp(id){
-  if(!confirm('ยืนยันการลบพนักงานนี้?'))return;
+  const confirmed = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({ title:'ลบพนักงาน?', message:'ยืนยันการลบพนักงานนี้?', confirmText:'ลบข้อมูล', cancelText:'ยกเลิก', danger:true })
+    : confirm('ยืนยันการลบพนักงานนี้?');
+  if(!confirmed)return;
   const {data:ok}=await sb.rpc('admin_delete_employee',{p_hash:getH(),p_id:id});
   if(!ok){toast('❌ ลบไม่สำเร็จ','err');return;}
   toast('ลบพนักงานแล้ว');await loadEmployeesAdmin();
@@ -1559,7 +1563,10 @@ function renderLeaveTable(lvs, filter){
 }
 
 async function delAttendance(id){
-  if(!confirm('ลบรายการนี้?'))return;
+  const confirmed = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({ title:'ลบรายการลงเวลา?', message:'ยืนยันลบรายการลงเวลานี้?', confirmText:'ลบรายการ', cancelText:'ยกเลิก', danger:true })
+    : confirm('ลบรายการนี้?');
+  if(!confirmed)return;
   const {data:ok,error}=await sb.rpc('admin_delete_attendance',{p_hash:getH(),p_id:id});
   if(error||!ok){toast('❌ ลบไม่สำเร็จ','err');return;}
   toast('🗑️ ลบแล้ว');
@@ -1567,7 +1574,10 @@ async function delAttendance(id){
 }
 
 async function delLeave(id){
-  if(!confirm('ลบใบลานี้?'))return;
+  const confirmed = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({ title:'ลบใบลา?', message:'ยืนยันลบใบลานี้?', confirmText:'ลบใบลา', cancelText:'ยกเลิก', danger:true })
+    : confirm('ลบใบลานี้?');
+  if(!confirmed)return;
   const {data:ok,error}=await sb.rpc('admin_delete_leave',{p_hash:getH(),p_id:id});
   if(error||!ok){toast('❌ ลบไม่สำเร็จ','err');return;}
   toast('🗑️ ลบแล้ว');
@@ -1833,5 +1843,8 @@ boot();
 </script>
 <script src="../shared/register-sw.js?v=20261228-p1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
+<script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/dialog.js?v=20261224" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
 </body>
 </html>

@@ -118,6 +118,8 @@ body { background: transparent !important; }
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -564,7 +566,15 @@ async function deleteStudent(){
   const warn = s.is_temp
     ? ''
     : '\n\nหมายเหตุ: ถ้านักเรียนคนนี้ยังมีชื่อในระบบออมทรัพย์ ชื่ออาจถูกดึงกลับมาใหม่ตอน sync รอบถัดไป (ภายใน 5 นาที) แต่ข้อมูลสุขภาพ/ที่อยู่/พิกัดที่ลบไปจะไม่กลับมา';
-  const ok = confirm('ยืนยันลบข้อมูลนักเรียน "' + s.name + '" ทั้งหมด?\n\nการลบนี้ถาวร กู้คืนไม่ได้ (รวมเบอร์โทร ที่อยู่ ข้อมูลสุขภาพ พิกัด GPS ทั้งหมด)' + warn);
+  const ok = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({
+        title: 'ยืนยันลบข้อมูลนักเรียน?',
+        message: 'ลบข้อมูลนักเรียน "' + s.name + '" ทั้งหมด?\n\nการลบนี้ถาวร กู้คืนไม่ได้ (รวมเบอร์โทร ที่อยู่ ข้อมูลสุขภาพ พิกัด GPS ทั้งหมด)' + warn,
+        confirmText: 'ลบถาวร',
+        cancelText: 'ยกเลิก',
+        danger: true
+      })
+    : confirm('ยืนยันลบข้อมูลนักเรียน "' + s.name + '" ทั้งหมด?\n\nการลบนี้ถาวร กู้คืนไม่ได้ (รวมเบอร์โทร ที่อยู่ ข้อมูลสุขภาพ พิกัด GPS ทั้งหมด)' + warn);
   if (!ok) return;
 
   const { error } = await callCareRpc('care_delete_student_auth', { p_student_id: currentId, p_deleted_by: deletedBy });
@@ -620,7 +630,10 @@ async function doMergeTemp(){
   const tempLabel = tempStu ? `"${tempStu.name}" (${tempStu.grade||'ไม่ระบุชั้น'})` : currentId;
   const realLabel = realStu ? `"${realStu.name}" (${realStu.grade||'-'} เลขที่ ${realStu.roll_no||'-'})` : realId;
   const confirmMsg = `ยืนยันย้ายข้อมูลจาก ${tempLabel}\nไปรวมกับ ${realLabel} ?\n\nตรวจชื่อ+ชั้นทั้ง 2 ฝั่งให้แน่ใจก่อนกด — ย้อนกลับยากถ้าเลือกผิดคน`;
-  if (!confirm(confirmMsg)) return;
+  const mergeOk = typeof window.schoolConfirm === 'function'
+    ? await window.schoolConfirm({ title: 'ยืนยันจับคู่ข้อมูลนักเรียน?', message: confirmMsg, confirmText: 'ยืนยันจับคู่', cancelText: 'ยกเลิก', danger: true })
+    : confirm(confirmMsg);
+  if (!mergeOk) return;
 
   const { error } = await callCareRpc('care_merge_temp_auth', { p_temp_id: currentId, p_real_id: realId });
   if (error) { window.schoolToast('จับคู่ไม่สำเร็จ: ' + error.message, 'err'); return; }
@@ -679,5 +692,7 @@ async function triggerSync(){
 </script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 <script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/dialog.js?v=20261224" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
 </body>
 </html>

@@ -359,6 +359,8 @@ body { background: transparent !important; background-image: none !important; }
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/dialog.css?v=20261224">
+<link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
@@ -1129,7 +1131,7 @@ body { background: transparent !important; background-image: none !important; }
     <div class="ms" id="tx-sub"></div>
     <div class="mok" id="tx-ok"></div>
     <div class="merr" id="tx-err"></div>
-    <input class="minp" type="number" id="tx-amt" placeholder="จำนวนเงิน (บาท)" min="0.01" step="0.01">
+    <input class="minp" type="number" inputmode="decimal" id="tx-amt" placeholder="จำนวนเงิน (บาท)" min="0.01" step="0.01">
     <input class="minp" id="tx-note" placeholder="หมายเหตุ (ถ้ามี เช่น ดอกเบี้ย)">
     <div class="mbtns">
       <button class="mbtn mbtn-c" onclick="closeMo('tx')">ยกเลิก</button>
@@ -1179,7 +1181,7 @@ body { background: transparent !important; background-image: none !important; }
     <div class="mt">✏️ แก้ไขยอดเงิน</div>
     <div class="ms" id="etx-sub"></div>
     <div class="merr" id="etx-err"></div>
-    <input class="minp" type="number" id="etx-amt" placeholder="จำนวนเงินใหม่ (บาท)" min="0.01" step="0.01">
+    <input class="minp" type="number" inputmode="decimal" id="etx-amt" placeholder="จำนวนเงินใหม่ (บาท)" min="0.01" step="0.01">
     <div class="mbtns">
       <button class="mbtn mbtn-c" onclick="closeMo('etx')">ยกเลิก</button>
       <button class="mbtn mbtn-b" onclick="confirmEditTx()">✓ บันทึก</button>
@@ -2209,7 +2211,7 @@ function renderBulk() {
     var sidAttr = esc(s.id);
     return '<tr><td>'+esc((s.rollNo?s.rollNo+'. ':'')+s.name)+'<span class="sav-bal-sub">สะสม '+fmt(s.balance)+' ฿</span></td>'+
       '<td style="color:var(--ga-text);font-weight:600">'+fmt(s.balance)+' ฿</td>'+
-      '<td><input class="binp" type="number" min="0.01" step="0.01" id="bi-'+sidAttr+'" placeholder="0"'+
+      '<td><input class="binp" type="number" inputmode="decimal" min="0.01" step="0.01" id="bi-'+sidAttr+'" placeholder="0"'+
       ' oninput="this.classList.toggle(\'hv\',this.value>0);updBulk()" onfocus="this.select()">'+
       '<div class="sav-qbar">'+
         '<button type="button" class="sav-qbtn" onclick="addBulkAmt(\''+sidAttr+'\',5)">+5</button>'+
@@ -3412,5 +3414,7 @@ function showErr(id,msg) {var e=document.getElementById(id+'-err');e.textContent
 <script src="../shared/register-sw.js?v=20261228-p1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
 <script src="../shared/quick-switcher.js?v=20261228-p2" defer></script>
+<script src="../shared/dialog.js?v=20261224" defer></script>
+<script src="../shared/ux-guard.js?v=20261228-p3" defer></script>
 </body>
 </html>
