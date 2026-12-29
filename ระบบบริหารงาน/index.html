@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261217-smart-proc">
+<link rel="stylesheet" href="./css/styles.css?v=20261229-uiv2">
 <script src="../js/theme-sync.js?v=20261223-inportal"></script>
 <style>
 /* Auth gate */
@@ -32,11 +32,11 @@ body:not(.is-admin) .admin-only { display: none !important; }
 }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 </style>
-<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
@@ -103,7 +103,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
     <div class="nav-pill">
       <div class="nav-brand" data-ui-click="goPage" data-ui-arg="dashboard">
         <img class="brand-logo-circle brand-logo-circle--sm" src="../assets/school-logo.png?v=20261218-2" alt="โลโก้โรงเรียน">
-        <span class="nav-title">ระบบการเงินและพัสดุ</span>
+        <span class="nav-title">การเงินและพัสดุ</span>
       </div>
       <div class="nav-tabs">
         <button class="nav-tab active" data-page="dashboard"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-dashboard"/></svg><span>ภาพรวม</span></button>
@@ -114,7 +114,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <button class="nav-tab admin-only" data-page="manage"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-sliders"/></svg><span>จัดการ</span></button>
       </div>
       <div class="nav-right">
-        <a class="btn-outline-sm back-home-link" href="../" style="text-decoration:none;display:inline-flex;align-items:center;" aria-label="กลับหน้าหลักโรงเรียน">← หน้าหลัก</a>
+        <a class="btn-outline-sm back-home-link" href="../" style="text-decoration:none;display:inline-flex;align-items:center;" aria-label="กลับหน้าหลักโรงเรียน">←<span class="nav-back-txt"> หน้าหลัก</span></a>
         <span class="admin-only" id="current-staff-label" style="font-size:13px;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px"></span>
         <button class="btn-outline-sm" id="budget-mfa-open" type="button" hidden>ยืนยันตัวตนสองขั้น</button>
         <button class="btn-outline-sm" type="button" id="budget-sign-out" hidden>ออกจากระบบ</button>
@@ -122,6 +122,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <button class="btn-sm admin-only" data-ui-click="openYearModal">+ ปี</button>
         <button class="btn-outline-sm" id="nav-lock-btn" data-ui-click="openTeacherSelector">👤 เลือก/เปลี่ยนตัวตน</button>
         <button class="btn-outline-sm" data-ui-click="resetConfig">⚙</button>
+        <button class="btn-outline-sm" type="button" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)">⚡</button>
       </div>
     </div>
   </div>
@@ -142,22 +143,22 @@ body:not(.is-admin) .admin-only { display: none !important; }
 
     <div class="stat-row">
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text">โครงการทั้งหมด</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#2f4a2a"></div><div class="stat-ey-text">โครงการทั้งหมด</div></div>
         <div class="stat-val" id="db-projects">0</div>
         <div class="stat-sub" id="db-projects-sub">โครงการ</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#3860BE"></div><div class="stat-ey-text">งบประมาณรวม</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#5e8c3a"></div><div class="stat-ey-text">งบประมาณรวม</div></div>
         <div class="stat-val" id="db-budget">0</div>
         <div class="stat-sub">บาท</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#9A3A0A"></div><div class="stat-ey-text">รายการพัสดุ</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#c8643b"></div><div class="stat-ey-text">รายการพัสดุ</div></div>
         <div class="stat-val" id="db-items">0</div>
         <div class="stat-sub" id="db-items-sub">รายการ</div>
       </div>
       <div class="stat-card">
-        <div class="stat-ey"><div class="stat-dot" style="background:#2d9c5c"></div><div class="stat-ey-text">เบิกจ่ายแล้ว</div></div>
+        <div class="stat-ey"><div class="stat-dot" style="background:#2f6b35"></div><div class="stat-ey-text">เบิกจ่ายแล้ว</div></div>
         <div class="stat-val" id="db-done">0</div>
         <div class="stat-sub" id="db-done-sub">รายการ</div>
       </div>
@@ -1677,7 +1678,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <script src="./js/app.js?v=20261205-budget"></script>
 <script src="../shared/register-sw.js?v=20261228-fix1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
-<script src="../shared/quick-switcher.js?v=20261228-clean" defer></script>
+<script src="../shared/quick-switcher.js?v=20261229-uiv2" defer></script>
 <script src="../shared/dialog.js?v=20261224" defer></script>
 <script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>

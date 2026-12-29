@@ -59,6 +59,10 @@
     font-size: 13.5px;
     opacity: 0.94;
   }
+  /* เมื่อหน้าย่อยมีปุ่มสลับระบบ [data-open-qs] บน Topbar ที่มองเห็นอยู่ ให้ซ่อนปุ่มลอย .qs-fab เพื่อไม่ให้บังการ์ด/ตารางบนมือถือ */
+  body:has(header:not(.hidden):not([hidden]) [data-open-qs], nav:not(.hidden):not([hidden]) [data-open-qs], .nav-pill [data-open-qs]) .qs-fab {
+    display: none !important;
+  }
 }
 
 /* Modal Backdrop */

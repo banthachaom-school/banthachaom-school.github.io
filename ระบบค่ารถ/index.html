@@ -108,8 +108,11 @@
   .brand h1{font-family:var(--font-display);font-size:19px;font-weight:700;line-height:1.3;letter-spacing:-.2px}
   .brand p{font-size:13px;color:var(--ink-muted);line-height:1.3}
   .sync-pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-muted);padding:5px 11px;border-radius:var(--r-pill);background:var(--surface-muted);border:1px solid var(--glass-stroke)}
+  .sync-pill.is-error{background:rgba(180,65,35,.13);border-color:rgba(180,65,35,.32);color:#9c3519}
+  html.dark-mode .sync-pill.is-error{color:#f0a082}
   .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--green)}
   .sync-dot.syncing{background:var(--amber);animation:pulse 1s ease-in-out infinite}
+  .sync-dot.error{background:#b44123}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
 
   .nav-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -260,7 +263,7 @@
 
   .empty{text-align:center;color:var(--ink-muted);padding:34px 20px;font-size:14px}
   .scroll-hint{font-size:13px;color:var(--ink-faint);text-align:right;padding:4px 12px 2px}
-  .toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%) translateY(8px);background:#0F172A;color:#fff;padding:10px 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;box-shadow:var(--shadow-md);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s var(--ease-out);z-index:80;max-width:calc(100vw - 24px);text-align:center}
+  .toast{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom, 0px));left:50%;transform:translateX(-50%) translateY(8px);background:#141a14;color:#fffdf7;padding:10px 18px;border-radius:var(--r-pill);font-size:14px;font-weight:600;box-shadow:var(--shadow-md);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s var(--ease-out);z-index:80;max-width:calc(100vw - 24px);text-align:center}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   .toast.err{background:var(--red)}
   html.dark-mode .toast{background:#1E293B;border:1px solid rgba(255,255,255,.16)}
@@ -350,30 +353,36 @@ body { background: transparent !important; }
   input, select, textarea { font-size: 16px !important; }
 }
 </style>
-<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <script src="../shared/dialog.js?v=20261224"></script>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 <div class="wrap">
   <div id="appView">
-    <header class="topbar glass">
-      <div class="brand">
-        <div class="logo">🚌</div>
-        <div>
-          <h1>ระบบเก็บค่ารถนักเรียน</h1>
-          <p>โรงเรียนบ้านท่าชะอม</p>
+    <header class="sc-topbar" style="border-radius:18px;margin-bottom:14px;">
+      <div class="sc-topbar-left">
+        <a class="sc-back-btn back-home-link" href="../" aria-label="กลับหน้าหลัก"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-arrow-left"/></svg><span class="sc-btn-lbl">หน้าหลัก</span></a>
+      </div>
+      <div class="sc-brand">
+        <img class="sc-brand-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียน">
+        <div class="sc-brand-text">
+          <h1 class="sc-brand-title">ค่ารถนักเรียน</h1>
+          <span class="sc-brand-sub">โรงเรียนบ้านท่าชะอม</span>
         </div>
       </div>
-      <div class="sync-pill" id="syncPill" aria-live="polite">
-        <span class="sync-dot" id="syncDot"></span>
-        <span id="syncText">พร้อมใช้งาน</span>
+      <div class="sc-topbar-right">
+        <div class="sync-pill" id="syncPill" aria-live="polite">
+          <span class="sync-dot" id="syncDot"></span>
+          <span id="syncText">พร้อมใช้งาน</span>
+        </div>
+        <button type="button" class="sc-qs-trigger" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-bolt"/></svg><span class="sc-btn-lbl">สลับระบบ</span></button>
       </div>
     </header>
 
@@ -560,10 +569,14 @@ function canAccessGrade(grade){
 }
 
 function setSync(busy, text){
+  var pill = document.getElementById('syncPill');
   var dot = document.getElementById('syncDot');
   var lbl = document.getElementById('syncText');
-  if(dot) dot.className = 'sync-dot' + (busy ? ' syncing' : '');
-  if(lbl) lbl.textContent = text || (busy ? 'กำลังซิงก์...' : 'อัปเดตล่าสุดแล้ว');
+  var msg = text || (busy ? 'กำลังซิงก์...' : 'อัปเดตล่าสุดแล้ว');
+  var isErr = !busy && /ไม่|ผิดพลาด|ล้มเหลว|ออฟไลน์/i.test(msg);
+  if(dot) dot.className = 'sync-dot' + (busy ? ' syncing' : (isErr ? ' error' : ''));
+  if(pill) pill.classList.toggle('is-error', isErr);
+  if(lbl) lbl.textContent = msg;
 }
 
 var DIRECT_API = String(window.TRANSPORT_DIRECT_API || '');
@@ -667,7 +680,8 @@ function bootstrap(){
     if(!res.ok){
       setSync(false, 'เชื่อมต่อไม่ได้');
       if(!cachedBoot){
-        var errHtml = '<div class="empty">โหลดข้อมูลไม่ได้: ' + esc(res.error || 'กรุณาลองใหม่') + '<div style="margin-top:10px"><button type="button" class="btn btn-sm btn-primary" data-retry-bootstrap="1">↻ ลองใหม่</button></div></div>';
+        var cleanErr = /Failed to fetch|NetworkError/i.test(String(res.error||'')) ? 'กรุณาตรวจสอบอินเทอร์เน็ตแล้วกดลองใหม่' : (res.error || 'กรุณาลองใหม่');
+        var errHtml = '<div class="empty">โหลดข้อมูลไม่สำเร็จ: ' + esc(cleanErr) + '<div style="margin-top:10px"><button type="button" class="btn btn-sm btn-primary" data-retry-bootstrap="1">↻ ลองใหม่</button></div></div>';
         document.getElementById('gradeCards').innerHTML = errHtml;
         document.getElementById('monthCards').innerHTML = errHtml;
       }
@@ -1647,7 +1661,7 @@ function exportRoomPng(grade){
   c.fillStyle = '#2F4A2A';
   c.font = '700 15px Sarabun, sans-serif';
   c.fillText('โรงเรียนบ้านท่าชะอม · ระบบเก็บค่ารถนักเรียน', 56, 68);
-  c.fillStyle = '#0F172A';
+  c.fillStyle = '#24301f';
   c.font = '700 28px Sarabun, sans-serif';
   c.fillText('สรุปค้างชำระ ห้อง ' + info.grade + ' — เดือน ' + info.month, 56, 108);
   c.fillStyle = '#475569';
@@ -1677,7 +1691,7 @@ function exportRoomPng(grade){
     info.unpaid.forEach(function(s, idx){
       roundRect(c, 56, y, w - 112, 36, 10);
       c.fillStyle = '#F8FAFC'; c.fill();
-      c.fillStyle = '#0F172A';
+      c.fillStyle = '#24301f';
       c.font = '600 16px Sarabun, sans-serif';
       c.fillText((idx + 1) + '. ' + (s.rollNo ? 'เลขที่ ' + s.rollNo + ' ' : '') + s.name, 72, y + 24, w - 220);
       c.fillStyle = '#64748B';
@@ -1875,7 +1889,7 @@ if(USE_GATEWAY){
 </script>
 <script src="../shared/register-sw.js?v=20261228-fix1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
-<script src="../shared/quick-switcher.js?v=20261228-clean" defer></script>
+<script src="../shared/quick-switcher.js?v=20261229-uiv2" defer></script>
 <script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>
 </html>

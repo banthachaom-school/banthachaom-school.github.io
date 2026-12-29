@@ -308,10 +308,14 @@ textarea.fc{resize:vertical;min-height:60px}
     gap:6px;
     row-gap:8px;
   }
-  .nav-brand{flex:1}
-  .nav-title{font-size:13px}
-  .nav-right{gap:5px}
-  .nav-right .year-sel{font-size:13px;padding:5px 10px;max-width:90px}
+  .nav-brand{flex:1;min-width:0;gap:7px}
+  .nav-title{font-size:14px;white-space:nowrap}
+  .nav-right{gap:4px}
+  .nav-right .year-sel{font-size:13px;padding:5px 8px;max-width:78px}
+  @media(max-width:560px){
+    .nav-back-txt{display:none}
+    .nav-pill{padding:8px 12px}
+  }
 
   /* tabs เป็นแถวใหม่ เลื่อนซ้าย-ขวาได้ ไม่ซ่อน */
   .nav-tabs{

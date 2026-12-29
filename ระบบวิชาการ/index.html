@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../shared/liquid-glass.css">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <script src="../js/theme-sync.js?v=20261223-inportal"></script>
@@ -255,7 +255,11 @@ td.mono { font-variant-numeric: tabular-nums; font-weight: 600; }
 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: var(--lg-radius-full); font-size: 13px; font-weight: 700; }
 .chip-kg { background: var(--lg-emerald-soft); color: var(--lg-emerald); }
-.chip-pr { background: rgba(0, 113, 227, 0.14); color: var(--lg-primary); }
+.chip-pr { background: rgba(94, 140, 58, 0.16); color: var(--lg-primary-dark); }
+html.dark-mode .chip-pr { background: rgba(155, 196, 107, 0.20); color: #c6e59f; }
+@media (max-width: 640px) {
+  #reg-search { flex: 1 1 100%; width: 100%; }
+}
 .chip-duty { background: var(--lg-amber-soft); color: var(--lg-amber); }
 
 .sub-slot-card {
@@ -1116,7 +1120,7 @@ html.dark-mode .roster-preview-wrap {
   #rnd-canvas-3d { transition: none; }
 }
 </style>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
@@ -1148,15 +1152,20 @@ html.dark-mode .roster-preview-wrap {
 </section>
 
 <div class="wrap" id="academic-workspace">
-  <header class="topbar lg-glass">
-    <div>
-      <h1>📚 ฝ่ายวิชาการ — โรงเรียนบ้านท่าชะอม</h1>
-      <p>ทะเบียนนักเรียนกลาง (นำเข้า Excel Q-Info) · จัดตารางสอนแทน 6 คาบ/อนุบาล + การ์ดรูปภาพ PNG ส่ง LINE</p>
+  <header class="sc-topbar" style="border-radius:18px;">
+    <div class="sc-topbar-left">
+      <a class="sc-back-btn back-home-link" href="../" aria-label="กลับหน้าหลักโรงเรียน"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-arrow-left"/></svg><span class="sc-btn-lbl">หน้าหลัก</span></a>
     </div>
-    <div class="row-flex">
-      <a class="btn back-home-link" href="../" style="text-decoration:none;display:inline-flex;align-items:center;" aria-label="กลับหน้าหลักโรงเรียน">← หน้าหลัก</a>
-      <span class="chip chip-pr" id="mode-badge">โหมดทดสอบในเครื่อง</span>
-      <button type="button" class="btn" id="btn-load-demo">✨ โหลดข้อมูลตัวอย่าง</button>
+    <div class="sc-brand">
+      <img class="sc-brand-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียน">
+      <div class="sc-brand-text">
+        <h1 class="sc-brand-title">ฝ่ายวิชาการ</h1>
+        <span class="sc-brand-sub">ทะเบียนนักเรียนกลาง · ตารางสอน · สอนแทน · สุ่มรายชื่อ 3D</span>
+      </div>
+    </div>
+    <div class="sc-topbar-right">
+      <span class="chip chip-pr" id="mode-badge">โหมดทดสอบ</span>
+      <button type="button" class="sc-qs-trigger" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-bolt"/></svg><span class="sc-btn-lbl">สลับระบบ</span></button>
     </div>
   </header>
 
@@ -1187,8 +1196,9 @@ html.dark-mode .roster-preview-wrap {
           <option value="primary">สายประถม</option>
         </select>
         <input class="inp" id="reg-search" type="search" placeholder="ค้นหารหัส / ชื่อนักเรียน / ห้อง...">
-        <button type="button" class="btn btn-emerald" id="btn-open-roster-print">🖨️ พิมพ์ใบรายชื่อ (A4)</button>
-        <button type="button" class="btn btn-primary" id="btn-open-promote">🎓 เลื่อนชั้นทั้งโรงเรียน</button>
+        <button type="button" class="btn btn-emerald" id="btn-open-roster-print">พิมพ์ใบรายชื่อ (A4)</button>
+        <button type="button" class="btn btn-primary" id="btn-open-promote">เลื่อนชั้นทั้งโรงเรียน</button>
+        <button type="button" class="btn" id="btn-load-demo">โหลดข้อมูลตัวอย่าง</button>
       </div>
     </div>
 
@@ -1880,7 +1890,7 @@ html.dark-mode .roster-preview-wrap {
 <script src="./js/academic-roster-print.js?v=20261212-roster"></script>
 <script src="./js/academic-randomizer.js?v=20261224-3d3" defer></script>
 <script src="../shared/hoop-dropzone.js?v=20261222" defer></script>
-<script src="../shared/quick-switcher.js?v=20261228-clean" defer></script>
+<script src="../shared/quick-switcher.js?v=20261229-uiv2" defer></script>
 <script src="../shared/dialog.js?v=20261224" defer></script>
 <script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>

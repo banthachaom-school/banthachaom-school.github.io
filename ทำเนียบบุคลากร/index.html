@@ -12,8 +12,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#2f4a2a">
-<link rel="stylesheet" href="../shared/liquid-glass.css">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
 <script src="../js/theme-sync.js"></script>
@@ -178,23 +178,42 @@ button {
   .staff-row-actions { width: 100%; justify-content: flex-end; margin-top: 4px; }
 }
 </style>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 
-<div id="page-wrapper">
+<header class="sc-topbar">
+  <div class="sc-topbar-left">
+    <a class="sc-back-btn back-home-link" href="../index.html" aria-label="กลับหน้าหลัก"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-arrow-left"/></svg><span class="sc-btn-lbl">หน้าหลัก</span></a>
+  </div>
+  <div class="sc-brand">
+    <img class="sc-brand-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียน">
+    <div class="sc-brand-text">
+      <h1 class="sc-brand-title">จัดการทำเนียบบุคลากร</h1>
+      <span class="sc-brand-sub">โรงเรียนบ้านท่าชะอม</span>
+    </div>
+  </div>
+  <div class="sc-topbar-right">
+    <button type="button" class="sc-qs-trigger" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-bolt"/></svg><span class="sc-btn-lbl">สลับระบบ</span></button>
+  </div>
+</header>
 
-  <a class="back-link back-home-link" href="../index.html">← หน้าหลัก</a>
+<div id="page-wrapper" style="padding-top:20px;">
 
-  <h1>จัดการทำเนียบบุคลากร</h1>
-  <p class="subtitle">โรงเรียนบ้านท่าชะอม — เพิ่ม/แก้ไข/ลบ รายชื่อบุคลากรที่แสดงในหน้า Portal</p>
-
-  <!-- Login card -->
-  <div class="card" id="login-card">
-    <div id="directory-admin-account" hidden></div>
+  <!-- Login card (Unified Suan Cha-om Gate Card) -->
+  <div class="gate-card lg-glass-strong" id="login-card" style="margin:24px auto;">
+    <div class="gate-hero">
+      <img class="gate-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียนบ้านท่าชะอม" width="68" height="68">
+      <img class="gate-mascot" src="../assets/mascot/chaom-wave.webp" alt="" width="72" height="72" decoding="async">
+    </div>
+    <div class="gate-body">
+      <h2 style="font-size:22px;font-weight:700;margin:0 0 6px;">จัดการทำเนียบบุคลากร</h2>
+      <p class="gate-sub" style="margin-bottom:14px;">เพิ่ม แก้ไข และจัดลำดับรายชื่อบุคลากรหน้าหลัก</p>
+      <div id="directory-admin-account" hidden style="width:100%;"></div>
+    </div>
   </div>
 
   <!-- Admin panel (shown after successful login) -->
@@ -646,7 +665,7 @@ function escapeHtml(str) {
 }
 </script>
 <script src="../shared/time-phase.js"></script>
-<script src="../shared/quick-switcher.js?v=20261228-clean" defer></script>
+<script src="../shared/quick-switcher.js?v=20261229-uiv2" defer></script>
 <script src="../shared/dialog.js?v=20261224" defer></script>
 <script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>

@@ -590,3 +590,159 @@ body {
   }
   .lg-glass::before { display: none; }
 }
+
+/* ---------- 12) Suan Cha-om Unified Topbar (.sc-topbar) & Tabular Numerals ---------- */
+.num, .kpi-val, .stat-val, .hero-clock, #clock-time, .today-pill-num,
+.hp-savings-amount, td.mono, .amount, .m-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sc-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 210;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--lg-glass-bg-strong, var(--lg-canvas-solid, #fffdf7));
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid var(--lg-glass-border, rgba(47, 74, 42, 0.14));
+  box-shadow: 0 4px 18px -10px rgba(36, 48, 31, 0.14);
+}
+html.dark-mode .sc-topbar {
+  background: rgba(24, 32, 24, 0.94);
+  border-bottom-color: rgba(155, 196, 107, 0.18);
+}
+
+.sc-topbar-left,
+.sc-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.sc-brand-logo {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.5px solid rgba(201, 168, 76, 0.52);
+  object-fit: contain;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.10);
+}
+.sc-brand-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sc-brand-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--lg-ink, #24301f);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-brand-sub {
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--lg-ink-muted, #586651);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sc-back-btn,
+.sc-qs-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid var(--lg-glass-border, rgba(47, 74, 42, 0.18));
+  background: var(--lg-canvas-solid, #fffdf7);
+  color: var(--lg-ink, #24301f);
+  font-family: 'Sarabun', system-ui, sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 150ms ease;
+}
+html.dark-mode .sc-back-btn,
+html.dark-mode .sc-qs-trigger {
+  background: rgba(34, 46, 34, 0.92);
+  border-color: rgba(155, 196, 107, 0.24);
+  color: #ecf1e4;
+}
+.sc-back-btn:hover,
+.sc-qs-trigger:hover {
+  border-color: rgba(94, 140, 58, 0.45);
+  background: var(--sc-surface-subtle, #f0ece0);
+}
+.sc-qs-trigger {
+  background: linear-gradient(145deg, #243b20 0%, #2f4a2a 100%);
+  border-color: rgba(201, 168, 76, 0.45);
+  color: #fffdf7;
+}
+.sc-qs-trigger:hover {
+  background: linear-gradient(145deg, #2b4626 0%, #3d6b2b 100%);
+  color: #fffdf7;
+}
+.sc-qs-trigger .ic {
+  width: 15px;
+  height: 15px;
+  color: #f1d77a;
+}
+
+@media (max-width: 520px) {
+  .sc-topbar {
+    padding: 6px 10px;
+    gap: 7px;
+    min-height: 52px;
+  }
+  .sc-back-btn .sc-btn-lbl,
+  .sc-qs-trigger .sc-btn-lbl,
+  .sc-brand-sub {
+    display: none;
+  }
+  .sc-back-btn,
+  .sc-qs-trigger {
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .sc-brand-title {
+    font-size: 15.5px;
+  }
+}
+
+@media print {
+  .sc-topbar,
+  [data-open-qs] {
+    display: none !important;
+  }
+}

@@ -362,6 +362,17 @@
     }
   }
 
+  window.btcOpenQuickSwitcher = open;
+
+  // รองรับปุ่ม [data-open-qs] ใน Topbar ทุกหน้าแบบ strict CSP (ไม่ต้องใช้ onclick)
+  document.addEventListener('click', function (ev) {
+    var trigger = ev.target && ev.target.closest ? ev.target.closest('[data-open-qs]') : null;
+    if (trigger) {
+      ev.preventDefault();
+      open();
+    }
+  });
+
   document.addEventListener('keydown', function (ev) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
       ev.preventDefault();

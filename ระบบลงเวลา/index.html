@@ -41,47 +41,67 @@
     body { font-family: 'Sarabun', system-ui, -apple-system, sans-serif; background: var(--parchment); color: var(--ink); min-height: 100vh; transition: background-color .3s ease, color .3s ease; }
 
     /* NAV */
-    #gnav { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(25,40,24,0.94); backdrop-filter: saturate(140%) blur(18px); min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px; }
-    .gnav-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    #gnav { position: fixed; top: 0; left: 0; right: 0; z-index: 200; background: rgba(25,40,24,0.95); backdrop-filter: saturate(140%) blur(14px); min-height: 52px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; border-bottom: 1px solid rgba(212,181,96,0.22); }
+    .gnav-left, .gnav-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .gnav-brand { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 auto; }
     .gnav-logo { width: 32px; height: 32px; padding: 2px; border-radius: 50%; background: #ffffff; border: 1px solid rgba(201,168,76,0.55); object-fit: contain; flex-shrink: 0; box-shadow: 0 2px 6px rgba(0,0,0,0.25); }
-    .gnav-title { color: #fff; font-size: 13px; opacity: 0.92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .gnav-btn { background: none; border: 1px solid rgba(255,255,255,0.28); color: rgba(255,255,255,0.85); font-size: 13px; min-height: 40px; padding: 6px 14px; border-radius: 9999px; cursor: pointer; font-family: inherit; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
-    .gnav-btn:hover { border-color: rgba(255,255,255,0.5); color: #fff; }
+    .gnav-title { color: #fffdf7; font-size: 14px; font-weight: 700; opacity: 0.96; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gnav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; background: rgba(255,253,247,0.08); border: 1px solid rgba(255,253,247,0.24); color: #fffdf7; font-size: 13px; font-weight: 600; min-height: 36px; padding: 5px 12px; border-radius: 9999px; cursor: pointer; font-family: inherit; text-decoration: none; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
+    .gnav-btn:hover { border-color: rgba(241,215,122,0.55); background: rgba(255,253,247,0.16); color: #fff; }
+    .gnav-qs { width: 36px; padding: 0; border-color: rgba(241,215,122,0.45); color: #f1d77a; }
+    @media (max-width: 520px) {
+      .gnav-back-lbl { display: none; }
+      .gnav-back { width: 36px; padding: 0; }
+    }
 
     .spinner { width: 32px; height: 32px; border: 3px solid var(--hairline); border-top-color: var(--primary-text); border-radius: 50%; animation: spin 0.8s linear infinite; }
     .spinner-sm { width: 20px; height: 20px; border-width: 2px; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     /* HERO */
-    .hero { background: var(--tile-dark); padding: 100px 20px 56px; text-align: center; }
-    .hero-logo { width: 82px; height: 82px; padding: 5px; border-radius: 50%; background: radial-gradient(circle, #ffffff 70%, #f3efe2 100%); border: 2px solid rgba(212,181,96,0.62); object-fit: contain; margin: 0 auto 16px; display: block; box-shadow: 0 6px 22px rgba(0,0,0,0.34); }
-    .hero-school { font-size: 20px; font-weight: 600; color: #fff; letter-spacing: -0.374px; }
-    .hero-clock { font-size: 48px; font-weight: 600; color: #fff; letter-spacing: -0.28px; margin: 20px 0 0; line-height: 1; }
-    .hero-date { font-size: 13px; color: rgba(255,255,255,0.5); margin-top: 8px; }
+    .hero { background: linear-gradient(160deg, #1d301b 0%, #2a4425 60%, #35582d 100%); padding: 78px 20px 36px; text-align: center; border-bottom: 1px solid rgba(212,181,96,0.22); }
+    .hero-logo { width: 72px; height: 72px; padding: 4px; border-radius: 50%; background: radial-gradient(circle, #ffffff 70%, #f3efe2 100%); border: 2px solid rgba(212,181,96,0.65); object-fit: contain; margin: 0 auto 12px; display: block; box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+    .hero-school { font-size: 19px; font-weight: 700; color: #fffdf7; letter-spacing: -0.02em; }
+    .hero-clock { font-size: 46px; font-weight: 700; color: #fffdf7; letter-spacing: -0.02em; margin: 12px 0 0; line-height: 1.05; font-variant-numeric: tabular-nums; }
+    .hero-date { font-size: 13.5px; color: rgba(255,253,247,0.68); margin-top: 6px; }
+    @media (max-width: 640px) {
+      .hero { padding: 66px 16px 22px; }
+      .hero-logo { width: 56px; height: 56px; margin-bottom: 8px; }
+      .hero-school { font-size: 17px; }
+      .hero-clock { font-size: 38px; margin-top: 8px; }
+    }
 
     /* KIOSK GRID */
-    .emp-section { background: var(--parchment); padding: 28px 12px 100px; }
-    .emp-section-title { text-align: center; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 16px; }
+    .emp-section { background: transparent; padding: 20px 12px calc(118px + env(safe-area-inset-bottom, 0px)); }
+    .emp-section-title { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); margin-bottom: 12px; }
+    .emp-search-wrap { max-width: 700px; margin: 0 auto 12px; }
+    .emp-search-inp { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 15px; font-family: inherit; outline: none; }
+    .emp-search-inp:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(61,107,43,0.16); }
     .emp-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-      gap: 8px; max-width: 720px; margin: 0 auto;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 10px; max-width: 720px; margin: 0 auto;
     }
-    @media (max-width: 480px) { .emp-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; } }
+    @media (max-width: 480px) { .emp-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; } }
     @media (min-width: 481px) and (max-width: 680px) { .emp-grid { grid-template-columns: repeat(3, 1fr); } }
 
-    /* ====== ID CARD — 4:3 landscape, full-bleed photo ====== */
+    /* ====== ID CARD — Suan Cha-om Staff Badge ====== */
     .id-card {
       position: relative;
-      aspect-ratio: 4/3;
-      min-width: 0; /* prevent flex/grid blowout */
-      border-radius: 10px;
+      aspect-ratio: 4/3.2;
+      min-width: 0;
+      border-radius: 14px;
       overflow: hidden;
-      cursor: default;
+      cursor: pointer;
       user-select: none;
-      box-shadow: rgba(0,0,0,0.12) 0 2px 8px;
-      background: #2a2a2e;
+      border: 1px solid rgba(47,74,42,0.16);
+      box-shadow: 0 8px 20px -10px rgba(24,42,20,0.28);
+      background: linear-gradient(145deg, #273e23 0%, #375a30 100%);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
+    .id-card:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -10px rgba(24,42,20,0.38); }
+    .id-card.is-in { border-color: rgba(52,199,89,0.65); }
+    .id-card.is-leave { border-color: rgba(227,178,60,0.7); }
     .id-photo-wrap { position: absolute; inset: 0; }
 
     /* SCAN FAB */
@@ -113,38 +133,39 @@
     .id-photo { width: 100%; height: 100%; object-fit: cover; }
     .id-photo-placeholder {
       display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 4px; color: #888; width: 100%; height: 100%; background: #2a2a2e;
+      width: 100%; height: 100%;
+      background: linear-gradient(145deg, #243b20 0%, #385c30 65%, #49743c 100%);
     }
     .id-photo-placeholder .initial {
-      width: 40px; height: 40px; border-radius: 50%;
-      background: #3a3a4a; display: flex; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 700; color: #a0aacc;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(255,253,247,0.15);
+      border: 1.5px solid rgba(241,215,122,0.45);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 700; color: #fffdf7;
+      margin-top: 8px;
     }
-    .id-photo-placeholder .ph-text { font-size: 13px; color: #666; }
 
-    /* Name overlay — top gradient */
+    /* Name overlay — top gradient (เว้นขวา 48px ไม่ให้ชนปุ่มลา) */
     .id-name-overlay {
       position: absolute; top: 0; left: 0; right: 0;
-      padding: 18px 7px 6px;
-      background: linear-gradient(to bottom, rgba(0,0,0,0.65) 0%, transparent 100%);
-      font-size: 13px; font-weight: 700; color: #fff;
-      text-shadow: 0 1px 3px rgba(0,0,0,0.6);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      line-height: 1;
-    }
-    .id-code-badge {
-      font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.65);
-      display: block; margin-top: 2px;
+      padding: 8px 48px 10px 10px;
+      background: linear-gradient(to bottom, rgba(15,24,14,0.78) 0%, rgba(15,24,14,0.32) 70%, transparent 100%);
+      font-size: 13px; font-weight: 700; color: #fffdf7;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.55);
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+      overflow: hidden; white-space: normal;
+      line-height: 1.25;
     }
 
     /* Status overlay — bottom gradient */
     .id-status-overlay {
       position: absolute; bottom: 0; left: 0; right: 0;
-      padding: 14px 7px 5px;
-      background: linear-gradient(to top, rgba(0,0,0,0.72) 0%, transparent 100%);
-      display: flex; align-items: center; gap: 4px;
-      font-size: 13px; font-weight: 700; color: #fff;
+      padding: 14px 9px 7px;
+      background: linear-gradient(to top, rgba(15,24,14,0.82) 0%, transparent 100%);
+      display: flex; align-items: center; gap: 5px;
+      font-size: 12.5px; font-weight: 700; color: #fffdf7;
       text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+      font-variant-numeric: tabular-nums;
     }
     .overlay-in { background: rgba(52,199,89,0.88); color: #fff; }
     .overlay-out { background: rgba(0,0,0,0.45); color: rgba(255,255,255,0.8); }
@@ -203,25 +224,25 @@
     .admin-hero { background: var(--tile-dark2); padding: 48px 20px 56px; text-align: center; }
     .admin-hero h1 { font-size: 32px; font-weight: 600; color: #fff; letter-spacing: -0.374px; }
     .admin-hero p { color: rgba(255,255,255,0.5); font-size: 14px; margin-top: 6px; }
-    .sub-nav { position: sticky; top: 44px; z-index: 100; background: rgba(245,245,247,0.88); backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid rgba(var(--ink-rgb),0.08); display: flex; gap: 4px; padding: 0 16px; height: 52px; align-items: center; overflow-x: auto; }
+    .sub-nav { position: sticky; top: 52px; z-index: 100; background: rgba(246,243,234,0.92); backdrop-filter: saturate(150%) blur(14px); border-bottom: 1px solid rgba(var(--ink-rgb),0.08); display: flex; gap: 4px; padding: 0 16px; height: 52px; align-items: center; overflow-x: auto; }
     .sub-nav::-webkit-scrollbar { display: none; }
     .tab { background: transparent; border: none; padding: 7px 14px; border-radius: 9999px; font-size: 13px; color: var(--muted); cursor: pointer; font-family: inherit; white-space: nowrap; transition: all 0.15s; }
     .tab.active { background:var(--primary); color: #fff; font-weight: 600; }
     .tab:hover:not(.active) { background: rgba(var(--ink-rgb),0.06); }
     .admin-body { max-width: 900px; margin: 0 auto; padding: 36px 20px 80px; }
-    .card { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 18px; padding: 22px; margin-bottom: 18px; }
-    .card-title { font-size: 14px; font-weight: 600; margin-bottom: 16px; }
-    .sec-head { font-size: 17px; font-weight: 600; margin-bottom: 16px; }
-    .tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .tbl th { text-align: left; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--hairline); }
+    .card { background: var(--canvas); border: 1px solid var(--hairline); border-radius: 16px; padding: 22px; margin-bottom: 18px; }
+    .card-title { font-size: 14.5px; font-weight: 700; margin-bottom: 16px; }
+    .sec-head { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+    .tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .tbl th { text-align: left; padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--faint); border-bottom: 1px solid var(--hairline); }
     .tbl td { padding: 12px 14px; border-bottom: 1px solid rgba(var(--ink-rgb),0.04); vertical-align: middle; }
     .tbl tr:last-child td { border-bottom: none; }
     .tbl tr:hover td { background: var(--parchment); }
     .fg { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 560px) { .fg { grid-template-columns: 1fr; } }
-    .ff label { display: block; font-size: 13px; font-weight: 600; color: var(--faint); margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; }
-    .ff input, .ff select { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 11px; padding: 10px 14px; font-size: 14px; outline: none; font-family: inherit; }
-    .ff input:focus { border-color: #0071e3; box-shadow: 0 0 0 2px rgba(0,113,227,0.12); }
+    .ff label { display: block; font-size: 13px; font-weight: 600; color: var(--faint); margin-bottom: 5px; }
+    .ff input, .ff select { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 12px; padding: 10px 14px; font-size: 14px; outline: none; font-family: inherit; }
+    .ff input:focus, .ff select:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(61,107,43,0.16); }
     .btn-blue { background:var(--primary); color: #fff; border: none; border-radius: 9999px; padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: opacity 0.15s, transform 0.1s; }
     .btn-blue:hover { opacity: 0.88; }
     .btn-blue:active { transform: scale(0.95); }
@@ -233,7 +254,7 @@
     .btn-gps:hover { background: rgba(61,107,43,0.16); }
     .sel { border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 9999px; padding: 7px 14px; font-size: 13px; font-family: inherit; outline: none; }
     .modal-input { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 9999px; padding: 12px 20px; font-size: 15px; outline: none; font-family: inherit; margin-bottom: 12px; }
-    .modal-input:focus { border-color: #0071e3; box-shadow: 0 0 0 2px rgba(0,113,227,0.15); }
+    .modal-input:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(61,107,43,0.16); }
     .modal-err { color: var(--red-text); font-size: 13px; text-align: center; margin-bottom: 10px; min-height: 18px; }
 
     /* Employee row in admin */
@@ -267,7 +288,7 @@
     .btn-orange:active { transform: scale(0.95); }
     .btn-orange:disabled { opacity: 0.5; }
     .ff textarea { width: 100%; border: 1px solid var(--hairline); background: var(--canvas); color: var(--ink); border-radius: 11px; padding: 10px 14px; font-size: 14px; outline: none; font-family: inherit; resize: vertical; min-height: 72px; }
-    .ff textarea:focus { border-color: #0071e3; box-shadow: 0 0 0 2px rgba(0,113,227,0.12); }
+    .ff textarea:focus { border-color: var(--green); box-shadow: 0 0 0 3px rgba(61,107,43,0.16); }
     .leave-days-badge { display: inline-block; background:var(--primary); color: #fff; border-radius: 9999px; padding: 3px 12px; font-size: 13px; font-weight: 700; margin-left: 8px; }
 
     /* Monthly */
@@ -309,22 +330,28 @@ body { background: transparent !important; }
   .tabs .tab { flex-shrink: 0; min-height: 40px; padding: 8px 14px; white-space: nowrap; }
 }
 </style>
-<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261209">
-<link rel="stylesheet" href="../shared/app-shell.css?v=20261228-p1">
+<link rel="stylesheet" href="../shared/liquid-glass.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261228-p2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
 <body>
 <div class="lg-ambient-backdrop" aria-hidden="true"><div class="lg-ambient-orb lg-orb-1"></div><div class="lg-ambient-orb lg-orb-2"></div><div class="lg-ambient-orb lg-orb-3"></div></div>
 <nav id="gnav">
+  <div class="gnav-left">
+    <a class="gnav-btn gnav-back back-home-link" href="../" aria-label="กลับหน้าหลัก">← <span class="gnav-back-lbl">หน้าหลัก</span></a>
+  </div>
   <div class="gnav-brand">
     <img class="gnav-logo" src="../assets/school-logo.png?v=20261218-2" alt="ตราโรงเรียน">
     <span class="gnav-title" id="navTitle">ระบบลงเวลาปฏิบัติงาน โรงเรียนบ้านท่าชะอม</span>
   </div>
-  <div id="navRight"><button class="gnav-btn" onclick="openAdminLogin()">⚙️ Admin</button></div>
+  <div class="gnav-right">
+    <div id="navRight"><button class="gnav-btn" onclick="openAdminLogin()">ผู้ดูแล</button></div>
+    <button type="button" class="gnav-btn gnav-qs" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)">⚡</button>
+  </div>
 </nav>
 
 <div id="app">
@@ -357,10 +384,17 @@ async function hashPw(pw){const buf=await crypto.subtle.digest('SHA-256',new Tex
 // ใน origin นี้อ่านได้ระหว่าง session อยู่ — งาน server-issued session/central auth เป็นงานถัดไปตามที่ Codex เสนอ)
 function getH(){return sessionStorage.getItem(ADMIN_PW_KEY)||'';}
 
+// ดึงพยัญชนะต้นของชื่อจริง (ข้ามคำนำหน้าและสระหน้า เช่น "นายเกียรติศักดิ์" -> "ก", "นางสาวจุฬาภัคษณ์" -> "จ")
+function getThaiInitial(fullName){
+  const stripped = String(fullName||'').trim().replace(/^(นางสาว|นาง|นาย|ว่าที่\s*ร\.ต\.หญิง|ว่าที่\s*ร\.ต\.|ดร\.|ผอ\.|ครู)\s*/,'');
+  const m = stripped.match(/[ก-ฮA-Za-z]/);
+  return m ? m[0] : (stripped.slice(0,1) || '•');
+}
+
 function photoImg(emp, w='100%', h='100%', radius='0'){
   return emp.photo
     ? `<img src="${emp.photo}" style="width:${w};height:${h};object-fit:cover;border-radius:${radius};">`
-    : `<div style="width:${w};height:${h};display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#3a4a7a;background:#d0d5e8;border-radius:${radius};">${esc(emp.name.slice(0,1))}</div>`;
+    : `<div style="width:${w};height:${h};display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fffdf7;background:linear-gradient(145deg,#243b20,#3d6b2b);border-radius:${radius};">${esc(getThaiInitial(emp.name))}</div>`;
 }
 
 async function boot(){
@@ -375,10 +409,10 @@ async function boot(){
 
 async function renderKiosk(){
   if(clockTimer) clearInterval(clockTimer);
-  document.getElementById('navRight').innerHTML=`<button class="gnav-btn" onclick="openAdminLogin()">⚙️ Admin</button>`;
+  document.getElementById('navRight').innerHTML=`<button class="gnav-btn" onclick="openAdminLogin()">ผู้ดูแล</button>`;
   const now=new Date();
   document.getElementById('app').innerHTML=`
-  <div style="padding-top:44px;">
+  <div style="padding-top:50px;">
     <section class="hero">
       <img class="hero-logo" src="${LOGO}" alt="ตราโรงเรียน">
       <h1 class="hero-school">${settingsCache.school_name}</h1>
@@ -386,10 +420,13 @@ async function renderKiosk(){
       <p class="hero-date">${now.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>
     </section>
     <section class="emp-section">
-      <p class="emp-section-title">สถานะเช็คเวลาวันนี้</p>
+      <p class="emp-section-title">สถานะการลงเวลาวันนี้</p>
       <div id="todaySummaryWrap" class="today-bar-wrap"></div>
+      <div id="empSearchWrap" class="emp-search-wrap" hidden>
+        <input type="search" id="empSearchInp" class="emp-search-inp" placeholder="ค้นหาชื่อบุคลากร..." oninput="renderTodaySummaryAndGrid()">
+      </div>
       <div id="empGrid" style="max-width:700px;margin:0 auto;display:flex;justify-content:center;"><div class="spinner"></div></div>
-      <button class="scan-fab" onclick="openScanModal()"><span style="font-size:22px;line-height:1;">🔍</span> สแกนหน้าเพื่อเช็คเวลา</button>
+      <button class="scan-fab" onclick="openScanModal()">สแกนใบหน้าลงเวลา</button>
     </section>
   </div>`;
   clockTimer=setInterval(()=>{const el=document.getElementById('kioskClock');if(el)el.textContent=new Date().toLocaleTimeString('th-TH');else clearInterval(clockTimer);},1000);
@@ -445,20 +482,24 @@ function renderTodaySummaryAndGrid(){
           <span class="today-pill-num">${d.total}</span><span class="today-pill-lbl">ทั้งหมด</span>
         </button>
         <button type="button" class="today-pill ${kioskFilter==='in'?'active':''}" onclick="setKioskFilter('in')">
-          <span class="today-pill-num" style="color:var(--green);">${d.present.length + d.checkedOut.length}</span><span class="today-pill-lbl">✅ มาแล้ว</span>
+          <span class="today-pill-num" style="color:var(--green);">${d.present.length + d.checkedOut.length}</span><span class="today-pill-lbl">มาแล้ว</span>
         </button>
         <button type="button" class="today-pill ${kioskFilter==='leave'?'active':''}" onclick="setKioskFilter('leave')">
-          <span class="today-pill-num" style="color:#d97706;">${d.onLeave.length}</span><span class="today-pill-lbl">🏖️ ลา</span>
+          <span class="today-pill-num" style="color:#d97706;">${d.onLeave.length}</span><span class="today-pill-lbl">ลาวันนี้</span>
         </button>
         <button type="button" class="today-pill ${kioskFilter==='missing'?'active':''}" onclick="setKioskFilter('missing')">
-          <span class="today-pill-num" style="color:var(--red-text);">${d.missing.length}</span><span class="today-pill-lbl">⏳ ยังไม่เช็ค</span>
+          <span class="today-pill-num" style="color:var(--red-text);">${d.missing.length}</span><span class="today-pill-lbl">ยังไม่ลงเวลา</span>
         </button>
       </div>
       <div class="today-bar-foot">
-        <button type="button" class="today-copy-btn" onclick="copyTodayAttendanceLine()">📋 คัดลอกสรุปลงเวลาวันนี้ส่ง LINE</button>
+        <button type="button" class="today-copy-btn" onclick="copyTodayAttendanceLine()">คัดลอกสรุปส่ง LINE</button>
       </div>`;
   }
+  const searchWrap = document.getElementById('empSearchWrap');
+  if (searchWrap) searchWrap.hidden = d.items.length < 5;
+  const q = (document.getElementById('empSearchInp')?.value || '').trim().toLowerCase();
   const filtered = d.items.filter(it => {
+    if (q && !(it.e.name || '').toLowerCase().includes(q)) return false;
     if(kioskFilter === 'in') return it.kind === 'in' || it.kind === 'out';
     if(kioskFilter === 'leave') return it.kind === 'leave';
     if(kioskFilter === 'missing') return it.kind === 'missing';
@@ -472,16 +513,17 @@ function renderTodaySummaryAndGrid(){
   }
   grid.innerHTML = filtered.map(it => {
     const e = it.e;
-    return `<div class="id-card">
+    const stateCls = it.kind === 'in' ? ' is-in' : it.kind === 'leave' ? ' is-leave' : '';
+    return `<div class="id-card${stateCls}" onclick="openCheckModal('${e.id}')">
       <div class="id-photo-wrap">
         ${e.photo
           ? `<img class="id-photo" src="${e.photo}" alt="${esc(e.name)}">`
-          : `<div class="id-photo-placeholder"><div class="initial">${esc(e.name.slice(0,1))}</div><div class="ph-text">ไม่มีรูป</div></div>`
+          : `<div class="id-photo-placeholder"><div class="initial">${esc(getThaiInitial(e.name))}</div></div>`
         }
       </div>
-      <div class="id-name-overlay">${esc(e.name)}<span class="id-code-badge">${esc(e.username)}</span></div>
+      <div class="id-name-overlay">${esc(e.name)}</div>
       <div class="id-status-overlay">${it.statusDot}${esc(it.statusTxt)}</div>
-      <button class="id-leave-btn" onclick="openLeaveModal('${e.id}')">📋 ลา</button>
+      <button class="id-leave-btn" onclick="event.stopPropagation();openLeaveModal('${e.id}')">ลา</button>
     </div>`;
   }).join('');
 }
@@ -508,7 +550,7 @@ async function loadEmpGrid(){
     const onL=onLeave.has(e.id);
     const kind=onL?'leave':isIn?'in':last?'out':'missing';
     const statusDot=onL?`<span class="sdot" style="background:#ff9500;animation:none;"></span>`:isIn?`<span class="sdot sdot-green"></span>`:`<span class="sdot sdot-gray"></span>`;
-    const statusTxt=onL?(leaveTypeToday[e.id]||'ลา'):isIn?'IN '+fTime(last.timestamp):last?'OUT '+fTime(last.timestamp):'ยังไม่เช็ค';
+    const statusTxt=onL?(leaveTypeToday[e.id]||'ลาวันนี้'):isIn?'เข้า '+bkkTimeHM(last.timestamp)+' น.':last?'ออก '+bkkTimeHM(last.timestamp)+' น.':'ยังไม่ลงเวลา';
     if(kind==='leave') onLeaveArr.push({name:e.name, leaveType:leaveTypeToday[e.id]||''});
     else if(kind==='in') present.push({name:e.name});
     else if(kind==='out') checkedOut.push({name:e.name});
@@ -563,7 +605,7 @@ function openCheckModal(empId){
     <div class="modal-handle"></div>
     <div class="check-modal-inner">
       <div class="check-modal-photo">
-        ${emp.photo?`<img src="${emp.photo}" alt="${esc(emp.name)}">`:`<div class="cm-initial">${esc(emp.name.slice(0,1))}</div>`}
+        ${emp.photo?`<img src="${emp.photo}" alt="${esc(emp.name)}">`:`<div class="cm-initial">${esc(getThaiInitial(emp.name))}</div>`}
       </div>
       <div class="check-modal-info">
         <div class="check-modal-name">${esc(emp.name)}</div>
@@ -1843,7 +1885,7 @@ boot();
 </script>
 <script src="../shared/register-sw.js?v=20261228-fix1"></script>
 <script src="../shared/time-phase.js?v=20261209"></script>
-<script src="../shared/quick-switcher.js?v=20261228-clean" defer></script>
+<script src="../shared/quick-switcher.js?v=20261229-uiv2" defer></script>
 <script src="../shared/dialog.js?v=20261224" defer></script>
 <script src="../shared/ux-guard.js?v=20261228-fix1" defer></script>
 </body>

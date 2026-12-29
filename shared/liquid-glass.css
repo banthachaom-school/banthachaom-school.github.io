@@ -45,6 +45,7 @@
 
   --lg-canvas-solid:  #fffdf7;
   --lg-canvas-base:   #f6f3ea;
+  --sc-surface-subtle:#f0ece0;
   --lg-orb-1:         rgba(155, 196, 107, 0.24);
   --lg-orb-2:         rgba(227, 178, 60, 0.20);
   --lg-orb-3:         rgba(94, 140, 58, 0.15);
@@ -53,6 +54,10 @@
   --lg-radius-md:     16px;
   --lg-radius-lg:     24px;
   --lg-radius-full:   9999px;
+  --r-shell:          22px;
+  --r-card:           16px;
+  --r-control:        12px;
+  --r-pill:           9999px;
   --lg-ease-spring:   cubic-bezier(0.22, 1, 0.36, 1);
   --lg-shadow-card:   0 12px 28px -12px rgba(47, 74, 42, 0.16), 0 2px 6px rgba(47, 74, 42, 0.05);
   --lg-shadow-hover:  0 20px 38px -14px rgba(47, 74, 42, 0.22), 0 4px 10px rgba(47, 74, 42, 0.08);
@@ -99,6 +104,7 @@ html.dark-mode {
   --lg-filter:          blur(var(--lg-blur));
 
   --lg-canvas-solid:  #1b231b;
+  --sc-surface-subtle:#222c22;
   --lg-shadow-card:   0 16px 36px rgba(6, 12, 6, 0.45);
   --lg-shadow-hover:  0 22px 46px rgba(6, 12, 6, 0.56);
 }
