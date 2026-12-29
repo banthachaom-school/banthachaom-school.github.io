@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/styles.css?v=20261229-uiv2">
+<link rel="stylesheet" href="./css/styles.css?v=20261229-uiv2b">
 <script src="../js/theme-sync.js?v=20261223-inportal"></script>
 <style>
 /* Auth gate */
@@ -36,7 +36,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
 <link rel="stylesheet" href="../shared/app-shell.css?v=20261229-uiv2">
 <link rel="stylesheet" href="../shared/toast.css?v=20261224">
 <script src="../shared/toast.js?v=20261224"></script>
-<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2">
+<link rel="stylesheet" href="../shared/quick-switcher.css?v=20261229-uiv2b">
 <link rel="stylesheet" href="../shared/dialog.css?v=20261224">
 <link rel="stylesheet" href="../shared/ux-guard.css?v=20261228-p3">
 </head>
@@ -122,7 +122,7 @@ body:not(.is-admin) .admin-only { display: none !important; }
         <button class="btn-sm admin-only" data-ui-click="openYearModal">+ ปี</button>
         <button class="btn-outline-sm" id="nav-lock-btn" data-ui-click="openTeacherSelector">👤 เลือก/เปลี่ยนตัวตน</button>
         <button class="btn-outline-sm" data-ui-click="resetConfig">⚙</button>
-        <button class="btn-outline-sm" type="button" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)">⚡</button>
+        <button class="sc-qs-trigger" type="button" data-open-qs aria-label="สลับไปหน้าอื่น (Ctrl+K)" style="width:36px;min-width:36px;height:36px;min-height:36px;padding:0;"><svg class="ic" aria-hidden="true"><use href="../shared/icons.svg#ic-bolt"/></svg></button>
       </div>
     </div>
   </div>

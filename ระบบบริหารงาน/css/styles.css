@@ -312,10 +312,6 @@ textarea.fc{resize:vertical;min-height:60px}
   .nav-title{font-size:14px;white-space:nowrap}
   .nav-right{gap:4px}
   .nav-right .year-sel{font-size:13px;padding:5px 8px;max-width:78px}
-  @media(max-width:560px){
-    .nav-back-txt{display:none}
-    .nav-pill{padding:8px 12px}
-  }
 
   /* tabs เป็นแถวใหม่ เลื่อนซ้าย-ขวาได้ ไม่ซ่อน */
   .nav-tabs{
@@ -455,13 +451,20 @@ textarea.fc{resize:vertical;min-height:60px}
   .st-btn{white-space:nowrap}
 }
 
+@media(max-width:560px){
+  .nav-back-txt{display:none}
+  .nav-pill{padding:8px 12px}
+}
 @media(max-width:480px){
   .stat-row{grid-template-columns:repeat(2,1fr);gap:8px}
   .stat-val{font-size:22px}
   .stat-card{padding:14px 12px}
   .page{padding:12px 10px 80px}
   h2.page-title{font-size:22px}
-  .nav-right .btn-outline-sm{display:none} /* ซ่อนปุ่ม ⚙ บนจอเล็กมาก */
+  /* ซ่อนปุ่มรอง ⚙ / ล็อกตัวตน บนจอเล็กมาก แต่คงปุ่มกลับหน้าหลักและปุ่ม ⚡ สลับระบบไว้เสมอ */
+  .nav-right .btn-outline-sm:not([data-open-qs]):not(.back-home-link){display:none}
+  .nav-right [data-open-qs],
+  .nav-right .back-home-link{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;height:34px;min-height:34px;padding:0}
 }
 
 /* Shared 4-phase Clear Liquid Glass bridge (CSP-safe external CSS) */
